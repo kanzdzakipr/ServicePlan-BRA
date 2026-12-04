@@ -40,10 +40,42 @@ try {
         window.SERVER_RBAC_MATRIX = <?= json_encode(api_get_saved_rbac_matrix($db), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: 'null' ?>;
         window.APP_CAN_READ_VALUATION = <?= api_can_read_valuation() ? 'true' : 'false' ?>;
         window.APP_IS_ADMIN = <?= api_is_admin() ? 'true' : 'false' ?>;
+        window._lazyScriptPromises = window._lazyScriptPromises || {};
+        window.ensureScriptLoaded = function (src, checkReady) {
+            if (typeof checkReady === 'function' && checkReady()) {
+                return Promise.resolve();
+            }
+            if (window._lazyScriptPromises[src]) {
+                return window._lazyScriptPromises[src];
+            }
+            window._lazyScriptPromises[src] = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.async = true;
+                script.onload = () => resolve();
+                script.onerror = () => {
+                    delete window._lazyScriptPromises[src];
+                    reject(new Error('Gagal memuat skrip: ' + src));
+                };
+                document.head.appendChild(script);
+            });
+            return window._lazyScriptPromises[src];
+        };
+        window.ensureLogisticsDataLoaded = function () {
+            return window.ensureScriptLoaded('scripts/logistics_data.js?v=20260801-1', () => Boolean(window.logisticsData));
+        };
+        window.ensureJsZipLoaded = function () {
+            return window.ensureScriptLoaded('scripts/vendor/jszip-3.10.1.min.js', () => Boolean(window.JSZip));
+        };
+        window.ensurePdfJsLoaded = function () {
+            return window.ensureScriptLoaded('scripts/vendor/pdf-3.11.174.min.js', () => Boolean(window.pdfjsLib));
+        };
+        window.ensureTesseractLoaded = function () {
+            return window.ensureScriptLoaded('scripts/vendor/tesseract-5.1.1.min.js', () => Boolean(window.Tesseract && window.Tesseract.createWorker));
+        };
     </script>
     <script src="scripts/auth-client.js?v=<?= @filemtime(__DIR__ . '/scripts/auth-client.js') ?: '20261026' ?>"></script>
     <script src="scripts/rbac.js?v=<?= @filemtime(__DIR__ . '/scripts/rbac.js') ?: '20261026' ?>"></script>
-    <script src="scripts/logistics_data.js?v=20260801-1"></script>
     <script src="scripts/report-xlsx-template.js?v=20260731-2"></script>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <script src="scripts/dashboard.js?v=<?= filemtime(__DIR__ . '/scripts/dashboard.js') ?>"></script>
@@ -8225,23 +8257,19 @@ try {
 
             document.addEventListener('DOMContentLoaded', async () => {
                 try {
-                    if (window.loadAssetMapping) {
-                        window.loadAssetMapping().then(() => {
-                            if (typeof renderTableMasuk === 'function') renderTableMasuk();
-                            if (typeof renderTableKeluar === 'function') renderTableKeluar();
-                        });
-                    }
+                    const scheduleIdleWork = (fn, delay = 0) => {
+                        if (typeof window.requestIdleCallback === 'function') {
+                            window.requestIdleCallback(() => fn(), { timeout: Math.max(250, delay + 300) });
+                        } else {
+                            setTimeout(fn, delay);
+                        }
+                    };
 
-                    // Fetch all initialization data concurrently without waiting for external Google Sheets CSV
-                    const [apiInitData, assetPayload, fuelData, pmData, tireData, archiveDataRes, inspectionsRes, accidentsRes] = await Promise.all([
+                    // Phase 1 (Critical Path): fetch only core fleet/dashboard endpoints for fast first paint
+                    const [apiInitData, assetPayload, archiveDataRes] = await Promise.all([
                         fetchJsonSafely('api/init.php'),
                         fetchJsonSafely('api/assets.php'),
-                        fetchJsonSafely('api/fuel_logs.php'),
-                        fetchJsonSafely('api/pm_plans.php'),
-                        fetchJsonSafely('api/tire_inspections.php'),
-                        fetchArchiveMarkersSafely(),
-                        fetchJsonSafely('api/inspections.php'),
-                        fetchJsonSafely('api/accidents.php')
+                        fetchArchiveMarkersSafely()
                     ]);
 
                     globalData = Array.isArray(apiInitData?.assets) ? apiInitData : null;
@@ -8291,71 +8319,23 @@ try {
                         });
                     }
 
-                    // Assign Fuel Logs
-                    if (fuelData?.status === 'success' && Array.isArray(fuelData.data)) {
-                        globalFuelLogs = fuelData.data.map(mapFuelApiRecord);
-                    }
-
-                    // Assign PM Plans
-                    if (pmData?.status === 'success' && Array.isArray(pmData.data)) {
-                        globalPmComparisons = pmData.data.map(p => ({
-                            unitId: p.asset_id,
-                            model: p.asset_code || 'Unknown',
-                            schedule: 'PM ' + p.interval_hm + ' Hours',
-                            location: 'Workshop',
-                            planCost: 0,
-                            actCost: 0,
-                            diff: 0,
-                            notes: p.planner_note || ''
-                        }));
-                    }
-
-                    // Assign Tire Inspections
-                    if (tireData?.status === 'success' && Array.isArray(tireData.data)) {
-                        window.globalTireInspectionsByAsset = {};
-                        tireData.data.forEach(t => {
-                            const rawId = String(t.asset_id || '').trim().toLowerCase();
-                            if (!rawId) return;
-                            if (!window.globalTireInspectionsByAsset[rawId]) {
-                                window.globalTireInspectionsByAsset[rawId] = {};
-                            }
-                            window.globalTireInspectionsByAsset[rawId][t.tire_position] = t;
-                            tireInspectionStore[t.tire_position] = {
-                                tread: t.tread_depth_mm,
-                                pressure: t.air_pressure_psi
-                            };
-                        });
-                    }
+                    globalData.inspections = Array.isArray(globalData.inspections) ? globalData.inspections : [];
+                    globalData.accidents = Array.isArray(globalData.accidents) ? globalData.accidents : [];
 
                     normalizeAssetRegistry(globalData);
                     linkExistingWorkflowRecords();
                     rebuildFleetSummary();
-                    if (inspectionsRes?.status === 'success' && Array.isArray(inspectionsRes.data)) {
-                        globalData.inspections = inspectionsRes.data;
-                    } else {
-                        globalData.inspections = [];
-                    }
 
-                    if (accidentsRes?.status === 'success' && Array.isArray(accidentsRes.data)) {
-                        globalData.accidents = accidentsRes.data;
-                    } else {
-                        globalData.accidents = [];
-                    }
-
+                    let archivedP2H = new Set();
+                    let archivedAccidents = new Set();
                     if (archiveDataRes?.status === 'success' && Array.isArray(archiveDataRes.data)) {
                         window.archiveRecords = archiveDataRes.data;
                         window.archiveRecordsInitialized = true;
                         const archivedAssets = new Set(archiveDataRes.data.filter(x => x.item_type === 'asset').map(x => String(x.item_id).trim()));
-                        const archivedP2H = new Set(archiveDataRes.data.filter(x => x.item_type === 'p2h').map(x => String(x.item_id).trim()));
-                        const archivedAccidents = new Set(archiveDataRes.data.filter(x => x.item_type === 'accident').map(x => String(x.item_id).trim()));
+                        archivedP2H = new Set(archiveDataRes.data.filter(x => x.item_type === 'p2h').map(x => String(x.item_id).trim()));
+                        archivedAccidents = new Set(archiveDataRes.data.filter(x => x.item_type === 'accident').map(x => String(x.item_id).trim()));
                         if (globalData.assets) {
                             globalData.assets.forEach(a => { if (archivedAssets.has(String(a.id).trim())) a.isArchived = true; });
-                        }
-                        if (globalData.inspections) {
-                            globalData.inspections.forEach(a => { if (archivedP2H.has(String(a.id).trim())) a.isArchived = true; });
-                        }
-                        if (globalData.accidents) {
-                            globalData.accidents.forEach(a => { if (archivedAccidents.has(String(a.docNo).trim())) a.isArchived = true; });
                         }
                     } else {
                         console.warn("PERINGATAN: Penanda data arsip gagal dimuat dari server.");
@@ -8373,18 +8353,6 @@ try {
                     invalidateUnitIntegrationContextCache();
                     const initialData = buildProjectScopedData();
                     initDashboard(initialData);
-                    initMonitoringView(initialData.assets);
-                    initAssetView(initialData.assets);
-                    initWorkOrderView(initialData.work_orders);
-                    initBiayaView(globalData.costs);
-                    initFuelEngine(globalData);
-                    initNewViews();
-                    window.FleetInspectionModule?.refresh();
-                    window.ConditionMonitoring?.refresh();
-
-                    if (window.renderHistoryTable) window.renderHistoryTable();
-                    if (window.renderAccidentTable) window.renderAccidentTable();
-                    if (window.renderCapaTable) window.renderCapaTable();
 
                     document.dispatchEvent(new CustomEvent('fleetdata:ready', { detail: initialData }));
 
@@ -8408,6 +8376,97 @@ try {
                     } else {
                         showView('dashboard');
                     }
+
+                    // Phase 2 (Background Hydration): fetch secondary module endpoints after first paint
+                    window._secondaryHydrationDone = false;
+                    window._secondaryHydrationPromise = new Promise(resolve => {
+                        setTimeout(async () => {
+                            try {
+                                const [fuelData, pmData, tireData, inspectionsRes, accidentsRes] = await Promise.all([
+                                    fetchJsonSafely('api/fuel_logs.php'),
+                                    fetchJsonSafely('api/pm_plans.php'),
+                                    fetchJsonSafely('api/tire_inspections.php'),
+                                    fetchJsonSafely('api/inspections.php'),
+                                    fetchJsonSafely('api/accidents.php')
+                                ]);
+
+                                if (fuelData?.status === 'success' && Array.isArray(fuelData.data)) {
+                                    globalFuelLogs = fuelData.data.map(mapFuelApiRecord);
+                                }
+
+                                if (pmData?.status === 'success' && Array.isArray(pmData.data)) {
+                                    globalPmComparisons = pmData.data.map(p => ({
+                                        unitId: p.asset_id,
+                                        model: p.asset_code || 'Unknown',
+                                        schedule: 'PM ' + p.interval_hm + ' Hours',
+                                        location: 'Workshop',
+                                        planCost: 0,
+                                        actCost: 0,
+                                        diff: 0,
+                                        notes: p.planner_note || ''
+                                    }));
+                                }
+
+                                if (tireData?.status === 'success' && Array.isArray(tireData.data)) {
+                                    window.globalTireInspectionsByAsset = {};
+                                    tireData.data.forEach(t => {
+                                        const rawId = String(t.asset_id || '').trim().toLowerCase();
+                                        if (!rawId) return;
+                                        if (!window.globalTireInspectionsByAsset[rawId]) {
+                                            window.globalTireInspectionsByAsset[rawId] = {};
+                                        }
+                                        window.globalTireInspectionsByAsset[rawId][t.tire_position] = t;
+                                        tireInspectionStore[t.tire_position] = {
+                                            tread: t.tread_depth_mm,
+                                            pressure: t.air_pressure_psi
+                                        };
+                                    });
+                                }
+
+                                if (inspectionsRes?.status === 'success' && Array.isArray(inspectionsRes.data)) {
+                                    globalData.inspections = inspectionsRes.data;
+                                    if (archivedP2H.size > 0) {
+                                        globalData.inspections.forEach(a => { if (archivedP2H.has(String(a.id).trim())) a.isArchived = true; });
+                                    }
+                                }
+
+                                if (accidentsRes?.status === 'success' && Array.isArray(accidentsRes.data)) {
+                                    globalData.accidents = accidentsRes.data;
+                                    if (archivedAccidents.size > 0) {
+                                        globalData.accidents.forEach(a => { if (archivedAccidents.has(String(a.docNo).trim())) a.isArchived = true; });
+                                    }
+                                }
+
+                                const scopedAfter = buildProjectScopedData();
+                                // Stagger hidden-view rendering across idle frames so main thread stays responsive
+                                scheduleIdleWork(() => {
+                                    initMonitoringView(scopedAfter.assets);
+                                    initAssetView(scopedAfter.assets);
+                                    initWorkOrderView(scopedAfter.work_orders);
+                                }, 10);
+                                scheduleIdleWork(() => {
+                                    initBiayaView(globalData.costs);
+                                    initFuelEngine(globalData);
+                                    initNewViews();
+                                    window.FleetInspectionModule?.refresh();
+                                }, 40);
+                                scheduleIdleWork(() => {
+                                    window.ConditionMonitoring?.refresh();
+                                    if (window.renderHistoryTable) window.renderHistoryTable();
+                                    if (window.renderAccidentTable) window.renderAccidentTable();
+                                    if (window.renderCapaTable) window.renderCapaTable();
+                                    if (document.getElementById('view-dashboard')?.classList.contains('active') && typeof window.initExecutiveAnalyticsPanels === 'function') {
+                                        window.initExecutiveAnalyticsPanels();
+                                    }
+                                }, 80);
+                            } catch (bgErr) {
+                                console.error('Error hydrating secondary modules:', bgErr);
+                            } finally {
+                                window._secondaryHydrationDone = true;
+                                resolve();
+                            }
+                        }, 0);
+                    });
                 } catch (error) {
                     console.error("Error loading dashboard data: ", error);
                 }
@@ -11439,9 +11498,47 @@ try {
                 }
                 if (viewName === 'condition' && window.ConditionMonitoring) {
                     window.ConditionMonitoring.refresh();
+                    if (!window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                        window._secondaryHydrationPromise.then(() => window.ConditionMonitoring?.refresh());
+                    }
                 }
-                if (viewName === 'logistics' && window.SpareLogistics) {
-                    window.SpareLogistics.refresh();
+                if (viewName === 'logistics') {
+                    if (!window._logisticsInitialLoaded) {
+                        window._logisticsInitialLoaded = true;
+                        if (window.loadAssetMapping) {
+                            window.loadAssetMapping().then(() => {
+                                if (typeof renderTableMasuk === 'function') renderTableMasuk();
+                                if (typeof renderTableKeluar === 'function') renderTableKeluar();
+                            });
+                        }
+                        window.loadLogisticsData?.();
+                    }
+                    if (window.SpareLogistics) {
+                        window.SpareLogistics.refresh();
+                    }
+                }
+                if (viewName === 'asset' && globalData && typeof initAssetView === 'function' && !window._secondaryHydrationDone) {
+                    initAssetView(window.getProjectScopedAssets?.() || globalData.assets);
+                }
+                if ((viewName === 'wo' || viewName === 'workorder') && globalData && typeof initWorkOrderView === 'function' && !window._secondaryHydrationDone) {
+                    initWorkOrderView(window.getProjectScopedWorkOrders?.() || globalData.work_orders);
+                }
+                if (viewName === 'fuel' && !window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                    window._secondaryHydrationPromise.then(() => {
+                        if (globalData && typeof initFuelEngine === 'function') initFuelEngine(globalData);
+                    });
+                }
+                if (viewName === 'inspection' && !window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                    window._secondaryHydrationPromise.then(() => {
+                        window.FleetInspectionModule?.refresh();
+                        if (window.renderHistoryTable) window.renderHistoryTable();
+                    });
+                }
+                if (viewName === 'hse' && !window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                    window._secondaryHydrationPromise.then(() => {
+                        if (window.renderAccidentTable) window.renderAccidentTable();
+                        if (window.renderCapaTable) window.renderCapaTable();
+                    });
                 }
                 if (viewName === 'biaya' && typeof window.loadCostDashboard === 'function') {
                     window.loadCostDashboard();
@@ -15971,8 +16068,6 @@ try {
                 }
 
                 if (globalData) {
-                    window.SpareLogistics?.refresh();
-
                     const fuelSelect = document.getElementById('frmFuelUnitId') || document.getElementById('fuel-asset-id');
                     if (fuelSelect && globalData.assets) {
                         fuelSelect.innerHTML = globalData.assets
@@ -15993,9 +16088,7 @@ try {
             }
 
         </script>
-        <script src="scripts/vendor/jszip-3.10.1.min.js"></script>
-        <script src="scripts/vendor/pdf-3.11.174.min.js"></script>
-        <script src="scripts/vendor/tesseract-5.1.1.min.js"></script>
+        <!-- Heavy vendor libraries (jszip, pdf.js, tesseract.js) are lazy-loaded on demand via ensureJsZipLoaded/ensurePdfJsLoaded/ensureTesseractLoaded -->
         <!-- Global Condition Monitoring Modal Container (Works on top of any menu) -->
         <div id="globalCmModalContainer"></div>
 

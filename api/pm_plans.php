@@ -46,10 +46,28 @@ switch ($method) {
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         $result = $stmt->fetchAll();
-        foreach($result as &$plan){
-            $plan['quality_flags']=PmForecast::qualityFlags($plan['current_smr']??null,$plan['interval_hm']??null,$plan['daily_usage_coefficient']??null);
-            $history=$db->prepare('SELECT adjustment_id,adjustment_type,original_estimated_date,revised_estimated_date,target_meter,current_meter,usage_rate,effective_from,effective_to,status_source,reason,created_by,created_at FROM pm_forecast_adjustments WHERE pm_plan_id=:id ORDER BY created_at DESC,adjustment_id DESC');
-            $history->execute([':id'=>$plan['pm_plan_id']]); $plan['forecast_adjustments']=$history->fetchAll(PDO::FETCH_ASSOC);
+        $adjustmentsByPlan = [];
+        if ($result) {
+            $planIds = array_values(array_unique(array_filter(array_map(static fn($r) => (int) ($r['pm_plan_id'] ?? 0), $result))));
+            if ($planIds) {
+                $placeholders = implode(',', array_fill(0, count($planIds), '?'));
+                $historyStmt = $db->prepare(
+                    "SELECT pm_plan_id, adjustment_id, adjustment_type, original_estimated_date, revised_estimated_date, target_meter, current_meter, usage_rate, effective_from, effective_to, status_source, reason, created_by, created_at
+                     FROM pm_forecast_adjustments
+                     WHERE pm_plan_id IN ({$placeholders})
+                     ORDER BY created_at DESC, adjustment_id DESC"
+                );
+                $historyStmt->execute($planIds);
+                foreach ($historyStmt->fetchAll(PDO::FETCH_ASSOC) as $adjRow) {
+                    $pid = (int) $adjRow['pm_plan_id'];
+                    unset($adjRow['pm_plan_id']);
+                    $adjustmentsByPlan[$pid][] = $adjRow;
+                }
+            }
+        }
+        foreach ($result as &$plan) {
+            $plan['quality_flags'] = PmForecast::qualityFlags($plan['current_smr'] ?? null, $plan['interval_hm'] ?? null, $plan['daily_usage_coefficient'] ?? null);
+            $plan['forecast_adjustments'] = $adjustmentsByPlan[(int) ($plan['pm_plan_id'] ?? 0)] ?? [];
         }
         unset($plan);
         echo json_encode(["status" => "success", "data" => $result]);

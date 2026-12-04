@@ -12,7 +12,7 @@ final class ConditionMonitoring
         $stampFile = '';
         if (PHP_SAPI !== 'cli') {
             $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_condition_monitoring_v3.stamp';
-            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 3600) {
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
                 $ensured = true;
                 return;
             }

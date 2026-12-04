@@ -8793,6 +8793,17 @@
       draft: initialDraft,
     };
     render();
+    if (!masterParts.length) loadMasterParts();
+    loadDatabaseRecords();
+    loadWarehouseTransactions();
+    if (!window.logisticsData && typeof window.ensureLogisticsDataLoaded === "function") {
+      window.ensureLogisticsDataLoaded()
+        .then(() => {
+          seedFilterUsageRecords();
+          if (state.modal) render();
+        })
+        .catch(() => {});
+    }
   }
 
   function openForWorkOrder(woId, assetId) {
@@ -9698,19 +9709,27 @@
       if (event.key === "Escape" && state.modal) closeDetail();
     });
     render();
-    loadDatabaseRecords();
-    loadMasterParts();
-    loadWarehouseTransactions();
   }
 
   const api = {
     refresh() {
       render();
-      return Promise.all([
+      const tasks = [
         loadDatabaseRecords(),
         loadMasterParts(),
         loadWarehouseTransactions(),
-      ]);
+      ];
+      if (!window.logisticsData && typeof window.ensureLogisticsDataLoaded === "function") {
+        tasks.push(
+          window.ensureLogisticsDataLoaded()
+            .then(() => {
+              seedFilterUsageRecords();
+              render();
+            })
+            .catch(() => {}),
+        );
+      }
+      return Promise.all(tasks);
     },
     openForAsset,
     openForWorkOrder,
@@ -13490,6 +13509,9 @@
     }
 
     async getWorker() {
+      if (!global.Tesseract?.createWorker && typeof global.ensureTesseractLoaded === "function") {
+        await global.ensureTesseractLoaded();
+      }
       if (!global.Tesseract?.createWorker) {
         throw new Error("Tesseract OCR tidak termuat.");
       }
@@ -14307,6 +14329,9 @@
   }
 
   async function extractDocx(buffer, source, options, onProgress) {
+    if (!global.JSZip && typeof global.ensureJsZipLoaded === "function") {
+      await global.ensureJsZipLoaded();
+    }
     if (!global.JSZip)
       throw new Error("JSZip tidak tersedia untuk membaca DOCX.");
     const extraction = createExtraction(
@@ -15184,6 +15209,9 @@
   }
 
   async function extractPdf(buffer, source, options, onProgress) {
+    if (!global.pdfjsLib && typeof global.ensurePdfJsLoaded === "function") {
+      await global.ensurePdfJsLoaded();
+    }
     if (!global.pdfjsLib) throw new Error("PDF.js tidak tersedia.");
     global.pdfjsLib.GlobalWorkerOptions.workerSrc = assetUrl(
       "scripts/vendor/pdf-3.11.174.worker.min.js",
@@ -15975,6 +16003,9 @@
     options,
     onProgress,
   ) {
+    if (!global.JSZip && typeof global.ensureJsZipLoaded === "function") {
+      await global.ensureJsZipLoaded().catch(() => {});
+    }
     if (!global.JSZip) return;
     let zip;
     try {
@@ -31474,6 +31505,9 @@ window.loadLogisticsData = async function (specificTab = null) {
   }
 
   try {
+    if (!window.logisticsData && typeof window.ensureLogisticsDataLoaded === "function") {
+      await window.ensureLogisticsDataLoaded();
+    }
     if (!window.logisticsData)
       throw new Error(
         "Data logistik lokal tidak ditemukan (pastikan logistics_data.js ter-load).",
@@ -31915,10 +31949,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (sUsed) sUsed.addEventListener("input", refreshUsed);
   if (fUsed) fUsed.addEventListener("change", refreshUsed);
 
-  // Auto load data on initialization
-  if (window.loadLogisticsData) {
-    window.loadLogisticsData();
-  }
+  // Logistics data is lazy-loaded on demand when opening the Logistics view
 });
 
 let globalAssetSearchTimer = null;
