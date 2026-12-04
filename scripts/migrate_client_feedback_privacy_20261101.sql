@@ -17,3 +17,12 @@ WHERE assigned_mechanic LIKE '%P. Martin%';
 UPDATE planner_evaluations
 SET actual_evaluation = 'Perlu verifikasi kompetensi teknis'
 WHERE actual_evaluation = 'D3 Akuntansi';
+
+INSERT IGNORE INTO permissions (permission_key, menu_slug, action_type, description)
+VALUES ('asset_valuation.read', 'cost', 'READ', 'View confidential asset valuation and resale analysis (Administrator only)');
+
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id
+FROM roles r
+INNER JOIN permissions p ON p.permission_key = 'asset_valuation.read'
+WHERE r.role_name = 'Administrator';

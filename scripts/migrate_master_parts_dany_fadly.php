@@ -9,6 +9,25 @@ echo "=== MIGRATION & IMPORT MASTER PARTS DANY & FADLY ===\n";
 
 $pdo = Database::getInstance();
 
+// Idempotency guard: skip if already applied and staging/parts are populated
+$migrationKey = 'MIGRATE_MASTER_PARTS_DANY_FADLY_20261102';
+$alreadyMigrated = false;
+try {
+    $chkMig = $pdo->prepare("SELECT COUNT(*) FROM app_data_migrations WHERE migration_key = ?");
+    $chkMig->execute([$migrationKey]);
+    $hasStage = (int) $pdo->query("SELECT COUNT(*) FROM part_import_staging")->fetchColumn();
+    $hasGroups = (int) $pdo->query("SELECT COUNT(*) FROM parts WHERE part_group IS NOT NULL AND part_group <> ''")->fetchColumn();
+    if ((int) $chkMig->fetchColumn() > 0 && $hasStage >= 1300 && $hasGroups >= 1600) {
+        $alreadyMigrated = true;
+    }
+} catch (Throwable $e) {
+    $alreadyMigrated = false;
+}
+if ($alreadyMigrated) {
+    echo "Migration {$migrationKey} already applied and verified. Skipping.\n";
+    exit(0);
+}
+
 // 1. Read and parse material/STOCK_GUDANG.md
 $stockGudangPath = __DIR__ . '/../material/STOCK_GUDANG.md';
 if (!file_exists($stockGudangPath)) {
@@ -492,6 +511,13 @@ $drumParts = $pdo->query("SELECT part_number, part_name, base_uom, transaction_u
 echo "\n--- Sample Drum & Pail Parts in Catalog (" . count($drumParts) . " total) ---\n";
 foreach (array_slice($drumParts, 0, 10) as $dp) {
     echo "  [{$dp['part_number']}] {$dp['part_name']}: 1 {$dp['transaction_uom']} = {$dp['conversion_factor']} {$dp['base_uom']}\n";
+}
+
+try {
+    $pdo->prepare("INSERT IGNORE INTO app_data_migrations (migration_key, applied_at) VALUES (?, NOW())")
+        ->execute([$migrationKey]);
+} catch (Throwable $e) {
+    // Non-fatal if app_data_migrations is absent
 }
 
 echo "\n=== Migration Completed Successfully ===\n";

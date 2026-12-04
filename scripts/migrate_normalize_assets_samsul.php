@@ -22,6 +22,25 @@ require_once __DIR__ . '/../core/InputRevision.php';
 
 $db = Database::getInstance();
 
+// Idempotency guard: skip if already applied and Samsul audit trail is present
+$migrationKey = 'MIGRATE_NORMALIZE_ASSETS_SAMSUL_20261102';
+$alreadyMigrated = false;
+try {
+    $chkMig = $db->prepare("SELECT COUNT(*) FROM app_data_migrations WHERE migration_key = ?");
+    $chkMig->execute([$migrationKey]);
+    $hasAudit = (int) $db->query("SELECT COUNT(*) FROM input_revision_audit WHERE action = 'NORMALIZE_SAMSUL'")->fetchColumn();
+    $emptyHulls = (int) $db->query("SELECT COUNT(*) FROM assets WHERE is_active = 1 AND (hull_number IS NULL OR TRIM(hull_number) = '')")->fetchColumn();
+    if ((int) $chkMig->fetchColumn() > 0 && $hasAudit >= 200 && $emptyHulls === 0) {
+        $alreadyMigrated = true;
+    }
+} catch (Throwable $e) {
+    $alreadyMigrated = false;
+}
+if ($alreadyMigrated) {
+    echo "Migration {$migrationKey} already applied and verified. Skipping.\n";
+    exit(0);
+}
+
 echo "=== MIGRATION & NORMALIZATION: MASTER UNIT SAMSUL & STATUS MEKANIK ===\n\n";
 
 // ==========================================================================
@@ -427,6 +446,13 @@ if ($inactiveUser) {
         ':is_active' => 0,
     ]);
     echo "Created inactive dummy user with is_active = 0\n";
+}
+
+try {
+    $db->prepare("INSERT IGNORE INTO app_data_migrations (migration_key, applied_at) VALUES (?, NOW())")
+        ->execute([$migrationKey]);
+} catch (Throwable $e) {
+    // Non-fatal if app_data_migrations is absent
 }
 
 echo "\n=== ALL MIGRATIONS & NORMALIZATIONS COMPLETED SUCCESSFULLY ===\n";

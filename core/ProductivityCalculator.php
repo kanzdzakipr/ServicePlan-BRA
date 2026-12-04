@@ -278,19 +278,57 @@ final class ProductivityCalculator
         $avgIdlingRatio = $activeUnitsForIdling > 0 ? round($sumIdlingRatio / $activeUnitsForIdling, 2) : 0.0;
 
         // Pull reliability facts from Work Orders for the same period and scope.
+        // Uses ALL active fleet WOs in the period (matching api/kpi.php and the latest
+        // synchronized WO batches) with period-bounded timestamp overlap for both Closed
+        // and Open/ongoing WOs so PA reflects real fleet breakdown hours.
+        $repairParams = [];
+        $hasPeriod = ($period !== null && $period !== '' && $period !== 'all');
+        if ($hasPeriod) {
+            [$periodStart, $periodEnd] = KpiCalculator::periodBoundaries($period);
+            $downtimeExpr = "CASE
+                    WHEN w.is_downtime = 1 AND w.status <> 'Cancelled' THEN
+                        CASE
+                            WHEN w.closed_at IS NOT NULL AND w.closed_at > COALESCE(w.trouble_at, w.reported_at)
+                                THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(w.trouble_at, w.reported_at), :dt_start), LEAST(w.closed_at, :dt_end)))
+                            WHEN w.closed_at IS NULL
+                                THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(w.trouble_at, w.reported_at), :dt_start_open), LEAST(NOW(), :dt_end_open)))
+                            ELSE GREATEST(0, COALESCE(w.downtime_minutes, 0))
+                        END
+                    ELSE 0
+                END";
+            $repairParams[':dt_start'] = $periodStart;
+            $repairParams[':dt_end'] = $periodEnd;
+            $repairParams[':dt_start_open'] = $periodStart;
+            $repairParams[':dt_end_open'] = $periodEnd;
+        } else {
+            $downtimeExpr = "CASE
+                    WHEN w.is_downtime = 1 AND w.status <> 'Cancelled' THEN
+                        CASE
+                            WHEN w.closed_at IS NOT NULL AND w.closed_at > COALESCE(w.trouble_at, w.reported_at)
+                                THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, COALESCE(w.trouble_at, w.reported_at), w.closed_at))
+                            WHEN w.closed_at IS NULL
+                                THEN LEAST(GREATEST(0, TIMESTAMPDIFF(MINUTE, COALESCE(w.trouble_at, w.reported_at), NOW())), 43200)
+                            ELSE GREATEST(0, COALESCE(w.downtime_minutes, 0))
+                        END
+                    ELSE 0
+                END";
+        }
+
         $repairSql = "SELECT
-                COALESCE(SUM(CASE WHEN w.is_downtime = 1 AND w.status <> 'Cancelled' THEN w.downtime_minutes ELSE 0 END), 0) / 60 AS repair_hours,
+                COALESCE(SUM({$downtimeExpr}), 0) / 60 AS repair_hours,
                 COALESCE(SUM(CASE WHEN w.is_downtime = 1 AND w.status <> 'Cancelled' THEN 1 ELSE 0 END), 0) AS failure_count,
                 COALESCE(SUM(CASE WHEN w.is_downtime = 1 AND w.status = 'Closed' THEN 1 ELSE 0 END), 0) AS repair_count
             FROM work_orders w
             INNER JOIN assets a ON a.asset_id = w.asset_id
             WHERE 1=1";
-        $repairParams = [];
-        if ($period !== null && $period !== '' && $period !== 'all') {
-            [$periodStart, $periodEnd] = KpiCalculator::periodBoundaries($period);
-            $repairSql .= ' AND COALESCE(w.trouble_at, w.reported_at) >= :period_start
-                            AND COALESCE(w.trouble_at, w.reported_at) < :period_end';
+        if ($hasPeriod) {
+            $repairSql .= ' AND COALESCE(w.trouble_at, w.reported_at) < :period_end
+                            AND (
+                                (w.closed_at IS NOT NULL AND w.closed_at > :period_start)
+                                OR (w.closed_at IS NULL AND COALESCE(w.trouble_at, w.reported_at) >= :period_start_open)
+                            )';
             $repairParams[':period_start'] = $periodStart;
+            $repairParams[':period_start_open'] = $periodStart;
             $repairParams[':period_end'] = $periodEnd;
         }
         if ($locationId !== null) {
@@ -300,18 +338,6 @@ final class ProductivityCalculator
         if ($assetId !== null) {
             $repairSql .= ' AND a.asset_id = :repair_asset_id';
             $repairParams[':repair_asset_id'] = $assetId;
-        } else {
-            // When calculating fleet KPI without single-asset filter, scope work orders to the telematics fleet
-            $teleAssetIds = array_values(array_filter(array_unique(array_column($telematicsFormatted, 'assetId'))));
-            if (!empty($teleAssetIds)) {
-                $placeholders = [];
-                foreach ($teleAssetIds as $tIdx => $tAid) {
-                    $pKey = ":tele_aid_{$tIdx}";
-                    $placeholders[] = $pKey;
-                    $repairParams[$pKey] = $tAid;
-                }
-                $repairSql .= ' AND a.asset_id IN (' . implode(',', $placeholders) . ')';
-            }
         }
         if ($category !== null) { $repairSql .= ' AND a.category = :repair_category'; $repairParams[':repair_category'] = $category; }
         $repairStatement = $db->prepare($repairSql);
@@ -348,10 +374,14 @@ final class ProductivityCalculator
                 'target' => '>= 90.0%',
                 'status' => $pa === null ? 'NO_DATA' : ($pa >= 90.0 ? 'MEETS_TARGET' : 'BELOW_TARGET'),
                 'formula' => $lockedKpis['kpis']['physicalAvailability']['formula'],
+                'numericFormula' => $lockedKpis['kpis']['physicalAvailability']['numericFormula'],
                 'sources' => ['telematics_logs.actual_working_hours', 'telematics_logs.working_hours', 'work_orders.downtime_minutes'],
                 'details' => [
                     'workingHours' => round($totalWorkingHours, 1),
-                    'downtimeHours' => $downtimeHours,
+                    'scheduledHours' => round($totalWorkingHours, 2),
+                    'operatingHours' => round($totalActualHours, 2),
+                    'standbyHours' => round($standbyHours, 2),
+                    'downtimeHours' => round($downtimeHours, 2),
                 ],
             ],
             'mechanicalAvailability' => [

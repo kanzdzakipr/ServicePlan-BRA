@@ -26570,369 +26570,8 @@
   // 1. DOMAIN DATA FROM TELEMATICS (KOMTRAX Jan 2026) & STANDBY FLEET REKAP
   // =========================================================================
 
-  // Data 1: Komtrax Telematics 18 Units (from 20_BRA_KOMTRAX_Januari_2026.md)
-  let komtraxFleetData = [
-    {
-      no: 1,
-      model: "D85ESS-2",
-      sn: "J21020",
-      branch: "PKB PEKANBARU",
-      smr: 390.3,
-      lastComm: "02/01/2026 06:08",
-      days: 0,
-      hours: 0,
-      actualHours: 0,
-      actualRatio: 0,
-      eModeRatio: 0,
-      travelRatio: 0,
-      diggingRatio: 0,
-      hoistRatio: 0,
-      fuelLiters: 0,
-      fuelLPH: 0,
-      idlingRatio: 0,
-      status: "No Activity",
-    },
-    {
-      no: 2,
-      model: "GD535-5",
-      sn: "2066",
-      branch: "PKB PEKANBARU",
-      smr: 3791.8,
-      lastComm: "02/01/2026 14:14",
-      days: 29,
-      hours: 171.0,
-      actualHours: 105.7,
-      actualRatio: 61.8,
-      eModeRatio: 61.7,
-      travelRatio: 61.3,
-      diggingRatio: 0,
-      hoistRatio: 0,
-      fuelLiters: 889.6,
-      fuelLPH: 5.2,
-      idlingRatio: 38.2,
-      status: "Active",
-    },
-    {
-      no: 3,
-      model: "GD535-5",
-      sn: "2259",
-      branch: "PLB PALEMBANG",
-      smr: 1666.5,
-      lastComm: "02/01/2026 06:23",
-      days: 30,
-      hours: 159.8,
-      actualHours: 75.7,
-      actualRatio: 47.4,
-      eModeRatio: 46.8,
-      travelRatio: 47.3,
-      diggingRatio: 0,
-      hoistRatio: 0,
-      fuelLiters: 841.0,
-      fuelLPH: 5.3,
-      idlingRatio: 52.6,
-      status: "High Idling",
-    },
-    {
-      no: 4,
-      model: "PC195LC-8",
-      sn: "J10309",
-      branch: "MDN MEDAN",
-      smr: 4098.9,
-      lastComm: "12/20/2025 13:29",
-      days: 0,
-      hours: 0,
-      actualHours: 0,
-      actualRatio: 0,
-      eModeRatio: 0,
-      travelRatio: 0,
-      diggingRatio: 0,
-      hoistRatio: 0,
-      fuelLiters: 0,
-      fuelLPH: 0,
-      idlingRatio: 0,
-      status: "Comm Offline",
-    },
-    {
-      no: 5,
-      model: "PC200-10M0",
-      sn: "C51502",
-      branch: "PKB PEKANBARU",
-      smr: 6357.9,
-      lastComm: "01/31/2026 01:06",
-      days: 24,
-      hours: 182.0,
-      actualHours: 102.4,
-      actualRatio: 56.3,
-      eModeRatio: 41.2,
-      travelRatio: 10.5,
-      diggingRatio: 14.6,
-      hoistRatio: 8.9,
-      fuelLiters: 1960.4,
-      fuelLPH: 10.8,
-      idlingRatio: 43.7,
-      status: "Active",
-    },
-    {
-      no: 6,
-      model: "PC200-10M0",
-      sn: "C51503",
-      branch: "PKB PEKANBARU",
-      smr: 5626.2,
-      lastComm: "01/31/2026 07:55",
-      days: 25,
-      hours: 187.7,
-      actualHours: 124.4,
-      actualRatio: 66.3,
-      eModeRatio: 36.0,
-      travelRatio: 9.4,
-      diggingRatio: 20.2,
-      hoistRatio: 12.9,
-      fuelLiters: 2911.0,
-      fuelLPH: 15.5,
-      idlingRatio: 33.7,
-      status: "Top Workload",
-    },
-    {
-      no: 7,
-      model: "PC200-10M0",
-      sn: "DBCH0302",
-      branch: "PLB PALEMBANG",
-      smr: 8767.4,
-      lastComm: "02/01/2026 06:22",
-      days: 15,
-      hours: 28.3,
-      actualHours: 12.3,
-      actualRatio: 43.7,
-      eModeRatio: 42.3,
-      travelRatio: 21.8,
-      diggingRatio: 3.7,
-      hoistRatio: 2.1,
-      fuelLiters: 134.3,
-      fuelLPH: 4.7,
-      idlingRatio: 56.3,
-      status: "High Idling",
-    },
-    {
-      no: 8,
-      model: "PC200-10M0",
-      sn: "DBCH0366",
-      branch: "PKB PEKANBARU",
-      smr: 6514.7,
-      lastComm: "01/31/2026 15:31",
-      days: 23,
-      hours: 174.9,
-      actualHours: 73.7,
-      actualRatio: 42.1,
-      eModeRatio: 35.5,
-      travelRatio: 10.5,
-      diggingRatio: 7.7,
-      hoistRatio: 5.5,
-      fuelLiters: 1332.7,
-      fuelLPH: 7.6,
-      idlingRatio: 57.9,
-      status: "High Idling",
-    },
-    {
-      no: 9,
-      model: "PC200-10M0",
-      sn: "DBCH0380",
-      branch: "PKB PEKANBARU",
-      smr: 18082.6,
-      lastComm: "02/01/2026 10:00",
-      days: 24,
-      hours: 169.9,
-      actualHours: 73.9,
-      actualRatio: 43.5,
-      eModeRatio: 22.2,
-      travelRatio: 23.5,
-      diggingRatio: 3.2,
-      hoistRatio: 2.2,
-      fuelLiters: 1060.3,
-      fuelLPH: 6.2,
-      idlingRatio: 56.5,
-      status: "High Idling",
-    },
-    {
-      no: 10,
-      model: "PC200-10M0",
-      sn: "DBCH1784",
-      branch: "PLB PALEMBANG",
-      smr: 4804.1,
-      lastComm: "01/31/2026 07:45",
-      days: 15,
-      hours: 96.3,
-      actualHours: 71.0,
-      actualRatio: 73.7,
-      eModeRatio: 58.2,
-      travelRatio: 9.5,
-      diggingRatio: 20.5,
-      hoistRatio: 11.6,
-      fuelLiters: 1237.7,
-      fuelLPH: 12.8,
-      idlingRatio: 26.3,
-      status: "High Efficiency",
-    },
-    {
-      no: 11,
-      model: "PC200-10M0",
-      sn: "DBCH1801",
-      branch: "PLB PALEMBANG",
-      smr: 5261.9,
-      lastComm: "02/01/2026 06:51",
-      days: 22,
-      hours: 121.1,
-      actualHours: 49.0,
-      actualRatio: 40.5,
-      eModeRatio: 15.9,
-      travelRatio: 12.1,
-      diggingRatio: 9.2,
-      hoistRatio: 6.8,
-      fuelLiters: 1073.9,
-      fuelLPH: 8.9,
-      idlingRatio: 59.5,
-      status: "High Idling",
-    },
-    {
-      no: 12,
-      model: "PC200-10M0",
-      smr: 1737.9,
-      sn: "DBCH2244",
-      branch: "PKB PEKANBARU",
-      lastComm: "01/31/2026 15:30",
-      days: 23,
-      hours: 118.6,
-      actualHours: 60.2,
-      actualRatio: 50.8,
-      eModeRatio: 9.4,
-      travelRatio: 14.6,
-      diggingRatio: 10.5,
-      hoistRatio: 7.8,
-      fuelLiters: 1261.6,
-      fuelLPH: 10.6,
-      idlingRatio: 49.2,
-      status: "Active",
-    },
-    {
-      no: 13,
-      model: "PC200-10M0",
-      sn: "DBCH2245",
-      branch: "PKB PEKANBARU",
-      smr: 1658.6,
-      lastComm: "02/01/2026 06:39",
-      days: 24,
-      hours: 146.3,
-      actualHours: 85.1,
-      actualRatio: 58.2,
-      eModeRatio: 2.0,
-      travelRatio: 17.0,
-      diggingRatio: 10.7,
-      hoistRatio: 7.6,
-      fuelLiters: 1741.8,
-      fuelLPH: 11.9,
-      idlingRatio: 41.8,
-      status: "Active",
-    },
-    {
-      no: 14,
-      model: "PC200-10M0",
-      sn: "DBCH2941",
-      branch: "PKB PEKANBARU",
-      smr: 836.1,
-      lastComm: "01/31/2026 07:54",
-      days: 22,
-      hours: 159.9,
-      actualHours: 62.3,
-      actualRatio: 39.0,
-      eModeRatio: 29.0,
-      travelRatio: 15.1,
-      diggingRatio: 6.2,
-      hoistRatio: 3.5,
-      fuelLiters: 1258.8,
-      fuelLPH: 7.9,
-      idlingRatio: 61.0,
-      status: "Critical Idling",
-    },
-    {
-      no: 15,
-      model: "PC210-10M0",
-      sn: "C01530",
-      branch: "PKB PEKANBARU",
-      smr: 12383.0,
-      lastComm: "02/01/2026 10:05",
-      days: 6,
-      hours: 16.9,
-      actualHours: 13.6,
-      actualRatio: 80.4,
-      eModeRatio: 80.5,
-      travelRatio: 15.9,
-      diggingRatio: 14.3,
-      hoistRatio: 8.5,
-      fuelLiters: 211.5,
-      fuelLPH: 12.5,
-      idlingRatio: 19.6,
-      status: "High Efficiency",
-    },
-    {
-      no: 16,
-      model: "PC210-10M0",
-      sn: "C01531",
-      branch: "SMG SEMARANG",
-      smr: 8839.6,
-      lastComm: "07/20/2025 02:49",
-      days: 0,
-      hours: 0,
-      actualHours: 0,
-      actualRatio: 0,
-      eModeRatio: 0,
-      travelRatio: 0,
-      diggingRatio: 0,
-      hoistRatio: 0,
-      fuelLiters: 0,
-      fuelLPH: 0,
-      idlingRatio: 0,
-      status: "Comm Offline",
-    },
-    {
-      no: 17,
-      model: "PC210-10M0",
-      sn: "C07004",
-      branch: "PLB PALEMBANG",
-      smr: 1545.3,
-      lastComm: "02/01/2026 08:26",
-      days: 31,
-      hours: 171.2,
-      actualHours: 83.6,
-      actualRatio: 48.8,
-      eModeRatio: 47.9,
-      travelRatio: 21.4,
-      diggingRatio: 3.8,
-      hoistRatio: 2.7,
-      fuelLiters: 1409.1,
-      fuelLPH: 8.2,
-      idlingRatio: 51.2,
-      status: "High Idling",
-    },
-    {
-      no: 18,
-      model: "PC210-10M0",
-      sn: "C07076",
-      branch: "PLB PALEMBANG",
-      smr: 1570.8,
-      lastComm: "02/01/2026 11:03",
-      days: 29,
-      hours: 142.2,
-      actualHours: 73.1,
-      actualRatio: 51.4,
-      eModeRatio: 49.0,
-      travelRatio: 14.3,
-      diggingRatio: 4.6,
-      hoistRatio: 4.9,
-      fuelLiters: 1325.1,
-      fuelLPH: 9.3,
-      idlingRatio: 48.6,
-      status: "Active",
-    },
-  ];
+  // Data 1: Komtrax Telematics (loaded dynamically from api/productivity.php; never dummy values)
+  let komtraxFleetData = [];
 
   let telematicsReconciliation = [];
   let idlingAnomalyData = [];
@@ -27071,8 +26710,9 @@
                                 ${renderMiniDonutChartSVG(fleetKPIs.physicalAvailability?.value ?? 0, getKpiRingColor(fleetKPIs.physicalAvailability, "var(--warning)"), 28, "kpi-pa-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-pa-val" style="color:var(--text-muted);">Memuat...</div>
-                            <div class="telemetry-metric-footer">
+                            <div class="telemetry-metric-footer" style="display:flex; flex-direction:column; gap:2px;">
                                 <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 90.0%</span>
+                                <span id="kpi-pa-formula-sub" style="font-size:0.68rem; color:var(--text-muted);">Sumber: telematics_logs &amp; work_orders</span>
                             </div>
                         </div>
                         <div class="telemetry-metric-item">
@@ -27213,7 +26853,7 @@
                                     </div>
                                     <div>
                                         <h3 class="kpi-formula-modal-title">Panduan Standar Formula Perhitungan KPI</h3>
-                                        <p class="kpi-formula-modal-subtitle">Standar Metodologi Availability, Reliability & Efisiensi Armada PT Berau Rantau Abadi</p>
+                                        <p class="kpi-formula-modal-subtitle">Standar Metodologi Availability, Reliability &amp; Efisiensi Armada PT Bina Rekayasa Anugrah</p>
                                     </div>
                                 </div>
                                 <button type="button" class="kpi-formula-close-btn" onclick="window.closeModal('modalKpiFormulaGuide')" aria-label="Tutup panduan formula">
@@ -27740,7 +27380,7 @@
       const metrics = Object.entries(data.kpis)
         .map(
           ([key, item]) =>
-            `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(item.formatted)}</td><td>${escapeHtml(item.formula)}</td></tr>`,
+            `<tr><td>${escapeHtml(item.label)}</td><td><strong>${escapeHtml(item.formatted)}</strong></td><td>${escapeHtml(item.numericFormula || item.formula)}</td></tr>`,
         )
         .join("");
       const warnings = (data.dataQuality?.warnings || [])
@@ -28180,6 +27820,19 @@
     }
 
     updateKpiEl("kpi-pa-val", fleetKPIs.physicalAvailability);
+    const paSubEl = document.getElementById("kpi-pa-formula-sub");
+    if (paSubEl) {
+      const paObj = fleetKPIs.physicalAvailability;
+      if (paObj && paObj.value !== null && paObj.details) {
+        const tVal = Number(paObj.details.scheduledHours ?? paObj.details.workingHours ?? 0).toLocaleString("id-ID", { maximumFractionDigits: 1 });
+        const rVal = Number(paObj.details.downtimeHours ?? 0).toLocaleString("id-ID", { maximumFractionDigits: 1 });
+        paSubEl.textContent = `T: ${tVal} jam · Breakdown: ${rVal} jam`;
+        paSubEl.title = paObj.numericFormula || paObj.formula || "";
+      } else {
+        paSubEl.textContent = "Tidak ada data telematika/WO";
+        paSubEl.title = "";
+      }
+    }
     updateKpiEl("kpi-ua-val", fleetKPIs.useOfAvailability);
     updateKpiEl("kpi-br-val", fleetKPIs.breakdownRate);
     updateKpiEl("kpi-ut-val", fleetKPIs.utilizationRate);
@@ -28256,6 +27909,7 @@
       }
     } catch (e) {
       console.warn("Gagal memuat data API produktivitas:", e);
+      komtraxFleetData = [];
       fleetKPIs = {};
       renderProdKPIs();
     }

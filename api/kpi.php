@@ -58,7 +58,14 @@ if (!defined('API_SKIP_ROUTING')) {
     $workOrderSql = "SELECT
             COUNT(*) AS source_rows,
             COALESCE(SUM(CASE
-                WHEN w.is_downtime = 1 AND w.status <> 'Cancelled' THEN w.downtime_minutes
+                WHEN w.is_downtime = 1 AND w.status <> 'Cancelled' THEN
+                    CASE
+                        WHEN w.closed_at IS NOT NULL AND w.closed_at > COALESCE(w.trouble_at, w.reported_at)
+                            THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(w.trouble_at, w.reported_at), :dt_start), LEAST(w.closed_at, :dt_end)))
+                        WHEN w.closed_at IS NULL
+                            THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(w.trouble_at, w.reported_at), :dt_start_open), LEAST(NOW(), :dt_end_open)))
+                        ELSE GREATEST(0, COALESCE(w.downtime_minutes, 0))
+                    END
                 ELSE 0
             END), 0) / 60 AS repair_hours,
             COALESCE(SUM(CASE
@@ -71,15 +78,23 @@ if (!defined('API_SKIP_ROUTING')) {
             END), 0) AS repair_count
         FROM work_orders w
         INNER JOIN assets a ON a.asset_id = w.asset_id
-        WHERE COALESCE(w.trouble_at, w.reported_at) >= :period_start
-          AND COALESCE(w.trouble_at, w.reported_at) < :period_end";
+        WHERE COALESCE(w.trouble_at, w.reported_at) < :period_end
+          AND (
+              (w.closed_at IS NOT NULL AND w.closed_at > :period_start)
+              OR (w.closed_at IS NULL AND COALESCE(w.trouble_at, w.reported_at) >= :period_start_open)
+          )";
     if ($locationScope['sql'] !== '') {
         $workOrderSql .= ' AND ' . $locationScope['sql'];
     }
     if ($assetId !== '') $workOrderSql .= ' AND w.asset_id = :asset_id';
     $workOrders = $db->prepare($workOrderSql);
     $workOrders->execute(array_merge([
+        ':dt_start' => $periodStart,
+        ':dt_end' => $periodEnd,
+        ':dt_start_open' => $periodStart,
+        ':dt_end_open' => $periodEnd,
         ':period_start' => $periodStart,
+        ':period_start_open' => $periodStart,
         ':period_end' => $periodEnd,
     ], $locationScope['params'], $assetId !== '' ? [':asset_id' => $assetId] : []));
     $repairs = $workOrders->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -133,15 +148,28 @@ if (!defined('API_SKIP_ROUTING')) {
             GROUP BY asset_id
         ) t ON t.asset_id = a.asset_id
         LEFT JOIN (
-            SELECT 
+            SELECT
                 asset_id,
-                SUM(CASE WHEN is_downtime = 1 AND status <> 'Cancelled' THEN downtime_minutes ELSE 0 END) / 60.0 AS repair_hours,
+                SUM(CASE
+                    WHEN is_downtime = 1 AND status <> 'Cancelled' THEN
+                        CASE
+                            WHEN closed_at IS NOT NULL AND closed_at > COALESCE(trouble_at, reported_at)
+                                THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(trouble_at, reported_at), :u_dt_start), LEAST(closed_at, :u_dt_end)))
+                            WHEN closed_at IS NULL
+                                THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(trouble_at, reported_at), :u_dt_start_open), LEAST(NOW(), :u_dt_end_open)))
+                            ELSE GREATEST(0, COALESCE(downtime_minutes, 0))
+                        END
+                    ELSE 0
+                END) / 60.0 AS repair_hours,
                 SUM(CASE WHEN is_downtime = 1 AND status <> 'Cancelled' THEN 1 ELSE 0 END) AS failure_count,
-                SUM(CASE WHEN status = 'Closed' THEN 1 ELSE 0 END) AS repair_count,
+                SUM(CASE WHEN is_downtime = 1 AND status = 'Closed' THEN 1 ELSE 0 END) AS repair_count,
                 COUNT(*) AS wo_count
             FROM work_orders
-            WHERE COALESCE(trouble_at, reported_at) >= :p_start
-              AND COALESCE(trouble_at, reported_at) < :p_end
+            WHERE COALESCE(trouble_at, reported_at) < :p_end
+              AND (
+                  (closed_at IS NOT NULL AND closed_at > :p_start)
+                  OR (closed_at IS NULL AND COALESCE(trouble_at, reported_at) >= :p_start_open)
+              )
             GROUP BY asset_id
         ) w ON w.asset_id = a.asset_id
         WHERE (t.scheduled_hours > 0 OR w.repair_hours > 0 OR a.is_active = 1)
@@ -155,7 +183,7 @@ if (!defined('API_SKIP_ROUTING')) {
     $unitSql .= ' ORDER BY a.asset_id ASC';
 
     $unitParams = array_merge(
-        [':period' => $period, ':p_start' => $periodStart, ':p_end' => $periodEnd],
+        [':period' => $period, ':u_dt_start' => $periodStart, ':u_dt_end' => $periodEnd, ':u_dt_start_open' => $periodStart, ':u_dt_end_open' => $periodEnd, ':p_start' => $periodStart, ':p_start_open' => $periodStart, ':p_end' => $periodEnd],
         $locationScope['params'],
         $assetId !== '' ? [':asset_id' => $assetId] : []
     );

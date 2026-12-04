@@ -64,13 +64,26 @@ $kpis = $result['kpis'];
 
 [$periodStart, $periodEnd] = KpiCalculator::periodBoundaries('Januari 2026');
 $repairStmt = $db->prepare("SELECT
-        COALESCE(SUM(CASE WHEN is_downtime = 1 AND status <> 'Cancelled' THEN downtime_minutes ELSE 0 END), 0) / 60 AS repair_hours,
+        COALESCE(SUM(CASE
+            WHEN is_downtime = 1 AND status <> 'Cancelled' THEN
+                CASE
+                    WHEN closed_at IS NOT NULL AND closed_at > COALESCE(trouble_at, reported_at)
+                        THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(trouble_at, reported_at), ?), LEAST(closed_at, ?)))
+                    WHEN closed_at IS NULL
+                        THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(trouble_at, reported_at), ?), LEAST(NOW(), ?)))
+                    ELSE GREATEST(0, COALESCE(downtime_minutes, 0))
+                END
+            ELSE 0
+        END), 0) / 60 AS repair_hours,
         COALESCE(SUM(CASE WHEN is_downtime = 1 AND status <> 'Cancelled' THEN 1 ELSE 0 END), 0) AS failure_count,
         COALESCE(SUM(CASE WHEN is_downtime = 1 AND status = 'Closed' THEN 1 ELSE 0 END), 0) AS repair_count
     FROM work_orders
-    WHERE COALESCE(trouble_at, reported_at) >= :period_start
-      AND COALESCE(trouble_at, reported_at) < :period_end");
-$repairStmt->execute([':period_start' => $periodStart, ':period_end' => $periodEnd]);
+    WHERE COALESCE(trouble_at, reported_at) < ?
+      AND (
+          (closed_at IS NOT NULL AND closed_at > ?)
+          OR (closed_at IS NULL AND COALESCE(trouble_at, reported_at) >= ?)
+      )");
+$repairStmt->execute([$periodStart, $periodEnd, $periodStart, $periodEnd, $periodEnd, $periodStart, $periodStart]);
 $repairFacts = $repairStmt->fetch();
 $expectedLocked = KpiCalculator::calculate([
     'operatingHours' => (float) $kpis['totalActualHours']['value'],
