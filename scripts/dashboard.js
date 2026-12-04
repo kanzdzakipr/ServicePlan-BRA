@@ -26948,73 +26948,15 @@
     averageFuelLph: 0,
   };
 
-  // Data 2: Standby Fleet Audit Rekap (from REKAP_UNIT_STANDBY.md)
+  // Data 2: Standby Fleet Audit Rekap (loaded dynamically from api/productivity.php)
   let standbySummary = {
-    totalUnits: 48,
-    locations: [
-      {
-        name: "YARD DURI",
-        count: 35,
-        ratio: 72.9,
-        dumpTrucks: 24,
-        excavators: 2,
-        compactors: 6,
-        bulldozers: 3,
-        trados: 0,
-      },
-      {
-        name: "YARD PRABUMULIH",
-        count: 13,
-        ratio: 27.1,
-        dumpTrucks: 3,
-        excavators: 6,
-        compactors: 0,
-        bulldozers: 2,
-        trados: 2,
-      },
-    ],
-    categories: [
-      {
-        type: "Dump Truck",
-        count: 27,
-        ratio: 56.2,
-        impact: "Tinggi (Rugi Kapasitas Hauling)",
-      },
-      {
-        type: "Excavator",
-        count: 8,
-        ratio: 16.7,
-        impact: "Sedang (Rugi Kapasitas Loading)",
-      },
-      {
-        type: "Compactor",
-        count: 6,
-        ratio: 12.5,
-        impact: "Sedang (Rugi Kapasitas Compacting)",
-      },
-      {
-        type: "Bulldozer",
-        count: 5,
-        ratio: 10.4,
-        impact: "Sedang (Rugi Kapasitas Stripping)",
-      },
-      {
-        type: "Trado Heavy Transport",
-        count: 2,
-        ratio: 4.2,
-        impact: "Rendah (Peralatan Mobilisasi)",
-      },
-    ],
+    totalUnits: 0,
+    locations: [],
+    categories: [],
   };
 
-  // Data 3: Fleet Overall KPIs (Aggregate metrics)
-  let fleetKPIs = {
-    physicalAvailability: {
-      value: 57.13,
-      formatted: "57,13%",
-      status: "BELOW_TARGET",
-    },
-  };
+  // Data 3: Fleet Overall KPIs (loaded dynamically from api/productivity.php; never dummy values)
+  let fleetKPIs = {};
   let currentProdPeriod = "September 2026";
 
   // =========================================================================
@@ -28314,6 +28256,8 @@
       }
     } catch (e) {
       console.warn("Gagal memuat data API produktivitas:", e);
+      fleetKPIs = {};
+      renderProdKPIs();
     }
   }
 

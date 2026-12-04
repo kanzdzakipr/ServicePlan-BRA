@@ -110,8 +110,8 @@ if (!defined('API_SKIP_ROUTING')) {
     $unitSql = "
         SELECT 
             a.asset_id,
-            COALESCE(a.model, a.equipment_type, 'Alat Berat') AS model,
-            COALESCE(a.equipment_type, 'HE') AS equipment_type,
+            COALESCE(NULLIF(a.make_model, ''), a.category, a.type, 'Alat Berat') AS model,
+            COALESCE(NULLIF(a.category, ''), NULLIF(a.type, ''), 'HE') AS equipment_type,
             COALESCE(l.location_name, 'Workshop Yard KM 12') AS location_name,
             COALESCE(t.operating_hours, 0.0) AS operating_hours,
             COALESCE(t.scheduled_hours, 0.0) AS scheduled_hours,
@@ -121,7 +121,7 @@ if (!defined('API_SKIP_ROUTING')) {
             COALESCE(t.log_count, 0) AS telematics_rows,
             COALESCE(w.wo_count, 0) AS wo_rows
         FROM assets a
-        LEFT JOIN locations l ON l.location_id = a.assigned_location_id
+        LEFT JOIN locations l ON l.location_id = a.current_location_id
         LEFT JOIN (
             SELECT 
                 asset_id,

@@ -34,6 +34,35 @@ CREATE TABLE IF NOT EXISTS `employee_attendance_monthly` (
   INDEX `idx_eam_user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP PROCEDURE IF EXISTS ensure_eam_columns;
+DELIMITER $$
+CREATE PROCEDURE ensure_eam_columns()
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'employee_attendance_monthly' AND column_name = 'employee_name') THEN
+    ALTER TABLE `employee_attendance_monthly` ADD COLUMN `employee_name` VARCHAR(150) NULL AFTER `user_id`;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'employee_attendance_monthly' AND column_name = 'source_file') THEN
+    ALTER TABLE `employee_attendance_monthly` ADD COLUMN `source_file` VARCHAR(255) NULL AFTER `total_overtime_hours`;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'employee_attendance_monthly' AND column_name = 'uploaded_by') THEN
+    ALTER TABLE `employee_attendance_monthly` ADD COLUMN `uploaded_by` INT NULL AFTER `source_file`;
+  END IF;
+END$$
+DELIMITER ;
+CALL ensure_eam_columns();
+DROP PROCEDURE IF EXISTS ensure_eam_columns;
+
+ALTER TABLE `employee_attendance_monthly`
+  MODIFY COLUMN `report_id` CHAR(36) NULL,
+  MODIFY COLUMN `user_id` INT NULL,
+  MODIFY COLUMN `period_start` DATE NULL,
+  MODIFY COLUMN `period_end` DATE NULL;
+
+UPDATE `employee_attendance_monthly` m
+INNER JOIN `users` u ON u.user_id = m.user_id
+SET m.employee_name = u.full_name
+WHERE m.employee_name IS NULL OR TRIM(m.employee_name) = '';
+
 -- Seed Baseline 27 Personel Periode Januari 2026 (Total 1.397 Jam Lembur)
 INSERT INTO `employee_attendance_monthly` 
 (`attendance_month_id`, `user_id`, `employee_name`, `role_snapshot`, `department`, `period_key`, `location_id`, `kj_days`, `kl_days`, `off_days`, `total_work_days`, `total_overtime_hours`)

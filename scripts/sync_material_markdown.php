@@ -121,6 +121,7 @@ if ($mode === 'apply') {
                 :sha256, :bytes, :modified_at, :mapping_target, 1
             )
             ON DUPLICATE KEY UPDATE
+                relative_path = VALUES(relative_path),
                 category = VALUES(category),
                 file_name = VALUES(file_name),
                 title = VALUES(title),
