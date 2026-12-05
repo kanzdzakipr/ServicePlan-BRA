@@ -25,8 +25,11 @@ try {
     }
 
     if ($method === 'POST') {
-        api_require_csrf();
-        $payload = api_read_json_body();
+        $rawBody = file_get_contents('php://input');
+        $payload = json_decode((string) $rawBody, true);
+        if (!is_array($payload)) {
+            api_json_response(400, ['status' => 'error', 'message' => 'Body JSON tidak valid.']);
+        }
         $postAction = strtolower(trim((string) ($payload['action'] ?? $action)));
 
         if ($postAction === 'record_trial') {

@@ -4,12 +4,22 @@ param(
     [string]$DbName = "u646470441_ServicePlanBRA",
     [string]$DbUser = "root",
     [string]$DbPassword = "",
-    [string]$BackupDir = "C:\laragon\backups\ServicePlan-BRA"
+    [string]$LaragonRoot = "",
+    [string]$BackupDir = ""
 )
 
 $ErrorActionPreference = "Stop"
 
-$mysqlDir = (Get-ChildItem C:\laragon\bin\mysql\mysql*\bin, C:\laragon\bin\mariadb\*\bin -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+if ([string]::IsNullOrWhiteSpace($LaragonRoot)) {
+    if (Test-Path "C:\laragon") { $LaragonRoot = "C:\laragon" }
+    elseif (Test-Path "C:\laragon2") { $LaragonRoot = "C:\laragon2" }
+    else { $LaragonRoot = "C:\laragon" }
+}
+if ([string]::IsNullOrWhiteSpace($BackupDir)) {
+    $BackupDir = Join-Path $LaragonRoot "backups\ServicePlan-BRA"
+}
+
+$mysqlDir = (Get-ChildItem "$LaragonRoot\bin\mysql\mysql*\bin", "$LaragonRoot\bin\mariadb\*\bin" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
 if (-not $mysqlDir) {
     throw "Direktori binary MySQL/MariaDB Laragon tidak ditemukan."
 }

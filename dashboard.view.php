@@ -17881,7 +17881,7 @@ try {
         </div>
         <script>
             async function b5PostJson(payload) {
-                const csrf = window.CSRF_TOKEN || (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
                 const res = await fetch('api/warehouse_procurement.php', {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -18865,7 +18865,7 @@ try {
         </div>
         <script>
             async function b9PostJson(payload) {
-                const csrf = window.CSRF_TOKEN || (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
                 const res = await fetch('api/trial_readiness.php', {
                     method: 'POST',
                     credentials: 'same-origin',
