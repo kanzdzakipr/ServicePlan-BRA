@@ -136,8 +136,10 @@ try {
         $jamVal = $cols['K']['val'] ?? $dateVal;
         $troubleAt = $downDate . ' 08:00:00';
         if (is_numeric($jamVal)) {
-            $sec = (int)(($jamVal - 25569) * 86400);
-            $troubleAt = date('Y-m-d H:i:s', $sec);
+            $timeFraction = (float)$jamVal - floor((float)$jamVal);
+            $secondsOfDay = (int)round($timeFraction * 86400);
+            if ($secondsOfDay >= 86400) $secondsOfDay -= 86400;
+            $troubleAt = $downDate . ' ' . gmdate('H:i:s', $secondsOfDay);
         }
 
         // Parse ready_at datetime

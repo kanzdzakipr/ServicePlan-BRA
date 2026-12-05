@@ -90,9 +90,9 @@ class LpAssetResolver
             'LB-00003' => 'PM-00003',
             'MB-00006 -- BM 7680 TU' => 'LV-00063',
             'MB-00007 - BM 7580 FU' => 'LV-00064',
-            'HE-6.001 Exca mini' => 'EXC-00028',
-            'HE-6.004 Exca mini' => 'EXC-00028',
-            'HE.6 -0001 - WE217081' => 'EXC-00028',
+            'HE-6.001 Exca mini' => 'EXC-06006',
+            'HE-6.004 Exca mini' => 'EXC-06006',
+            'HE.6 -0001 - WE217081' => 'EXC-06006',
             'BRA-02 EXCAV EKS PRABU' => 'EXC-00002',
             'Exc-BRA 02 -  C01530' => 'EXC-00002',
             'EXC-410002' => 'EXC-00002',
@@ -103,7 +103,7 @@ class LpAssetResolver
             'DT-01023' => 'DT-00023',
             'CAT RM-500B' => 'RM-00001',
             'FUSO FM 517 HS - BK 8121 EO' => 'WT-00002',
-            'LV HILUX 9114 ZBA' => 'LV-00065',
+            'LV HILUX 9114 ZBA' => 'LV-00028',
             'LV BM 9834 DK' => 'LV-00045',
             'HILUX - B 9123 ZBA' => 'LV-00061',
             'LV HILUX B 9153 ZBA' => 'LV-00062',
@@ -133,7 +133,10 @@ class LpAssetResolver
         }
 
         if (isset($this->manualAliases[$raw])) {
-            return $this->manualAliases[$raw];
+            $aliasAssetId = strtoupper(trim($this->manualAliases[$raw]));
+            if (isset($this->assetById[$aliasAssetId])) {
+                return $aliasAssetId;
+            }
         }
 
         $cleanUpper = strtoupper($raw);

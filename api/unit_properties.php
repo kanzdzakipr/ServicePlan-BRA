@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 require_once 'db.php';
 require_once dirname(__DIR__) . '/core/AuthMiddleware.php';
+require_once dirname(__DIR__) . '/core/GpsTrackingService.php';
 
 $db = Database::getInstance();
+GpsTrackingService::ensureSchema($db);
 AuthMiddleware::checkAccess('asset', 'R');
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
@@ -250,12 +252,13 @@ $accidents = $fetchAll($db,
 );
 
 $gpsLogs = $fetchAll($db,
-    "SELECT gps_log_id, asset_id, latitude, longitude, speed_kmh,
-            heading_deg, ignition_status, recorded_at
+    "SELECT gps_log_id, asset_id, vendor_code, device_id, source_type,
+            latitude, longitude, speed_kmh, heading_deg, ignition_status,
+            is_moving, recorded_at, received_at, notes
      FROM telematics_gps_logs
      WHERE asset_id = :asset_id
      ORDER BY recorded_at DESC, gps_log_id DESC
-     LIMIT 50",
+     LIMIT 100",
     $params
 );
 
@@ -468,6 +471,7 @@ api_json_response(200, [
         'inspections' => $inspections,
         'accidents' => $accidents,
         'gps_logs' => $gpsLogs,
+        'gps_status' => GpsTrackingService::classifyGpsState($asset),
         'movements' => $movements,
         'operational_snapshots' => $operationalSnapshots,
         'telemetry_periods' => $telemetryRows,

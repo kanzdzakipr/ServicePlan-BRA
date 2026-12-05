@@ -374,7 +374,15 @@ try {
                             </span>
 
                             <!-- Compact Filter Button & Dropdown Popover -->
-                            <div style="position:relative;">
+                            <div style="display:flex; align-items:center; gap:8px; position:relative;">
+                                <button type="button" id="btnGpsFollowUpToggle" onclick="openGpsFollowUpModal()"
+                                    class="btn btn-sm"
+                                    style="font-size:0.8rem; font-weight:600; padding:5px 10px; display:inline-flex; align-items:center; gap:6px; background:#fff7ed; border:1px solid #fdba74; border-radius:6px; cursor:pointer; color:#9a3412;"
+                                    title="Daftar Aset Tanpa GPS, Pemetaan Cartrack &amp; Status Sinkronisasi">
+                                    <i class="fa-solid fa-satellite-dish"></i> GPS &amp; Tanpa GPS
+                                    <span id="gpsFollowUpHeaderBadge"
+                                        style="background:#ea580c; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; display:none;">0</span>
+                                </button>
                                 <button type="button" id="btnMapFilterToggle" onclick="toggleMapFilterPopover(event)"
                                     class="btn btn-sm"
                                     style="font-size:0.82rem; font-weight:600; padding:5px 12px; display:inline-flex; align-items:center; gap:6px; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; color:#334155; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
@@ -438,6 +446,20 @@ try {
                                             <option value="24H">&lt; 24 Jam Terakhir</option>
                                             <option value="7D">1 - 7 Hari Terakhir</option>
                                             <option value="OLD">&gt; 7 Hari</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- GPS Signal Filter (B2) -->
+                                    <div class="map-filter-group">
+                                        <label class="map-filter-label">Status Sinyal GPS:</label>
+                                        <select id="mapGpsSignalFilter" class="form-control map-filter-input"
+                                            onchange="applyMapFilters()">
+                                            <option value="ALL">Semua Sinyal GPS</option>
+                                            <option value="GPS_LIVE">GPS Live (&le; 2 Jam)</option>
+                                            <option value="GPS_STALE">GPS Basi (&gt; 2 Jam)</option>
+                                            <option value="GPS_LOST">Hilang Sinyal (&gt; 24 Jam)</option>
+                                            <option value="MANUAL_POSITION">Posisi Manual</option>
+                                            <option value="NO_GPS">Tanpa GPS (Estimasi Lokasi)</option>
                                         </select>
                                     </div>
 
@@ -585,9 +607,61 @@ try {
 
             <!-- VIEW: MONITORING UNIT (Sesuai Permintaan User) -->
             <div id="view-monitoring" class="view-section">
-                <div class="monitoring-title-row" style="margin-bottom:12px;">
+                <div class="monitoring-title-row" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div>
-                        <h1 class="page-title" style="margin:0;">Monitoring Unit</h1>
+                        <h1 class="page-title" style="margin:0;">View Monitor &amp; Status Harian</h1>
+                        <small style="color:#64748b;">Rekap pagi per proyek, missing report, unit PA &lt; 90%, warning operasional, dan tindak lanjut PIC.</small>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <input type="date" id="b3MonitorDate" class="form-control" style="padding:5px 10px; font-size:0.82rem; border-radius:6px; border:1px solid #cbd5e1;" onchange="loadB3ViewMonitor()">
+                        <button type="button" onclick="openB3DailyStatusModal()" class="btn btn-sm btn-primary" style="font-size:0.82rem; padding:6px 12px;"><i class="fa-solid fa-clipboard-check"></i> Catat Status Harian</button>
+                        <button type="button" onclick="evaluateB3Warnings()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;"><i class="fa-solid fa-triangle-exclamation"></i> Evaluasi Warning</button>
+                        <button type="button" onclick="loadB3ViewMonitor()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;"><i class="fa-solid fa-rotate"></i></button>
+                    </div>
+                </div>
+
+                <!-- B3 View Monitor KPI & Status Strip -->
+                <div id="b3MonitorKpiStrip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:14px;">
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:0.74rem; color:#64748b; font-weight:600;">Aktif / Nonaktif</div>
+                        <div id="b3KpiActiveInactive" style="font-size:1.15rem; font-weight:800; color:#0f172a;">- / -</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #fecaca; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('pa90')">
+                        <div style="font-size:0.74rem; color:#b91c1c; font-weight:600;">Unit PA &lt; 90%</div>
+                        <div id="b3KpiBelowPa90" style="font-size:1.15rem; font-weight:800; color:#b91c1c;">-</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('recap')">
+                        <div style="font-size:0.74rem; color:#b45309; font-weight:600;">Missing Report Harian</div>
+                        <div id="b3KpiMissingReport" style="font-size:1.15rem; font-weight:800; color:#b45309;">-</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #fed7aa; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('warnings')">
+                        <div style="font-size:0.74rem; color:#9a3412; font-weight:600;">Warning Terbuka</div>
+                        <div id="b3KpiOpenWarnings" style="font-size:1.15rem; font-weight:800; color:#9a3412;">-</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:0.74rem; color:#64748b; font-weight:600;">WO / Pengadaan Terlambat</div>
+                        <div id="b3KpiOverdueOps" style="font-size:1.05rem; font-weight:800; color:#334155;">- / -</div>
+                        <div id="b3KpiCostRevStatus" style="font-size:0.68rem; color:#64748b; margin-top:2px;">Biaya-Pendapatan: Menunggu B7</div>
+                    </div>
+                </div>
+
+                <!-- B3 View Monitor Tabs Panel -->
+                <div class="panel" style="margin-bottom:14px;">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" id="b3TabBtnRecap" onclick="switchB3Tab('recap')" class="btn btn-sm btn-primary" style="font-size:0.8rem; padding:5px 10px;">Rekap Pagi &amp; Missing Report</button>
+                            <button type="button" id="b3TabBtnPa90" onclick="switchB3Tab('pa90')" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;">Unit PA &lt; 90%</button>
+                            <button type="button" id="b3TabBtnWarnings" onclick="switchB3Tab('warnings')" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;">Warning &amp; Tindak Lanjut</button>
+                        </div>
+                        <span id="b3MonitorPeriodLabel" style="font-size:0.78rem; color:#64748b;">Periode: -</span>
+                    </div>
+                    <div class="panel-body" style="padding:12px;">
+                        <div id="b3TabRecap" style="display:block;">
+                            <div id="b3ProjectRecapTableWrap" class="table-responsive" style="margin-bottom:12px;"></div>
+                            <div id="b3MissingReportWrap"></div>
+                        </div>
+                        <div id="b3TabPa90" style="display:none;"></div>
+                        <div id="b3TabWarnings" style="display:none;"></div>
                     </div>
                 </div>
                 <div class="panel">
@@ -811,6 +885,10 @@ try {
                             <button type="button" data-wo-mode="table" onclick="switchWorkOrderMode('table')"><i
                                     class="fa-solid fa-table-list"></i> Tabel</button>
                         </div>
+                        <button type="button" class="btn btn-sm" id="btnMechanicMyTasks" onclick="openMechanicMyTasksModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;" title="Tugas Saya Mekanik &amp; Antrean Offline">
+                            <i class="fa-solid fa-wrench"></i> Tugas Saya (Offline)
+                            <span id="offlineQueueHeaderBadge" style="background:#dc2626; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; display:none;">0</span>
+                        </button>
                         <button type="button" class="btn btn-sm" id="btnWoDailyRecap" onclick="openWoDailyRecapModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; cursor:pointer;" title="Lihat Rekapitulasi Harian Work Order">
                             <i class="fa-solid fa-calendar-day" style="color:#2563eb;"></i> Rekap Harian WO
                         </button>
@@ -1009,7 +1087,7 @@ try {
                     </div>
                 </div>
 
-                <div class="warehouse-ledger-heading">
+                <div class="warehouse-ledger-heading" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
                     <div>
                         <h2 class="page-title" style="margin-bottom:4px; font-size:1.25rem;"><i class="fa-solid fa-book"
                                 style="color:var(--primary);"></i> Buku Harian Warehouse</h2>
@@ -1017,6 +1095,9 @@ try {
                             Data lokal tersinkronisasi dari Bank Data Equipment dan Pemakaian Filter DT Januari 2026
                         </p>
                     </div>
+                    <button type="button" class="btn btn-sm" id="btnB5WarehouseProcurement" onclick="openB5WarehouseProcurementModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#fff7ed; border:1px solid #fdba74; color:#c2410c; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;" title="Alokasi Stok 2 Cabang, Rekonsiliasi Part &amp; Monitoring Pengadaan SLA &gt; 2 Hari">
+                        <i class="fa-solid fa-truck-fast"></i> Monitoring Pengadaan (SLA &gt; 2 Hari) &amp; Alokasi WO
+                    </button>
                 </div>
 
                 <div id="logisticsSyncSummary" class="panel warehouse-sync-summary" style="margin-bottom:12px;">
@@ -11651,6 +11732,9 @@ try {
                     window.loadCostDashboard();
                 }
                 if (viewName === 'monitoring') {
+                    if (typeof window.loadB3ViewMonitor === 'function') {
+                        window.loadB3ViewMonitor();
+                    }
                     if (typeof initMonitoringView === 'function') {
                         initMonitoringView();
                     } else if (typeof renderMonitoringTable === 'function') {
@@ -11904,11 +11988,85 @@ try {
                 }).join('');
             };
 
+            function classifyClientGpsState(asset) {
+                const rawLat = asset?.last_latitude ?? asset?.lastLatitude;
+                const rawLng = asset?.last_longitude ?? asset?.lastLongitude;
+                const lat = rawLat !== null && rawLat !== undefined && rawLat !== '' ? Number(rawLat) : NaN;
+                const lng = rawLng !== null && rawLng !== undefined && rawLng !== '' ? Number(rawLng) : NaN;
+                const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+                const sourceType = String(asset?.gps_source_type || '').trim().toUpperCase();
+                const recordedAt = asset?.gps_updated_at || null;
+                const receivedAt = asset?.gps_received_at || null;
+                const lastMovementAt = asset?.gps_last_movement_at || null;
+
+                if (!hasCoords) {
+                    return {
+                        signalStatus: 'NO_GPS',
+                        label: 'Tanpa GPS',
+                        sourceLabel: asset?.gps_device_id ? 'Device Terpetakan (Menunggu Data)' : 'Estimasi Lokasi / Tanpa GPS',
+                        badgeBg: '#f1f5f9',
+                        badgeColor: '#475569',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                if (sourceType === 'MANUAL') {
+                    return {
+                        signalStatus: 'MANUAL_POSITION',
+                        label: 'Posisi Manual',
+                        sourceLabel: 'Input Manual PIC',
+                        badgeBg: '#ede9fe',
+                        badgeColor: '#6d28d9',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                const ts = recordedAt ? Date.parse(String(recordedAt).replace(' ', 'T')) : NaN;
+                const ageMinutes = Number.isFinite(ts) ? Math.max(0, Math.floor((Date.now() - ts) / 60000)) : null;
+                if (ageMinutes === null || ageMinutes > 1440) {
+                    return {
+                        signalStatus: 'GPS_LOST',
+                        label: 'Hilang Sinyal',
+                        sourceLabel: sourceType ? `Telematika ${sourceType} (Hilang Sinyal)` : 'GPS (Hilang Sinyal)',
+                        badgeBg: '#fee2e2',
+                        badgeColor: '#b91c1c',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                if (ageMinutes > 120) {
+                    return {
+                        signalStatus: 'GPS_STALE',
+                        label: 'GPS Basi',
+                        sourceLabel: sourceType ? `Telematika ${sourceType} (Basi)` : 'GPS (Basi)',
+                        badgeBg: '#fef3c7',
+                        badgeColor: '#b45309',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                return {
+                    signalStatus: 'GPS_LIVE',
+                    label: 'GPS Live',
+                    sourceLabel: sourceType ? `Telematika ${sourceType}` : 'GPS Live',
+                    badgeBg: '#dcfce7',
+                    badgeColor: '#15803d',
+                    recordedAt,
+                    receivedAt,
+                    lastMovementAt
+                };
+            }
+
             function resetMapFilters() {
                 if (document.getElementById('mapStatusFilter')) document.getElementById('mapStatusFilter').value = 'ALL';
                 if (document.getElementById('mapLocationFilter')) document.getElementById('mapLocationFilter').value = 'ALL';
                 if (document.getElementById('mapGpsFilter')) document.getElementById('mapGpsFilter').value = 'ALL';
                 if (document.getElementById('mapTimeFilter')) document.getElementById('mapTimeFilter').value = 'ALL';
+                if (document.getElementById('mapGpsSignalFilter')) document.getElementById('mapGpsSignalFilter').value = 'ALL';
                 if (document.getElementById('mapSearchInput')) document.getElementById('mapSearchInput').value = '';
                 if (document.getElementById('mapClusterToggle')) document.getElementById('mapClusterToggle').checked = true;
                 applyMapFilters(true);
@@ -11921,6 +12079,7 @@ try {
                 const locationVal = document.getElementById('mapLocationFilter')?.value || 'ALL';
                 const gpsVal = document.getElementById('mapGpsFilter')?.value || 'ALL';
                 const timeVal = document.getElementById('mapTimeFilter')?.value || 'ALL';
+                const gpsSignalVal = document.getElementById('mapGpsSignalFilter')?.value || 'ALL';
                 const isCluster = document.getElementById('mapClusterToggle')?.checked ?? true;
                 const searchVal = (document.getElementById('mapSearchInput')?.value || '').trim().toLowerCase();
 
@@ -11929,6 +12088,7 @@ try {
                 if (locationVal !== 'ALL') activeFilterCount++;
                 if (gpsVal !== 'ALL') activeFilterCount++;
                 if (timeVal !== 'ALL') activeFilterCount++;
+                if (gpsSignalVal !== 'ALL') activeFilterCount++;
                 if (searchVal) activeFilterCount++;
 
                 const badgeEl = document.getElementById('mapFilterBadge');
@@ -11984,6 +12144,12 @@ try {
                                 if (timeVal === 'OLD' && diffHours <= 168) return false;
                             }
                         }
+                    }
+
+                    // 5. GPS Signal Filter (B2)
+                    if (gpsSignalVal !== 'ALL') {
+                        const gpsState = classifyClientGpsState(asset);
+                        if (gpsState.signalStatus !== gpsSignalVal) return false;
                     }
 
                     return true;
@@ -12112,10 +12278,19 @@ try {
                     const assetRows = cluster.assets
                         .slice()
                         .sort((a, b) => String(a.id).localeCompare(String(b.id), 'id'))
-                        .map(asset => `<button type="button" class="map-asset-link" data-map-asset-id="${escapeHtml(asset.id)}" style="display:flex; width:100%; gap:8px; justify-content:space-between; border:0; border-bottom:1px solid #eee; background:#fff; padding:7px 4px; cursor:pointer; text-align:left;">
-                            <span><strong>${escapeHtml(asset.id)}</strong><br><small>${escapeHtml(asset.category || 'Alat Berat')} &middot; ${escapeHtml(asset.location || '')}</small></span>
-                            <span class="badge" style="align-self:center; font-size:11px;">${escapeHtml(asset.status || 'READY')}</span>
-                        </button>`).join('');
+                        .map(asset => {
+                            const g = classifyClientGpsState(asset);
+                            const timeMeta = g.recordedAt
+                                ? `<div style="font-size:10px; color:#64748b; margin-top:2px;">Kejadian: ${escapeHtml(String(g.recordedAt))}${g.lastMovementAt ? ` &middot; Gerak: ${escapeHtml(String(g.lastMovementAt))}` : ''}</div>`
+                                : `<div style="font-size:10px; color:#94a3b8; margin-top:2px;">${escapeHtml(g.sourceLabel)}</div>`;
+                            return `<button type="button" class="map-asset-link" data-map-asset-id="${escapeHtml(asset.id)}" style="display:flex; width:100%; gap:8px; justify-content:space-between; border:0; border-bottom:1px solid #eee; background:#fff; padding:7px 4px; cursor:pointer; text-align:left;">
+                                <span><strong>${escapeHtml(asset.id)}</strong><br><small>${escapeHtml(asset.category || 'Alat Berat')} &middot; ${escapeHtml(asset.location || '')}</small>${timeMeta}</span>
+                                <span style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0;">
+                                    <span class="badge" style="font-size:10px;">${escapeHtml(asset.status || 'READY')}</span>
+                                    <span style="font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:10px; background:${g.badgeBg}; color:${g.badgeColor};">${escapeHtml(g.label)}</span>
+                                </span>
+                            </button>`;
+                        }).join('');
 
                     const popup = `<div style="min-width:270px; max-width:370px;">
                         <strong style="font-size:14px; color:#1e293b;">${escapeHtml(cluster.location)}</strong><br>
@@ -12155,12 +12330,28 @@ try {
                     const totalFiltered = assets.length;
                     const clusterCount = finalClusters.length;
                     const mappedCount = totalFiltered - unmappedAssets.length;
+                    const gpsCounts = { GPS_LIVE: 0, GPS_STALE: 0, GPS_LOST: 0, MANUAL_POSITION: 0, NO_GPS: 0 };
+                    assets.forEach(a => {
+                        const sig = classifyClientGpsState(a).signalStatus;
+                        gpsCounts[sig] = (gpsCounts[sig] || 0) + 1;
+                    });
+                    const followUpCount = gpsCounts.NO_GPS + gpsCounts.GPS_LOST + gpsCounts.GPS_STALE;
+                    const hdrBadge = document.getElementById('gpsFollowUpHeaderBadge');
+                    if (hdrBadge) {
+                        hdrBadge.textContent = String(followUpCount);
+                        hdrBadge.style.display = followUpCount > 0 ? 'inline-block' : 'none';
+                    }
 
                     control.innerHTML = `
-                        <div style="font-weight:700; color:#0f172a; margin-bottom:4px; font-size:13px;"><i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Cakupan & Kluster Peta</div>
-                        <div style="color:#198754; font-weight:600;"><i class="fa-solid fa-circle-check"></i> ${mappedCount} unit terpetakan</div>
-                        <div style="color:#0d6efd; font-weight:600;"><i class="fa-solid fa-object-group"></i> ${clusterCount} titik kluster kelompok</div>
-                        <div style="color:${unmappedAssets.length ? '#dc3545' : '#64748b'};"><i class="fa-solid fa-triangle-exclamation"></i> ${unmappedAssets.length} tanpa data lokasi</div>
+                        <div style="font-weight:700; color:#0f172a; margin-bottom:4px; font-size:13px;"><i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Cakupan &amp; Sinyal GPS</div>
+                        <div style="color:#15803d; font-weight:600;"><i class="fa-solid fa-satellite-dish"></i> ${gpsCounts.GPS_LIVE} GPS Live</div>
+                        <div style="color:#b45309; font-weight:600;"><i class="fa-solid fa-clock"></i> ${gpsCounts.GPS_STALE + gpsCounts.GPS_LOST} Basi / Hilang Sinyal</div>
+                        <div style="color:#6d28d9; font-weight:600;"><i class="fa-solid fa-map-pin"></i> ${gpsCounts.MANUAL_POSITION} Posisi Manual</div>
+                        <div style="color:#475569;"><i class="fa-solid fa-location-crosshairs"></i> ${gpsCounts.NO_GPS} Tanpa GPS (Estimasi)</div>
+                        <div style="color:#0d6efd; font-size:11px; margin-top:2px;">${mappedCount} terpetakan &middot; ${clusterCount} kluster</div>
+                        <button type="button" onclick="openGpsFollowUpModal()" style="margin-top:6px; width:100%; border:1px solid #fdba74; background:#fff7ed; color:#9a3412; font-weight:700; font-size:11px; padding:4px 8px; border-radius:6px; cursor:pointer;">
+                            Follow-up Tanpa GPS (${followUpCount})
+                        </button>
                     `;
                     L.DomEvent.disableClickPropagation(control);
                     return control;
@@ -16613,6 +16804,45 @@ try {
             </div>
         </div>
 
+        <!-- Modal GPS Cartrack & Follow-up Aset Tanpa GPS (B2) -->
+        <div id="gpsFollowUpModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10050; align-items:center; justify-content:center; padding:16px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:960px; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.25); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0f172a;"><i class="fa-solid fa-satellite-dish" style="color:#0284c7;"></i> Integrasi GPS Cartrack &amp; Follow-up Aset Tanpa GPS</h3>
+                        <small style="color:#64748b;">Pemetaan device/unit, status sinkronisasi vendor, posisi manual, dan daftar tindak lanjut unit tanpa GPS.</small>
+                    </div>
+                    <button type="button" onclick="closeGpsFollowUpModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1;">
+                    <div id="gpsSyncStatusBar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:8px; background:#f1f5f9; border:1px solid #cbd5e1; margin-bottom:14px;">
+                        <div id="gpsSyncStatusText" style="font-size:0.85rem; color:#334155;">Memuat status sinkronisasi Cartrack...</div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" onclick="triggerCartrackSync()" class="btn btn-sm btn-primary" style="font-size:0.8rem; padding:5px 10px;"><i class="fa-solid fa-rotate"></i> Sync Cartrack</button>
+                            <button type="button" onclick="triggerCartrackRetry()" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;"><i class="fa-solid fa-clock-rotate-left"></i> Proses Retry</button>
+                        </div>
+                    </div>
+                    <div id="gpsFollowUpSummaryPills" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
+                    <div class="table-responsive" style="max-height:420px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                        <table class="table" style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+                            <thead style="background:#f8fafc; position:sticky; top:0;">
+                                <tr>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Unit</th>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Proyek / Lokasi</th>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Status Sinyal &amp; Sumber</th>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Kejadian / Diterima</th>
+                                    <th style="padding:8px 10px; text-align:right; border-bottom:1px solid #e2e8f0;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gpsFollowUpTableBody">
+                                <tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b;">Memuat daftar follow-up...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <script>
         (function initProcurementMonitoringUi() {
             let procRecords = [];
@@ -16812,6 +17042,1053 @@ try {
                 setTimeout(window.refreshProcurementMonitoringBadge, 900);
             }
         })();
+        </script>
+        <script>
+            async function openGpsFollowUpModal() {
+                const modal = document.getElementById('gpsFollowUpModal');
+                if (modal) modal.style.display = 'flex';
+                await loadGpsFollowUpData();
+            }
+            function closeGpsFollowUpModal() {
+                const modal = document.getElementById('gpsFollowUpModal');
+                if (modal) modal.style.display = 'none';
+            }
+            async function loadGpsFollowUpData() {
+                const tbody = document.getElementById('gpsFollowUpTableBody');
+                const syncText = document.getElementById('gpsSyncStatusText');
+                const pills = document.getElementById('gpsFollowUpSummaryPills');
+                try {
+                    const projectSel = document.getElementById('globalProjectFilter')?.value || 'ALL';
+                    const qs = projectSel && projectSel !== 'ALL' ? `&project=${encodeURIComponent(projectSel)}` : '';
+                    const [followRes, syncRes] = await Promise.all([
+                        fetch(`api/gps.php?action=no_gps_followup${qs}`, { credentials: 'same-origin' }),
+                        fetch('api/gps.php?action=sync_status', { credentials: 'same-origin' })
+                    ]);
+                    const followJson = await followRes.json();
+                    const syncJson = await syncRes.json();
+                    const st = syncJson.sync_state || {};
+                    const conn = String(st.connection_status || 'ONLINE');
+                    const connColor = conn === 'ONLINE' ? '#15803d' : (conn === 'DEGRADED' ? '#b45309' : '#b91c1c');
+                    if (syncText) {
+                        syncText.innerHTML = `<strong style="color:${connColor};"><i class="fa-solid fa-circle"></i> ${escapeHtml(conn)}</strong> &middot; Sync terakhir: ${escapeHtml(st.last_sync_success_at || 'Belum pernah')} &middot; Antrean retry: <strong>${Number(st.pending_retry_count || 0)}</strong>${st.last_error ? ` <span style="color:#b91c1c;">(${escapeHtml(st.last_error)})</span>` : ''}`;
+                    }
+                    const counts = followJson.counts || {};
+                    if (pills) {
+                        pills.innerHTML = [
+                            `<span class="badge" style="background:#dcfce7; color:#15803d; padding:4px 8px;">GPS Live: ${counts.GPS_LIVE || 0}</span>`,
+                            `<span class="badge" style="background:#fef3c7; color:#b45309; padding:4px 8px;">GPS Basi: ${counts.GPS_STALE || 0}</span>`,
+                            `<span class="badge" style="background:#fee2e2; color:#b91c1c; padding:4px 8px;">Hilang Sinyal: ${counts.GPS_LOST || 0}</span>`,
+                            `<span class="badge" style="background:#ede9fe; color:#6d28d9; padding:4px 8px;">Manual: ${counts.MANUAL_POSITION || 0}</span>`,
+                            `<span class="badge" style="background:#f1f5f9; color:#334155; padding:4px 8px;">Tanpa GPS: ${counts.NO_GPS || 0}</span>`
+                        ].join('');
+                    }
+                    const items = Array.isArray(followJson.items) ? followJson.items : [];
+                    if (tbody) {
+                        if (items.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="5" style="padding:16px; text-align:center; color:#15803d;">Semua unit aktif memiliki sinyal GPS live.</td></tr>';
+                        } else {
+                            tbody.innerHTML = items.slice(0, 100).map(item => {
+                                const g = item.gps || {};
+                                return `<tr style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:8px 10px;"><strong>${escapeHtml(item.asset_id)}</strong><br><small style="color:#64748b;">${escapeHtml(item.hull_number || item.asset_code || '')} &middot; ${escapeHtml(item.category || '')}</small></td>
+                                    <td style="padding:8px 10px;">${escapeHtml(item.project_name || '-')}<br><small style="color:#64748b;">${escapeHtml(item.location_name || '-')}</small></td>
+                                    <td style="padding:8px 10px;"><strong>${escapeHtml(g.signal_label || 'Tanpa GPS')}</strong><br><small style="color:#64748b;">${escapeHtml(g.source_label || '-')}${item.gps_device_id ? ` &middot; ID: ${escapeHtml(item.gps_device_id)}` : ''}</small></td>
+                                    <td style="padding:8px 10px;"><small>Kejadian: ${escapeHtml(g.recorded_at || '-')}<br>Diterima: ${escapeHtml(g.received_at || '-')}</small></td>
+                                    <td style="padding:8px 10px; text-align:right; white-space:nowrap;">
+                                        <button type="button" onclick="promptMapCartrackDevice('${escapeHtml(item.asset_id)}')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bae6fd; background:#e0f2fe; color:#0369a1; border-radius:4px; cursor:pointer;">Map Device</button>
+                                        <button type="button" onclick="promptManualGpsPosition('${escapeHtml(item.asset_id)}')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #ddd6fe; background:#ede9fe; color:#6d28d9; border-radius:4px; cursor:pointer;">Set Manual</button>
+                                    </td>
+                                </tr>`;
+                            }).join('');
+                        }
+                    }
+                } catch (err) {
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="padding:16px; text-align:center; color:#b91c1c;">Gagal memuat data GPS: ${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+            async function gpsPostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/gps.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal menyimpan data GPS');
+                return json;
+            }
+            async function promptMapCartrackDevice(assetId) {
+                const deviceId = prompt(`Masukkan Device ID / Vehicle ID Cartrack untuk unit ${assetId}:`);
+                if (!deviceId || !deviceId.trim()) return;
+                try {
+                    await gpsPostJson({ action: 'map_device', asset_id: assetId, device_id: deviceId.trim(), vendor_code: 'CARTRACK' });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+            async function promptManualGpsPosition(assetId) {
+                const coord = prompt(`Masukkan koordinat manual "lat, lng" untuk ${assetId} (mis. 1.28546, 101.21857):`);
+                if (!coord || !coord.trim()) return;
+                const parts = coord.split(',').map(s => Number(s.trim()));
+                if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) {
+                    alert('Format koordinat tidak valid. Gunakan: lat, lng');
+                    return;
+                }
+                const notes = prompt('Catatan posisi manual (opsional):', 'Laporan lapangan PIC') || '';
+                try {
+                    await gpsPostJson({ action: 'manual_position', asset_id: assetId, latitude: parts[0], longitude: parts[1], notes });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+            async function triggerCartrackSync() {
+                try {
+                    await gpsPostJson({ action: 'sync_cartrack' });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+            async function triggerCartrackRetry() {
+                try {
+                    await gpsPostJson({ action: 'retry_queue', force: true });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+        </script>
+        <!-- Modal Catat Status Harian (B3) -->
+        <div id="b3DailyStatusModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10060; align-items:center; justify-content:center; padding:16px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:540px; box-shadow:0 20px 50px rgba(0,0,0,0.25); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <h3 style="margin:0; font-size:1rem; color:#0f172a;"><i class="fa-solid fa-clipboard-check" style="color:#0284c7;"></i> Catat Status Harian Unit</h3>
+                    <button type="button" onclick="closeB3DailyStatusModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <form onsubmit="submitB3DailyStatus(event)" style="padding:16px 18px; display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">ID Unit</label>
+                            <input type="text" id="b3StatusAssetId" required placeholder="mis. MG-00004" class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">Tanggal</label>
+                            <input type="date" id="b3StatusDate" required class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">Status Operasional</label>
+                            <select id="b3StatusOp" class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <option value="OPERATING">OPERATING</option>
+                                <option value="READY">READY</option>
+                                <option value="STANDBY">STANDBY</option>
+                                <option value="NO_JOB">NO_JOB</option>
+                                <option value="BREAKDOWN">BREAKDOWN</option>
+                                <option value="MAINTENANCE">MAINTENANCE</option>
+                                <option value="WAITING_PART">WAITING_PART</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">Alasan Nonaktif (jika nonaktif)</label>
+                            <select id="b3StatusReason" class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <option value="">- Otomatis / Tidak Perlu -</option>
+                                <option value="NO_JOB">No-Job</option>
+                                <option value="STANDBY_PLANNED">Standby Terencana</option>
+                                <option value="BREAKDOWN">Breakdown</option>
+                                <option value="MAINTENANCE">Maintenance / PM</option>
+                                <option value="WAITING_PART">Menunggu Part</option>
+                                <option value="OTHER">Alasan Lainnya</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                        <div>
+                            <label style="font-size:0.75rem; font-weight:600; color:#334155;">Jam Efektif</label>
+                            <input type="number" step="0.1" min="0" max="24" id="b3StatusEffHours" placeholder="0.0" class="form-control" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.75rem; font-weight:600; color:#334155;">Jam Standby</label>
+                            <input type="number" step="0.1" min="0" max="24" id="b3StatusStbyHours" placeholder="0.0" class="form-control" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.75rem; font-weight:600; color:#334155;">Jam Downtime</label>
+                            <input type="number" step="0.1" min="0" max="24" id="b3StatusDownHours" placeholder="0.0" class="form-control" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#334155;">Catatan Lapangan</label>
+                        <textarea id="b3StatusNotes" rows="2" placeholder="Keterangan tambahan..." style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;"></textarea>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                        <button type="button" onclick="closeB3DailyStatusModal()" class="btn btn-sm" style="background:#fff; border:1px solid #cbd5e1; color:#334155;">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-primary">Simpan Status Harian</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            (function () {
+                const dateEl = document.getElementById('b3MonitorDate');
+                if (dateEl && !dateEl.value) {
+                    dateEl.value = new Date().toISOString().slice(0, 10);
+                }
+            })();
+
+            function switchB3Tab(tab) {
+                ['recap', 'pa90', 'warnings'].forEach(t => {
+                    const panel = document.getElementById('b3Tab' + t.charAt(0).toUpperCase() + t.slice(1));
+                    const btn = document.getElementById('b3TabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+                    if (panel) panel.style.display = t === tab ? 'block' : 'none';
+                    if (btn) {
+                        btn.className = t === tab ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+                        if (t !== tab) {
+                            btn.style.background = '#fff';
+                            btn.style.border = '1px solid #cbd5e1';
+                            btn.style.color = '#334155';
+                        } else {
+                            btn.style.background = '';
+                            btn.style.border = '';
+                            btn.style.color = '';
+                        }
+                    }
+                });
+            }
+
+            async function b3PostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/daily_monitor.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal memproses permintaan');
+                return json;
+            }
+
+            window.loadB3ViewMonitor = async function () {
+                const dateVal = document.getElementById('b3MonitorDate')?.value || new Date().toISOString().slice(0, 10);
+                const projectSel = document.getElementById('globalProjectFilter')?.value || 'ALL';
+                const qs = `action=view_monitor&date=${encodeURIComponent(dateVal)}${projectSel && projectSel !== 'ALL' ? `&project=${encodeURIComponent(projectSel)}` : ''}`;
+                try {
+                    const res = await fetch(`api/daily_monitor.php?${qs}`, { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (data.status !== 'success') throw new Error(data.message || 'Gagal memuat View Monitor');
+                    const s = data.summary || {};
+                    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                    setText('b3KpiActiveInactive', `${s.active_units ?? 0} / ${s.inactive_units ?? 0}`);
+                    setText('b3KpiBelowPa90', `${s.below_pa_90_count ?? 0} Unit`);
+                    setText('b3KpiMissingReport', `${s.missing_report_count ?? 0} Unit`);
+                    const openW = (data.warnings || []).filter(w => w.status === 'OPEN').length;
+                    setText('b3KpiOpenWarnings', `${openW} Open`);
+                    setText('b3KpiOverdueOps', `${s.overdue_maintenance_count ?? 0} WO / ${s.stagnant_procurement_count ?? 0} SPB`);
+                    setText('b3KpiCostRevStatus', `Biaya-Pendapatan: ${s.cost_revenue_status || 'Menunggu B7'}`);
+                    setText('b3MonitorPeriodLabel', `Tanggal: ${data.date} · Periode PA: ${data.period}`);
+
+                    renderB3Recap(data.recap_by_project || [], data.missing_reports || []);
+                    renderB3BelowPa90(data.below_pa_90_units || [], data.period);
+                    renderB3Warnings(data.warnings || []);
+                } catch (err) {
+                    console.warn('View Monitor B3 error:', err);
+                }
+            };
+
+            function renderB3Recap(recaps, missing) {
+                const wrap = document.getElementById('b3ProjectRecapTableWrap');
+                const missWrap = document.getElementById('b3MissingReportWrap');
+                if (wrap) {
+                    wrap.innerHTML = `<table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                        <thead style="background:#f8fafc;"><tr>
+                            <th style="padding:6px 8px; text-align:left;">Proyek</th>
+                            <th style="padding:6px 8px; text-align:right;">Total</th>
+                            <th style="padding:6px 8px; text-align:right;">Lapor</th>
+                            <th style="padding:6px 8px; text-align:right;">Missing</th>
+                            <th style="padding:6px 8px; text-align:right;">Operating</th>
+                            <th style="padding:6px 8px; text-align:right;">Standby/No-Job</th>
+                            <th style="padding:6px 8px; text-align:right;">BDown/Maint/Part</th>
+                        </tr></thead>
+                        <tbody>${recaps.map(r => `<tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:6px 8px; font-weight:600;">${escapeHtml(r.project_name)}</td>
+                            <td style="padding:6px 8px; text-align:right;">${r.total_units}</td>
+                            <td style="padding:6px 8px; text-align:right; color:#15803d; font-weight:600;">${r.reported_count}</td>
+                            <td style="padding:6px 8px; text-align:right; color:${r.missing_report_count ? '#b45309' : '#64748b'}; font-weight:700;">${r.missing_report_count}</td>
+                            <td style="padding:6px 8px; text-align:right;">${r.operating}</td>
+                            <td style="padding:6px 8px; text-align:right;">${(r.standby || 0) + (r.no_job || 0)}</td>
+                            <td style="padding:6px 8px; text-align:right;">${(r.breakdown || 0) + (r.maintenance || 0) + (r.waiting_part || 0)}</td>
+                        </tr>`).join('') || '<tr><td colspan="7" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data proyek.</td></tr>'}</tbody>
+                    </table>`;
+                }
+                if (missWrap) {
+                    missWrap.innerHTML = `<div style="font-size:0.82rem; font-weight:700; color:#9a3412; margin-bottom:6px;">Daftar Missing Report (${missing.length} unit)</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; max-height:140px; overflow-y:auto;">
+                            ${missing.slice(0, 40).map(m => `<button type="button" onclick="openB3DailyStatusModal('${escapeHtml(m.asset_id)}')" style="font-size:11px; padding:3px 8px; border-radius:6px; border:1px solid #fde68a; background:#fffbeb; color:#92400e; cursor:pointer;">${escapeHtml(m.asset_id)} (${escapeHtml(m.project_name)})</button>`).join('') || '<span style="color:#15803d; font-size:0.8rem;">Seluruh unit sudah melaporkan status harian.</span>'}
+                        </div>`;
+                }
+            }
+
+            function renderB3BelowPa90(units, period) {
+                const el = document.getElementById('b3TabPa90');
+                if (!el) return;
+                if (units.length === 0) {
+                    el.innerHTML = `<div style="padding:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; color:#475569; font-size:0.84rem;">Tidak ada unit dengan PA &lt; 90% pada periode <strong>${escapeHtml(period)}</strong> (atau penyebut jam terjadwal periode belum tersedia).</div>`;
+                    return;
+                }
+                el.innerHTML = `<div class="table-responsive"><table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                    <thead style="background:#fef2f2;"><tr>
+                        <th style="padding:6px 8px; text-align:left;">Unit</th>
+                        <th style="padding:6px 8px; text-align:left;">Proyek / Lokasi</th>
+                        <th style="padding:6px 8px; text-align:right;">PA (%)</th>
+                        <th style="padding:6px 8px; text-align:left;">Rumus &amp; Penelusuran Sumber</th>
+                    </tr></thead>
+                    <tbody>${units.map(u => `<tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:6px 8px; font-weight:700; color:#b91c1c;">${escapeHtml(u.asset_id)}</td>
+                        <td style="padding:6px 8px;">${escapeHtml(u.project_name)}<br><small style="color:#64748b;">${escapeHtml(u.location_name || '-')}</small></td>
+                        <td style="padding:6px 8px; text-align:right; font-weight:800; color:#b91c1c;">${Number(u.pa_percent).toFixed(2)}%</td>
+                        <td style="padding:6px 8px;"><small>${escapeHtml(u.formula)}<br><span style="color:#64748b;">Sumber: ${escapeHtml((u.sources || []).join(', '))}</span></small></td>
+                    </tr>`).join('')}</tbody>
+                </table></div>`;
+            }
+
+            function renderB3Warnings(warnings) {
+                const el = document.getElementById('b3TabWarnings');
+                if (!el) return;
+                if (warnings.length === 0) {
+                    el.innerHTML = `<div style="padding:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; color:#475569; font-size:0.84rem;">Belum ada warning yang dievaluasi pada tanggal ini. Klik <strong>Evaluasi Warning</strong> untuk memindai kondisi unit.</div>`;
+                    return;
+                }
+                el.innerHTML = `<div class="table-responsive" style="max-height:300px; overflow-y:auto;"><table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                    <thead style="background:#f8fafc; position:sticky; top:0;"><tr>
+                        <th style="padding:6px 8px; text-align:left;">Unit &amp; Tipe</th>
+                        <th style="padding:6px 8px; text-align:left;">Detail</th>
+                        <th style="padding:6px 8px; text-align:left;">Status &amp; Jejak PIC</th>
+                        <th style="padding:6px 8px; text-align:right;">Aksi</th>
+                    </tr></thead>
+                    <tbody>${warnings.map(w => {
+                        const audits = Array.isArray(w.audits) ? w.audits : [];
+                        const latestAudit = audits[0] ? `<br><small style="color:#475569;">${escapeHtml(audits[0].actor_name || 'PIC')}: ${escapeHtml(audits[0].reason || '-')}</small>` : '';
+                        return `<tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:6px 8px;"><strong>${escapeHtml(w.asset_id)}</strong><br><small>${escapeHtml(w.warning_type)} (${escapeHtml(w.severity)})</small></td>
+                            <td style="padding:6px 8px;"><strong>${escapeHtml(w.title)}</strong><br><small style="color:#64748b;">${escapeHtml(w.detail || '')}</small></td>
+                            <td style="padding:6px 8px;"><span class="badge">${escapeHtml(w.status)}</span>${latestAudit}</td>
+                            <td style="padding:6px 8px; text-align:right; white-space:nowrap;">
+                                ${w.status === 'OPEN' ? `<button type="button" onclick="promptB3WarningAction(${w.warning_id}, 'confirm_warning')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bae6fd; background:#e0f2fe; color:#0369a1; border-radius:4px; cursor:pointer;">Konfirmasi</button> ` : ''}
+                                ${w.status !== 'CLOSED' ? `<button type="button" onclick="promptB3WarningAction(${w.warning_id}, 'close_warning')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bbf7d0; background:#dcfce7; color:#15803d; border-radius:4px; cursor:pointer;">Tutup</button>` : ''}
+                            </td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table></div>`;
+            }
+
+            function openB3DailyStatusModal(assetId = '') {
+                const modal = document.getElementById('b3DailyStatusModal');
+                if (assetId) document.getElementById('b3StatusAssetId').value = assetId;
+                document.getElementById('b3StatusDate').value = document.getElementById('b3MonitorDate')?.value || new Date().toISOString().slice(0, 10);
+                if (modal) modal.style.display = 'flex';
+            }
+            function closeB3DailyStatusModal() {
+                const modal = document.getElementById('b3DailyStatusModal');
+                if (modal) modal.style.display = 'none';
+            }
+            async function submitB3DailyStatus(e) {
+                e.preventDefault();
+                try {
+                    await b3PostJson({
+                        action: 'record_status',
+                        asset_id: document.getElementById('b3StatusAssetId').value.trim(),
+                        status_date: document.getElementById('b3StatusDate').value,
+                        operational_status: document.getElementById('b3StatusOp').value,
+                        inactive_reason: document.getElementById('b3StatusReason').value,
+                        effective_hours: document.getElementById('b3StatusEffHours').value,
+                        standby_hours: document.getElementById('b3StatusStbyHours').value,
+                        downtime_hours: document.getElementById('b3StatusDownHours').value,
+                        notes: document.getElementById('b3StatusNotes').value
+                    });
+                    closeB3DailyStatusModal();
+                    await window.loadB3ViewMonitor();
+                } catch (err) {
+                    alert(err.message);
+                }
+            }
+            async function evaluateB3Warnings() {
+                try {
+                    const dateVal = document.getElementById('b3MonitorDate')?.value || new Date().toISOString().slice(0, 10);
+                    const projectSel = document.getElementById('globalProjectFilter')?.value || 'ALL';
+                    await b3PostJson({
+                        action: 'evaluate_warnings',
+                        date: dateVal,
+                        project_name: projectSel !== 'ALL' ? projectSel : ''
+                    });
+                    await window.loadB3ViewMonitor();
+                    switchB3Tab('warnings');
+                } catch (err) {
+                    alert(err.message);
+                }
+            }
+            async function promptB3WarningAction(warningId, action) {
+                const label = action === 'close_warning' ? 'penutupan' : 'konfirmasi';
+                const reason = prompt(`Masukkan alasan ${label} warning #${warningId}:`);
+                if (!reason || !reason.trim()) return;
+                const notes = prompt('Catatan tindak lanjut (opsional):', '') || '';
+                try {
+                    await b3PostJson({ action, warning_id: warningId, reason: reason.trim(), notes });
+                    await window.loadB3ViewMonitor();
+                } catch (err) {
+                    alert(err.message);
+                }
+            }
+        </script>
+        <!-- Modal Tugas Saya Mekanik & Antrean Offline (B4) -->
+        <div id="mechanicMyTasksModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10070; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:980px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0f172a;"><i class="fa-solid fa-screwdriver-wrench" style="color:#0284c7;"></i> Tugas Saya (Mekanik Mobile &amp; Draf Offline)</h3>
+                        <small id="mtBundleStatus" style="color:#64748b;">Paket unit/QR offline siap dimuat.</small>
+                    </div>
+                    <button type="button" onclick="closeMechanicMyTasksModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:14px;">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; background:#f1f5f9; border-radius:8px; border:1px solid #cbd5e1;">
+                        <div style="font-size:0.84rem; color:#334155;">
+                            Antrean Pending Offline: <strong id="mtPendingCount">0</strong>
+                            <span id="mtSyncFeedback" style="margin-left:8px; color:#0369a1;"></span>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" onclick="loadMechanicMyTasks()" class="btn btn-sm" style="background:#fff; border:1px solid #cbd5e1; color:#334155; font-size:0.8rem;"><i class="fa-solid fa-download"></i> Muat Ulang Paket</button>
+                            <button type="button" onclick="syncMechanicOfflineQueue()" class="btn btn-sm btn-primary" style="font-size:0.8rem;"><i class="fa-solid fa-cloud-arrow-up"></i> Sinkronkan Antrean</button>
+                        </div>
+                    </div>
+
+                    <div id="mtConflictBanner" style="display:none; padding:10px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:0.82rem; color:#991b1b;"></div>
+
+                    <div style="display:grid; grid-template-columns:1.1fr 1fr; gap:14px;">
+                        <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+                            <div style="padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-weight:700; font-size:0.84rem;">Daftar WO / Tugas Aktif</div>
+                            <div id="mtTasksList" style="max-height:360px; overflow-y:auto;"></div>
+                        </div>
+
+                        <form onsubmit="queueMechanicUpdate(event)" style="border:1px solid #e2e8f0; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+                            <div style="font-weight:700; font-size:0.86rem; color:#0f172a;">Update Progres / Draf Offline</div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">WO ID</label>
+                                    <input type="text" id="mtWoId" required readonly style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; background:#f8fafc;">
+                                    <input type="hidden" id="mtExpectedVersion" value="0">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Status &amp; Progres (%)</label>
+                                    <div style="display:flex; gap:4px;">
+                                        <select id="mtStatus" style="flex:1; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;">
+                                            <option value="Open">Open</option>
+                                            <option value="In Progress">In Progress</option>
+                                            <option value="Waiting Part">Waiting Part</option>
+                                            <option value="Testing">Testing</option>
+                                        </select>
+                                        <input type="number" id="mtProgress" min="0" max="100" value="0" style="width:62px; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Lead Mekanik</label>
+                                    <input type="text" id="mtLeadMechanic" placeholder="Nama Lead" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Tim Mekanik (koma)</label>
+                                    <input type="text" id="mtMechanics" placeholder="Mekanik 1, Mekanik 2" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Penyebab</label>
+                                    <select id="mtCauseCategory" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;"></select>
+                                </div>
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Tindakan</label>
+                                    <select id="mtActionCategory" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;"></select>
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <input type="text" id="mtRootCause" placeholder="Detail penyebab / Lainnya" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <input type="text" id="mtRepairAction" placeholder="Detail tindakan / Lainnya" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+                                <input type="text" id="mtBeforePhoto" placeholder="URL Foto Sebelum" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                <input type="text" id="mtDuringPhoto" placeholder="URL Foto Selama" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                <input type="text" id="mtAfterPhoto" placeholder="URL Foto Sesudah" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                            </div>
+                            <div style="display:grid; grid-template-columns:100px 1fr; gap:8px;">
+                                <input type="number" step="0.25" min="0" id="mtWorkHours" placeholder="Jam kerja" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <input type="text" id="mtNotes" placeholder="Catatan progres harian..." style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; margin-top:4px;">
+                                <div style="display:flex; gap:6px;">
+                                    <button type="button" onclick="promptReviseWoTarget()" class="btn btn-sm" style="font-size:0.75rem; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;">Revisi Target</button>
+                                    <button type="button" onclick="promptVerifyCloseWo()" class="btn btn-sm" style="font-size:0.75rem; background:#dcfce7; border:1px solid #86efac; color:#15803d;">Verifikasi Tutup</button>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary" style="font-size:0.78rem;"><i class="fa-solid fa-floppy-disk"></i> Simpan ke Antrean Offline</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            const MT_QUEUE_KEY = 'spbra_mechanic_offline_queue_v1';
+            const MT_BUNDLE_KEY = 'spbra_offline_unit_bundle_v1';
+            let mtTasksCache = [];
+
+            function getMtQueue() {
+                try { return JSON.parse(localStorage.getItem(MT_QUEUE_KEY) || '[]') || []; } catch { return []; }
+            }
+            function saveMtQueue(q) {
+                localStorage.setItem(MT_QUEUE_KEY, JSON.stringify(q));
+                updateMtQueueBadge();
+            }
+            function updateMtQueueBadge() {
+                const q = getMtQueue();
+                const badge = document.getElementById('offlineQueueHeaderBadge');
+                const cnt = document.getElementById('mtPendingCount');
+                if (badge) { badge.textContent = String(q.length); badge.style.display = q.length ? 'inline-block' : 'none'; }
+                if (cnt) cnt.textContent = String(q.length);
+            }
+            updateMtQueueBadge();
+
+            async function openMechanicMyTasksModal() {
+                const modal = document.getElementById('mechanicMyTasksModal');
+                if (modal) modal.style.display = 'flex';
+                await loadMechanicMyTasks();
+            }
+            function closeMechanicMyTasksModal() {
+                const modal = document.getElementById('mechanicMyTasksModal');
+                if (modal) modal.style.display = 'none';
+            }
+
+            async function loadMechanicMyTasks() {
+                updateMtQueueBadge();
+                try {
+                    const res = await fetch('api/mechanic_tasks.php?action=my_tasks', { credentials: 'same-origin' });
+                    const json = await res.json();
+                    if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat tugas');
+                    mtTasksCache = json.tasks || [];
+                    localStorage.setItem(MT_BUNDLE_KEY, JSON.stringify({
+                        saved_at: new Date().toISOString(),
+                        units: json.offline_unit_bundle || [],
+                        tasks: mtTasksCache,
+                        cause_options: json.cause_options || {},
+                        action_options: json.action_options || {}
+                    }));
+                    renderMtOptions(json.cause_options || {}, json.action_options || {});
+                    renderMtTasksList(mtTasksCache);
+                    const bEl = document.getElementById('mtBundleStatus');
+                    if (bEl) bEl.textContent = `Paket offline tersimpan (${(json.offline_unit_bundle || []).length} unit/QR, ${mtTasksCache.length} WO).`;
+                } catch (err) {
+                    const cached = (() => { try { return JSON.parse(localStorage.getItem(MT_BUNDLE_KEY) || 'null'); } catch { return null; } })();
+                    if (cached) {
+                        mtTasksCache = cached.tasks || [];
+                        renderMtOptions(cached.cause_options || {}, cached.action_options || {});
+                        renderMtTasksList(mtTasksCache);
+                        const bEl = document.getElementById('mtBundleStatus');
+                        if (bEl) bEl.textContent = `Mode Offline: memakai paket tersimpan (${cached.saved_at}).`;
+                    }
+                }
+            }
+
+            function renderMtOptions(causes, actions) {
+                const cEl = document.getElementById('mtCauseCategory');
+                const aEl = document.getElementById('mtActionCategory');
+                if (cEl) cEl.innerHTML = '<option value="">-- Pilih Penyebab --</option>' + Object.entries(causes).map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v)}</option>`).join('');
+                if (aEl) aEl.innerHTML = '<option value="">-- Pilih Tindakan --</option>' + Object.entries(actions).map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v)}</option>`).join('');
+            }
+
+            function renderMtTasksList(tasks) {
+                const el = document.getElementById('mtTasksList');
+                if (!el) return;
+                if (!tasks.length) {
+                    el.innerHTML = '<div style="padding:14px; color:#64748b; font-size:0.82rem;">Tidak ada tugas WO aktif.</div>';
+                    return;
+                }
+                el.innerHTML = tasks.slice(0, 60).map(t => `<button type="button" onclick="selectMtTask('${escapeHtml(t.wo_id)}')" style="display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:0; border-bottom:1px solid #f1f5f9; background:#fff; text-align:left; cursor:pointer;">
+                    <span><strong>${escapeHtml(t.wo_id)}</strong> &middot; ${escapeHtml(t.asset_id)}<br><small style="color:#64748b;">Lead: ${escapeHtml(t.lead_mechanic || t.assigned_mechanic || '-')} &middot; v${Number(t.input_revision_no || 0)}${t.target_locked ? ' &middot; Target Terkunci' : ''}</small></span>
+                    <span class="badge" style="font-size:10px;">${escapeHtml(t.status)} (${Number(t.progress_percent || 0)}%)</span>
+                </button>`).join('');
+            }
+
+            function selectMtTask(woId) {
+                const t = mtTasksCache.find(x => String(x.wo_id) === String(woId));
+                if (!t) return;
+                document.getElementById('mtWoId').value = t.wo_id;
+                document.getElementById('mtExpectedVersion').value = String(t.input_revision_no || 0);
+                document.getElementById('mtStatus').value = ['Open', 'In Progress', 'Waiting Part', 'Testing'].includes(t.status) ? t.status : 'In Progress';
+                document.getElementById('mtProgress').value = String(t.progress_percent || 0);
+                document.getElementById('mtLeadMechanic').value = t.lead_mechanic || '';
+                document.getElementById('mtMechanics').value = t.assigned_mechanic && t.assigned_mechanic !== 'Belum ada PIC' ? t.assigned_mechanic : '';
+                document.getElementById('mtCauseCategory').value = t.cause_category || '';
+                document.getElementById('mtActionCategory').value = t.action_category || '';
+                document.getElementById('mtRootCause').value = t.root_cause || '';
+                document.getElementById('mtRepairAction').value = t.repair_action || '';
+                document.getElementById('mtBeforePhoto').value = t.before_photo_url || '';
+                document.getElementById('mtDuringPhoto').value = t.during_photo_url || '';
+                document.getElementById('mtAfterPhoto').value = t.after_photo_url || '';
+            }
+
+            function queueMechanicUpdate(e) {
+                e.preventDefault();
+                const woId = document.getElementById('mtWoId').value.trim();
+                if (!woId) return;
+                const q = getMtQueue();
+                q.push({
+                    client_mutation_id: 'MT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+                    wo_id: woId,
+                    expected_version: Number(document.getElementById('mtExpectedVersion').value || 0),
+                    status: document.getElementById('mtStatus').value,
+                    progress_percent: Number(document.getElementById('mtProgress').value || 0),
+                    lead_mechanic: document.getElementById('mtLeadMechanic').value.trim(),
+                    assigned_mechanics: document.getElementById('mtMechanics').value.split(',').map(s => s.trim()).filter(Boolean),
+                    cause_category: document.getElementById('mtCauseCategory').value,
+                    action_category: document.getElementById('mtActionCategory').value,
+                    root_cause: document.getElementById('mtRootCause').value.trim(),
+                    repair_action: document.getElementById('mtRepairAction').value.trim(),
+                    before_photo_url: document.getElementById('mtBeforePhoto').value.trim(),
+                    during_photo_url: document.getElementById('mtDuringPhoto').value.trim(),
+                    after_photo_url: document.getElementById('mtAfterPhoto').value.trim(),
+                    work_hours: document.getElementById('mtWorkHours').value,
+                    notes: document.getElementById('mtNotes').value.trim()
+                });
+                saveMtQueue(q);
+                const fb = document.getElementById('mtSyncFeedback');
+                if (fb) fb.textContent = `Disimpan ke antrean offline (${q.length} item).`;
+            }
+
+            async function mtPostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/mechanic_tasks.php', {
+                    method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal memproses');
+                return json;
+            }
+
+            async function syncMechanicOfflineQueue(forceCid = null) {
+                const q = getMtQueue();
+                if (!q.length) return;
+                const payloadMut = q.map(item => forceCid && item.client_mutation_id === forceCid ? { ...item, force_resolve: true } : item);
+                try {
+                    const res = await mtPostJson({ action: 'sync_offline_batch', mutations: payloadMut });
+                    const syncRes = res.sync || {};
+                    const results = syncRes.results || [];
+                    const remaining = [];
+                    const conflicts = [];
+                    results.forEach((r, idx) => {
+                        if (r.status === 'CONFLICT') {
+                            remaining.push(q[idx]);
+                            conflicts.push({ mutation: q[idx], conflict: r });
+                        }
+                    });
+                    saveMtQueue(remaining);
+                    const cBanner = document.getElementById('mtConflictBanner');
+                    if (cBanner) {
+                        if (conflicts.length) {
+                            cBanner.style.display = 'block';
+                            cBanner.innerHTML = conflicts.map(c => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                                <span><strong>Konflik ${escapeHtml(c.mutation.wo_id)}:</strong> ${escapeHtml(c.conflict.message)}</span>
+                                <span style="display:flex; gap:6px;">
+                                    <button type="button" onclick="syncMechanicOfflineQueue('${escapeHtml(c.mutation.client_mutation_id)}')" class="btn btn-sm" style="font-size:11px; background:#b91c1c; color:#fff; border:none; padding:3px 8px; border-radius:4px;">Timpa Server</button>
+                                    <button type="button" onclick="discardMtConflict('${escapeHtml(c.mutation.client_mutation_id)}')" class="btn btn-sm" style="font-size:11px; background:#fff; border:1px solid #cbd5e1; padding:3px 8px; border-radius:4px;">Pakai Versi Server</button>
+                                </span>
+                            </div>`).join('');
+                        } else {
+                            cBanner.style.display = 'none';
+                        }
+                    }
+                    const fb = document.getElementById('mtSyncFeedback');
+                    if (fb) fb.textContent = `Sync selesai: ${syncRes.applied || 0} diterapkan, ${syncRes.deduplicated || 0} duplikat diabaikan, ${syncRes.conflicts || 0} konflik.`;
+                    await loadMechanicMyTasks();
+                } catch (err) {
+                    alert('Gagal sinkronisasi: ' + err.message);
+                }
+            }
+
+            function discardMtConflict(cid) {
+                saveMtQueue(getMtQueue().filter(x => x.client_mutation_id !== cid));
+                document.getElementById('mtConflictBanner').style.display = 'none';
+                loadMechanicMyTasks();
+            }
+
+            async function promptReviseWoTarget() {
+                const woId = document.getElementById('mtWoId').value.trim();
+                if (!woId) return alert('Pilih WO terlebih dahulu.');
+                const newTarget = prompt(`Target selesai baru untuk ${woId} (YYYY-MM-DD HH:MM):`, new Date(Date.now() + 86400000).toISOString().slice(0, 16).replace('T', ' '));
+                if (!newTarget) return;
+                const reason = prompt('Alasan revisi target selesai (wajib):');
+                if (!reason || !reason.trim()) return;
+                try {
+                    await mtPostJson({ action: 'revise_target', wo_id: woId, new_target_at: newTarget, reason: reason.trim() });
+                    await loadMechanicMyTasks();
+                    alert('Target selesai berhasil direvisi dan dicatat.');
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptVerifyCloseWo() {
+                const woId = document.getElementById('mtWoId').value.trim();
+                if (!woId) return alert('Pilih WO terlebih dahulu.');
+                const notes = prompt(`Catatan verifikasi penutupan atasan untuk ${woId}:`, 'Pekerjaan selesai dan diverifikasi.');
+                if (notes === null) return;
+                try {
+                    await mtPostJson({ action: 'verify_close', wo_id: woId, notes });
+                    await loadMechanicMyTasks();
+                    alert('WO berhasil diverifikasi dan ditutup.');
+                } catch (err) { alert(err.message); }
+            }
+        </script>
+        <!-- Modal Gudang 2 Cabang, Rekonsiliasi Part & Monitoring Pengadaan SLA > 2 Hari (B5) -->
+        <div id="b5WarehouseProcurementModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10075; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:1120px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#fff7ed;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#9a3412;"><i class="fa-solid fa-boxes-packing"></i> Gudang 2 Cabang, Rekonsiliasi Part &amp; Monitoring Pengadaan (B5)</h3>
+                        <small id="b5StatusSubtitle" style="color:#7c2d12;">Alokasi stok WO, penerimaan PO → buka WO otomatis, dan antrean follow-up SLA &gt; 2 hari.</small>
+                    </div>
+                    <button type="button" onclick="closeB5WarehouseProcurementModal()" style="border:none; background:none; font-size:1.25rem; color:#9a3412; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+                        <div style="padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#64748b; font-weight:600;">Pengadaan Aktif</div>
+                            <div id="b5KpiActive" style="font-size:1.2rem; font-weight:800; color:#0f172a;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#991b1b; font-weight:600;">Stagnan &gt; SLA</div>
+                            <div id="b5KpiStagnant" style="font-size:1.2rem; font-weight:800; color:#dc2626;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#92400e; font-weight:600;">Lewat Target / Overdue</div>
+                            <div id="b5KpiOverdue" style="font-size:1.2rem; font-weight:800; color:#d97706;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#1e40af; font-weight:600;">Transaksi Alokasi WO</div>
+                            <div id="b5KpiAlloc" style="font-size:1.2rem; font-weight:800; color:#1d4ed8;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#5b21b6; font-weight:600;">Isu Rekonsiliasi Part</div>
+                            <div id="b5KpiRecon" style="font-size:1.2rem; font-weight:800; color:#7c3aed;">0</div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" id="b5TabBtnProc" onclick="switchB5Tab('procurement')" class="btn btn-sm btn-primary" style="font-size:0.8rem;">1. Monitoring &amp; Follow-Up SLA</button>
+                            <button type="button" id="b5TabBtnAlloc" onclick="switchB5Tab('allocations')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.8rem;">2. Alokasi Stok 2 Cabang &amp; Reversal</button>
+                            <button type="button" id="b5TabBtnRecon" onclick="switchB5Tab('reconciliation')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.8rem;">3. Rekonsiliasi Part &amp; UOM</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; font-size:0.8rem;">
+                            <label>SLA (hari): <input type="number" id="b5SlaDays" min="1" max="30" value="2" style="width:54px; padding:3px 6px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+                            <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="b5OnlyStagnant"> Hanya Follow-Up</label>
+                            <button type="button" onclick="loadB5WarehouseProcurement()" class="btn btn-sm" style="background:#fff; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;"><i class="fa-solid fa-rotate"></i> Muat Ulang</button>
+                        </div>
+                    </div>
+
+                    <div id="b5PanelProcurement" style="display:block;">
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:8px;">SPB / PO</th>
+                                        <th style="padding:8px;">WO &amp; Unit</th>
+                                        <th style="padding:8px;">PIC</th>
+                                        <th style="padding:8px;">Barang</th>
+                                        <th style="padding:8px;">Status &amp; Umur</th>
+                                        <th style="padding:8px;">Target / ETA &amp; Alasan</th>
+                                        <th style="padding:8px; text-align:right;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b5ProcurementTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="b5PanelAllocations" style="display:none;">
+                        <form onsubmit="submitB5WoAllocation(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">WO ID</label>
+                                <input type="text" id="b5AllocWoId" required placeholder="Contoh: WO-..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">Part Number</label>
+                                <input type="text" id="b5AllocPartNumber" required placeholder="Part Number master" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">Qty Dibutuhkan</label>
+                                <input type="number" id="b5AllocQty" min="1" step="1" value="1" required style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">Target Selesai (Opsional)</label>
+                                <input type="date" id="b5AllocTargetDate" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div style="display:flex; align-items:flex-end;">
+                                <button type="submit" class="btn btn-sm btn-primary" style="width:100%; font-size:0.8rem;"><i class="fa-solid fa-code-branch"></i> Proses 2 Cabang</button>
+                            </div>
+                        </form>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:8px;">ID / Tanggal</th>
+                                        <th style="padding:8px;">WO / SPB / PO</th>
+                                        <th style="padding:8px;">Part</th>
+                                        <th style="padding:8px;">Cabang</th>
+                                        <th style="padding:8px;">Req / Alokasi / Kurang</th>
+                                        <th style="padding:8px;">Saldo Awal → Akhir</th>
+                                        <th style="padding:8px;">Status</th>
+                                        <th style="padding:8px; text-align:right;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b5AllocationsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="b5PanelReconciliation" style="display:none;">
+                        <div id="b5ReconSummary" style="font-size:0.82rem; color:#334155; margin-bottom:8px;"></div>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:8px;">Kategori Isu</th>
+                                        <th style="padding:8px;">Referensi</th>
+                                        <th style="padding:8px;">Detail</th>
+                                        <th style="padding:8px; text-align:right;">Tindak Lanjut</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b5ReconTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            async function b5PostJson(payload) {
+                const csrf = window.CSRF_TOKEN || (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+                const res = await fetch('api/warehouse_procurement.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Gagal memproses permintaan B5.');
+                return json;
+            }
+
+            function openB5WarehouseProcurementModal() {
+                const modal = document.getElementById('b5WarehouseProcurementModal');
+                if (modal) modal.style.display = 'flex';
+                loadB5WarehouseProcurement();
+            }
+
+            function closeB5WarehouseProcurementModal() {
+                const modal = document.getElementById('b5WarehouseProcurementModal');
+                if (modal) modal.style.display = 'none';
+            }
+
+            function switchB5Tab(tab) {
+                const map = {
+                    procurement: ['b5PanelProcurement', 'b5TabBtnProc'],
+                    allocations: ['b5PanelAllocations', 'b5TabBtnAlloc'],
+                    reconciliation: ['b5PanelReconciliation', 'b5TabBtnRecon']
+                };
+                Object.entries(map).forEach(([key, [panelId, btnId]]) => {
+                    const p = document.getElementById(panelId);
+                    const b = document.getElementById(btnId);
+                    if (p) p.style.display = key === tab ? 'block' : 'none';
+                    if (b) {
+                        b.className = key === tab ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+                        if (key !== tab) { b.style.background = '#f1f5f9'; b.style.color = '#334155'; }
+                        else { b.style.background = ''; b.style.color = ''; }
+                    }
+                });
+            }
+
+            async function loadB5WarehouseProcurement() {
+                const slaDays = parseInt(document.getElementById('b5SlaDays')?.value || '2', 10) || 2;
+                const onlyStagnant = document.getElementById('b5OnlyStagnant')?.checked ? '1' : '';
+                const project = (typeof window.getSelectedProjectFilter === 'function') ? (window.getSelectedProjectFilter() || '') : '';
+                const qs = new URLSearchParams({ action: 'monitor', sla_days: String(slaDays) });
+                if (onlyStagnant) qs.set('only_stagnant', '1');
+                if (project) qs.set('project', project);
+
+                try {
+                    const res = await fetch('api/warehouse_procurement.php?' + qs.toString(), { credentials: 'same-origin' });
+                    const json = await res.json();
+                    if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Gagal memuat monitoring B5.');
+
+                    const s = json.summary || {};
+                    document.getElementById('b5KpiActive').textContent = s.active_procurement_count ?? 0;
+                    document.getElementById('b5KpiStagnant').textContent = s.stagnant_gt_sla_count ?? 0;
+                    document.getElementById('b5KpiOverdue').textContent = s.overdue_count ?? 0;
+                    document.getElementById('b5KpiAlloc').textContent = s.allocations_count ?? 0;
+                    document.getElementById('b5KpiRecon').textContent = s.reconciliation_issues_count ?? 0;
+
+                    renderB5ProcurementTable(json.procurement_rows || []);
+                    renderB5AllocationsTable(json.allocations || []);
+                    renderB5ReconTable(json.reconciliation || {});
+                } catch (err) {
+                    const body = document.getElementById('b5ProcurementTableBody');
+                    if (body) body.innerHTML = `<tr><td colspan="7" style="padding:12px; color:#dc2626;">${err.message}</td></tr>`;
+                }
+            }
+
+            function renderB5ProcurementTable(rows) {
+                const tbody = document.getElementById('b5ProcurementTableBody');
+                if (!tbody) return;
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="padding:14px; text-align:center; color:#64748b;">Tidak ada data pengadaan pada filter ini.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map(r => {
+                    const ageColor = r.is_stagnant ? '#dc2626' : (r.is_overdue ? '#d97706' : '#15803d');
+                    const flag = r.is_stagnant ? `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:99px; font-size:0.7rem; font-weight:700;">STAGNAN &gt; ${r.sla_threshold_days}H</span>`
+                        : (r.is_overdue ? '<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:99px; font-size:0.7rem; font-weight:700;">OVERDUE</span>' : '');
+                    const canReceivePo = r.ppb_id && ['Approved', 'Ordered'].includes(r.po_status);
+                    return `<tr style="border-top:1px solid #e2e8f0; background:${r.needs_followup ? '#fff7ed' : '#fff'};">
+                        <td style="padding:8px;"><strong>${r.spb_id}</strong>${r.ppb_id ? `<div style="color:#0369a1; font-size:0.72rem;">PO: ${r.ppb_id}</div>` : ''}</td>
+                        <td style="padding:8px;">${r.wo_id || '-'}<div style="color:#64748b; font-size:0.72rem;">${r.asset_code || r.asset_id || '-'}</div></td>
+                        <td style="padding:8px;">${r.pic_name || '-'}</td>
+                        <td style="padding:8px; max-width:220px;">${r.items_summary || '-'}</td>
+                        <td style="padding:8px;"><div><strong>${r.current_status}</strong></div><div style="color:${ageColor}; font-weight:700; font-size:0.73rem;">Umur: ${r.status_age_days} hari</div>${flag}</td>
+                        <td style="padding:8px;"><div>Target: ${r.target_date || '-'} · ETA: ${r.eta_date || '-'}</div><div style="color:#64748b; font-size:0.72rem;">${r.delay_reason || r.last_followup_note || '-'}</div></td>
+                        <td style="padding:8px; text-align:right; white-space:nowrap;">
+                            <button type="button" onclick="promptB5Followup('${r.spb_id}', '${(r.current_status || '').replace(/'/g, '')}')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.72rem; padding:3px 7px;">Follow-Up</button>
+                            ${canReceivePo ? `<button type="button" onclick="promptB5ReceivePo('${r.ppb_id}')" class="btn btn-sm" style="background:#ecfdf5; border:1px solid #6ee7b7; color:#047857; font-size:0.72rem; padding:3px 7px; margin-left:4px;">Terima &amp; Serah</button>` : ''}
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            function renderB5AllocationsTable(rows) {
+                const tbody = document.getElementById('b5AllocationsTableBody');
+                if (!tbody) return;
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="padding:14px; text-align:center; color:#64748b;">Belum ada riwayat alokasi stok 2 cabang.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map(a => `<tr style="border-top:1px solid #e2e8f0;">
+                    <td style="padding:8px;">#${a.allocation_id}<div style="color:#64748b; font-size:0.7rem;">${a.created_at || ''}</div></td>
+                    <td style="padding:8px;"><strong>${a.wo_id}</strong>${a.spb_id ? `<div style="font-size:0.7rem; color:#0369a1;">${a.spb_id}${a.ppb_id ? ' / ' + a.ppb_id : ''}</div>` : ''}</td>
+                    <td style="padding:8px;">${a.part_number}<div style="color:#64748b; font-size:0.7rem;">${a.part_name || ''}</div></td>
+                    <td style="padding:8px;">${a.branch_type}</td>
+                    <td style="padding:8px;">${Number(a.qty_requested)} / <strong>${Number(a.qty_allocated)}</strong> / <span style="color:#dc2626;">${Number(a.qty_shortage)}</span> ${a.uom}</td>
+                    <td style="padding:8px;">${a.stock_before} → <strong>${a.stock_after}</strong></td>
+                    <td style="padding:8px;"><strong>${a.status}</strong></td>
+                    <td style="padding:8px; text-align:right;">
+                        ${a.status !== 'REVERSED' ? `<button type="button" onclick="promptB5ReverseAlloc(${a.allocation_id})" class="btn btn-sm" style="background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c; font-size:0.72rem; padding:3px 7px;">Reversal</button>` : '<span style="color:#94a3b8; font-size:0.72rem;">Reversed</span>'}
+                    </td>
+                </tr>`).join('');
+            }
+
+            function renderB5ReconTable(recon) {
+                const counts = recon.counts || {};
+                const sumEl = document.getElementById('b5ReconSummary');
+                if (sumEl) {
+                    sumEl.innerHTML = `SPB belum tertaut SKU: <strong>${counts.unlinked_spb_items || 0}</strong> · Part tanpa nomor: <strong>${counts.missing_part_number || 0}</strong> · Duplikat nama part: <strong>${counts.duplicate_part_names || 0}</strong> · Anomali UOM cair: <strong>${counts.uom_conversion_issues || 0}</strong>`;
+                }
+                const tbody = document.getElementById('b5ReconTableBody');
+                if (!tbody) return;
+                const rows = [];
+                (recon.unlinked_spb_items || []).forEach(it => {
+                    rows.push(`<tr style="border-top:1px solid #e2e8f0;">
+                        <td style="padding:8px; color:#b45309; font-weight:700;">SPB Tanpa Master Part</td>
+                        <td style="padding:8px;">${it.spb_id} (${it.id})</td>
+                        <td style="padding:8px;">PN: ${it.part_number || '-'} · ${it.description || '-'} (Qty ${it.qty_requested})</td>
+                        <td style="padding:8px; text-align:right;"><button type="button" onclick="promptB5ReconcileItem('${it.id}')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.72rem; padding:3px 7px;">Tautkan Part ID</button></td>
+                    </tr>`);
+                });
+                (recon.duplicate_part_names || []).forEach(d => {
+                    rows.push(`<tr style="border-top:1px solid #e2e8f0;">
+                        <td style="padding:8px; color:#7c3aed; font-weight:700;">Duplikat Nama Part</td>
+                        <td style="padding:8px;">${d.norm_name} (${d.dup_count}x)</td>
+                        <td style="padding:8px;">${d.part_entries}</td>
+                        <td style="padding:8px; text-align:right; color:#64748b;">Audit Gudang</td>
+                    </tr>`);
+                });
+                (recon.uom_conversion_issues || []).forEach(u => {
+                    rows.push(`<tr style="border-top:1px solid #e2e8f0;">
+                        <td style="padding:8px; color:#dc2626; font-weight:700;">Anomali UOM Cair</td>
+                        <td style="padding:8px;">#${u.part_id} ${u.part_number}</td>
+                        <td style="padding:8px;">${u.part_name} · UOM ${u.transaction_uom || u.unit_measure}, faktor=${u.conversion_factor}</td>
+                        <td style="padding:8px; text-align:right; color:#64748b;">Perlu Verifikasi</td>
+                    </tr>`);
+                });
+                tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="4" style="padding:14px; text-align:center; color:#15803d;">Tidak ditemukan isu rekonsiliasi part/UOM.</td></tr>';
+            }
+
+            async function promptB5Followup(spbId, currentStatus) {
+                const note = prompt(`Catatan follow-up / pembaruan status untuk ${spbId} (akan mereset umur status ke 0 hari):`, 'Sudah follow-up ke vendor/pengadaan.');
+                if (!note || !note.trim()) return;
+                const newStatus = prompt('Status terbaru (kosongkan untuk tetap ' + currentStatus + '):', currentStatus) || currentStatus;
+                const etaDate = prompt('ETA barang (YYYY-MM-DD, opsional):', '') || '';
+                const delayReason = prompt('Alasan keterlambatan (opsional):', '') || '';
+                try {
+                    await b5PostJson({ action: 'log_followup', spb_id: spbId, current_status: newStatus.trim(), eta_date: etaDate.trim(), delay_reason: delayReason.trim(), followup_note: note.trim() });
+                    await loadB5WarehouseProcurement();
+                    alert('Follow-up tersimpan dan umur status berhasil di-reset ke 0 hari.');
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB5ReceivePo(ppbId) {
+                if (!confirm(`Terima PO ${ppbId}, serahkan barang ke WO, dan buka kembali WO jika seluruh part terpenuhi?`)) return;
+                const notes = prompt('Catatan penerimaan & penyerahan:', 'Barang diterima lengkap di gudang dan diserahkan ke mekanik.') || '';
+                try {
+                    const res = await b5PostJson({ action: 'receive_po_handover', ppb_id: ppbId, notes });
+                    await loadB5WarehouseProcurement();
+                    alert(`PO ${ppbId} diterima. Status WO sekarang: ${res.handover?.wo_status_after || '-'} (reopened: ${res.handover?.wo_reopened ? 'YA' : 'TIDAK'}).`);
+                } catch (err) { alert(err.message); }
+            }
+
+            async function submitB5WoAllocation(event) {
+                event.preventDefault();
+                const woId = document.getElementById('b5AllocWoId').value.trim();
+                const partNumber = document.getElementById('b5AllocPartNumber').value.trim();
+                const qty = parseInt(document.getElementById('b5AllocQty').value, 10) || 1;
+                const targetDate = document.getElementById('b5AllocTargetDate').value || null;
+                try {
+                    const res = await b5PostJson({
+                        action: 'allocate_wo_parts',
+                        wo_id: woId,
+                        target_date: targetDate,
+                        items: [{ part_number: partNumber, qty_requested: qty }]
+                    });
+                    await loadB5WarehouseProcurement();
+                    const r = res.result || {};
+                    alert(`Alokasi selesai. Cabang 1: ${(r.branch1_allocations || []).length} item, SPB Cabang 2: ${r.created_spb_id || 'Tidak perlu'}, Status WO: ${r.wo_status_after}`);
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB5ReverseAlloc(allocationId) {
+                const reason = prompt(`Alasan reversal alokasi stok #${allocationId} (wajib):`, 'Koreksi salah input pengeluaran');
+                if (!reason || !reason.trim()) return;
+                try {
+                    const res = await b5PostJson({ action: 'reverse_allocation', allocation_id: allocationId, reason: reason.trim() });
+                    await loadB5WarehouseProcurement();
+                    alert(`Reversal berhasil. Saldo part kembali dari ${res.reversal?.stock_before} menjadi ${res.reversal?.stock_after}.`);
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB5ReconcileItem(spbItemId) {
+                const pid = parseInt(prompt(`Masukkan part_id master untuk menautkan item SPB ${spbItemId}:`, '') || '', 10);
+                if (!pid || pid <= 0) return;
+                try {
+                    await b5PostJson({ action: 'reconcile_spb_item', spb_item_id: spbItemId, part_id: pid });
+                    await loadB5WarehouseProcurement();
+                    alert('Item SPB berhasil ditautkan ke master part.');
+                } catch (err) { alert(err.message); }
+            }
         </script>
 <script src="scripts/mobile-responsive.js?v=20260929-2"></script>
 </body>

@@ -43,6 +43,11 @@ try {
         $userMap[$clean] = (int)$u['user_id'];
     }
 
+    $createdById = (int)($userMap['samsul_bahri'] ?? $userMap['samsul bahri'] ?? 0);
+    if ($createdById <= 0) {
+        throw new RuntimeException('User SSOT Samsul Bahri tidak ditemukan. Jalankan Batch 17 terlebih dahulu.');
+    }
+
     $aliases = [
         'suwardi' => 'suwardi',
         'afriyandi' => 'afriyandi',
@@ -282,7 +287,7 @@ try {
             field_data, standardized_payload, created_by, created_at, updated_at, finalized_at, final_number_key
         ) VALUES (
             :report_id, :template_id, :client_key, :report_number, 'FINAL', 'batch_attendance_2026',
-            :field_data, :standardized_payload, 53, :created_at, :updated_at, :finalized_at, :final_number_key
+            :field_data, :standardized_payload, :created_by, :created_at, :updated_at, :finalized_at, :final_number_key
         )
         ON DUPLICATE KEY UPDATE
             field_data = VALUES(field_data),
@@ -295,12 +300,12 @@ try {
     
     $stmtInsertMonthly = $pdo->prepare("
         INSERT INTO employee_attendance_monthly (
-            attendance_month_id, report_id, user_id, period_key, period_start, period_end,
+            attendance_month_id, report_id, user_id, employee_name, period_key, period_start, period_end,
             location_id, role_snapshot, department, kj_days, kl_days, off_days, cuti_days,
             sakit_days, izin_days, mangkir_days, project_days, total_work_days, total_overtime_hours,
             created_at
         ) VALUES (
-            :att_id, :report_id, :user_id, :period_key, :period_start, :period_end,
+            :att_id, :report_id, :user_id, :employee_name, :period_key, :period_start, :period_end,
             4, :role_snapshot, :department, :kj, :kl, :off, :ct,
             :s, :i, :mk, :pr, :jo, :ot, :created_at
         )
@@ -372,6 +377,7 @@ try {
             ':report_number' => $pData['report_number'],
             ':field_data' => json_encode($fieldData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             ':standardized_payload' => json_encode($standardizedRows, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            ':created_by' => $createdById,
             ':created_at' => $pData['created_at'],
             ':updated_at' => $pData['created_at'],
             ':finalized_at' => $pData['created_at'],
@@ -387,6 +393,7 @@ try {
                 ':att_id' => $attMonthId,
                 ':report_id' => $reportId,
                 ':user_id' => $emp['user_id'],
+                ':employee_name' => $emp['name'],
                 ':period_key' => $pData['period_key'],
                 ':period_start' => $pData['start_date'],
                 ':period_end' => $pData['end_date'],

@@ -1,0 +1,78 @@
+-- Migration B5: Warehouse 2-Branch Stock Allocation/Reversal, Part Reconciliation & Procurement SLA (>2 Days) Monitoring
+-- Tanggal: 5 Desember 2026
+
+CREATE TABLE IF NOT EXISTS `wo_stock_allocations` (
+    `allocation_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `wo_id` VARCHAR(50) NOT NULL,
+    `asset_id` VARCHAR(100) DEFAULT NULL,
+    `spb_id` VARCHAR(50) DEFAULT NULL,
+    `ppb_id` VARCHAR(50) DEFAULT NULL,
+    `part_id` INT NOT NULL,
+    `part_number` VARCHAR(100) NOT NULL,
+    `branch_type` ENUM('STOCK_AVAILABLE','PARTIAL_STOCK','PROCUREMENT_SHORTAGE') NOT NULL DEFAULT 'STOCK_AVAILABLE',
+    `qty_requested` DECIMAL(18,6) NOT NULL DEFAULT 0.000000,
+    `qty_allocated` DECIMAL(18,6) NOT NULL DEFAULT 0.000000,
+    `qty_shortage` DECIMAL(18,6) NOT NULL DEFAULT 0.000000,
+    `uom` VARCHAR(30) NOT NULL DEFAULT 'Pcs',
+    `stock_before` INT NOT NULL DEFAULT 0,
+    `stock_after` INT NOT NULL DEFAULT 0,
+    `status` ENUM('ALLOCATED','ISSUED','HANDED_OVER','REVERSED') NOT NULL DEFAULT 'ISSUED',
+    `reference_number` VARCHAR(120) DEFAULT NULL,
+    `notes` VARCHAR(500) DEFAULT NULL,
+    `actor_user_id` INT DEFAULT NULL,
+    `actor_name` VARCHAR(120) DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `reversed_at` DATETIME DEFAULT NULL,
+    `reversed_by` INT DEFAULT NULL,
+    `reversal_reason` VARCHAR(500) DEFAULT NULL,
+    PRIMARY KEY (`allocation_id`),
+    KEY `idx_wo_stock_alloc_wo` (`wo_id`, `status`),
+    KEY `idx_wo_stock_alloc_part` (`part_id`, `created_at`),
+    KEY `idx_wo_stock_alloc_spb` (`spb_id`),
+    KEY `idx_wo_stock_alloc_po` (`ppb_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `procurement_tracking` (
+    `tracking_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `spb_id` VARCHAR(50) NOT NULL,
+    `ppb_id` VARCHAR(50) DEFAULT NULL,
+    `wo_id` VARCHAR(50) DEFAULT NULL,
+    `asset_id` VARCHAR(100) DEFAULT NULL,
+    `pic_user_id` INT DEFAULT NULL,
+    `pic_name` VARCHAR(120) DEFAULT NULL,
+    `current_status` VARCHAR(60) NOT NULL DEFAULT 'Submitted',
+    `status_updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `target_date` DATE DEFAULT NULL,
+    `eta_date` DATE DEFAULT NULL,
+    `delay_reason` VARCHAR(500) DEFAULT NULL,
+    `sla_threshold_days` INT UNSIGNED NOT NULL DEFAULT 2,
+    `last_followup_at` DATETIME DEFAULT NULL,
+    `last_followup_by` VARCHAR(120) DEFAULT NULL,
+    `last_followup_note` VARCHAR(500) DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`tracking_id`),
+    UNIQUE KEY `uq_proc_track_spb` (`spb_id`),
+    KEY `idx_proc_track_po` (`ppb_id`),
+    KEY `idx_proc_track_wo` (`wo_id`),
+    KEY `idx_proc_track_status_age` (`current_status`, `status_updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `procurement_followup_logs` (
+    `log_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `tracking_id` BIGINT UNSIGNED NOT NULL,
+    `spb_id` VARCHAR(50) NOT NULL,
+    `ppb_id` VARCHAR(50) DEFAULT NULL,
+    `status_before` VARCHAR(60) DEFAULT NULL,
+    `status_after` VARCHAR(60) NOT NULL,
+    `age_days_before` INT NOT NULL DEFAULT 0,
+    `eta_date` DATE DEFAULT NULL,
+    `delay_reason` VARCHAR(500) DEFAULT NULL,
+    `followup_note` VARCHAR(500) NOT NULL,
+    `actor_user_id` INT DEFAULT NULL,
+    `actor_name` VARCHAR(120) DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`log_id`),
+    KEY `idx_proc_followup_spb` (`spb_id`, `created_at`),
+    KEY `idx_proc_followup_track` (`tracking_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

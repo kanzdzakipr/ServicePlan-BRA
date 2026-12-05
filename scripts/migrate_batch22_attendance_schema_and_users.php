@@ -109,9 +109,10 @@ try {
     
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS employee_attendance_monthly (
-            attendance_month_id VARCHAR(50) NOT NULL PRIMARY KEY,
+            attendance_month_id VARCHAR(100) NOT NULL PRIMARY KEY,
             report_id CHAR(36) NOT NULL,
             user_id INT NOT NULL,
+            employee_name VARCHAR(150) NOT NULL,
             period_key VARCHAR(7) NOT NULL,
             period_start DATE NOT NULL,
             period_end DATE NOT NULL,
@@ -140,10 +141,29 @@ try {
     ");
     echo "  -> Tabel `employee_attendance_monthly` aktif & terverifikasi.\n";
 
+    // The additive monthly-attendance migration uses an integer primary key.
+    // Daily rows reference the portable attendance_month_id, so ensure it is
+    // uniquely indexed before creating the foreign key.
+    $attendanceMonthIdIndex = (int)$pdo->query("
+        SELECT COUNT(*)
+        FROM information_schema.statistics
+        WHERE table_schema = DATABASE()
+          AND table_name = 'employee_attendance_monthly'
+          AND column_name = 'attendance_month_id'
+          AND non_unique = 0
+    ")->fetchColumn();
+    if ($attendanceMonthIdIndex === 0) {
+        $pdo->exec("
+            ALTER TABLE employee_attendance_monthly
+            ADD UNIQUE KEY uq_eam_attendance_month_id (attendance_month_id)
+        ");
+        echo "  -> Unique index `uq_eam_attendance_month_id` ditambahkan.\n";
+    }
+
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS employee_attendance_daily (
             daily_log_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            attendance_month_id VARCHAR(50) NOT NULL,
+            attendance_month_id VARCHAR(100) NOT NULL,
             user_id INT NOT NULL,
             log_date DATE NOT NULL,
             status_code VARCHAR(10) NOT NULL,

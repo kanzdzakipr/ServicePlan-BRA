@@ -1,8 +1,10 @@
 <?php
 require_once 'db.php';
 require_once dirname(__DIR__) . '/core/ReportIntegration.php';
+require_once dirname(__DIR__) . '/core/GpsTrackingService.php';
 $db = Database::getInstance();
 ReportIntegration::ensureTables($db);
+GpsTrackingService::ensureSchema($db);
 
 try {
     // Ambil data dasar dari data.json (sebagai fallback untuk struktur kompleks seperti costs dll)
@@ -25,6 +27,7 @@ try {
                         COALESCE(l.location_name, a.raw_location_notes) as location,
                         l.location_name,
                         a.last_hm_km, a.last_latitude, a.last_longitude, a.gps_updated_at,
+                        a.gps_source_type, a.gps_received_at, a.gps_last_movement_at, a.gps_device_id,
                         a.last_update_timestamp
                  FROM assets a
                  LEFT JOIN locations l ON l.location_id = a.current_location_id

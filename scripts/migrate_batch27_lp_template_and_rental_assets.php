@@ -9,7 +9,7 @@ declare(strict_types=1);
  *    - Daftarkan template 'lp-breakdown-ready' (LP-BD-READY) untuk Laporan Harian Unit Breakdown, Ready & Service Berkala.
  * 2. Tabel `assets`:
  *    - Update unit sewa PT Vadana (DT-41001 s.d. DT-41005) dengan ownership 'Sewa'.
- *    - Injeksi unit riil yang belum terdaftar: DT-00002 (B 9110 ZYT), DT-00080 (B 9632 BIS), PM-00001 (B 9012 ZEH), MG-00001 (1372 - GR3).
+ *    - Injeksi unit riil yang belum terdaftar berdasarkan laporan breakdown, PM, dan sewa resmi.
  * 3. File helper SSOT `scripts/lp_bdown_asset_resolver.php`:
  *    - Resolusi bertingkat (Exact ID, Serial Number, License Plate, Regex, Alias Khusus) untuk 1.066 event.
  * 4. Tabel `app_data_migrations`:
@@ -239,7 +239,7 @@ try {
     // -------------------------------------------------------------------------
     // STEP 3: Injeksi Unit Riil yang Belum Ada di assets
     // -------------------------------------------------------------------------
-    echo "--- [3/4] Mendaftarkan Missing Master Assets (DT-00002, DT-00080, PM-00001, MG-00001) ---\n";
+    echo "--- [3/4] Mendaftarkan Missing Master Assets dari sumber operasional resmi ---\n";
     
     $missingAssets = [
         [
@@ -289,6 +289,78 @@ try {
             'ownership' => 'Milik Sendiri',
             'status' => 'READY',
             'serial_number' => '1372 - GR3'
+        ],
+        [
+            'asset_id' => 'PM-00003',
+            'asset_code' => 'PM-00003',
+            'license_plate' => 'KT 9287 KU',
+            'hull_number' => 'PM-00003',
+            'type' => 'Prime Mover',
+            'category' => 'Prime Mover',
+            'make_model' => 'Mercedes-Benz 4928T Prime Mover / Lowboy Diamond',
+            'ownership' => 'Milik Sendiri',
+            'status' => 'READY',
+            'serial_number' => 'MDN51552A'
+        ],
+        [
+            'asset_id' => 'TMC-31001',
+            'asset_code' => 'TMC-31001',
+            'license_plate' => 'BM 8440 NU',
+            'hull_number' => 'TMC-31001',
+            'type' => 'Support Equipment',
+            'category' => 'Other',
+            'make_model' => 'Mitsubishi Truck Mounted Crane FN62FL',
+            'ownership' => 'Milik Sendiri',
+            'status' => 'READY',
+            'serial_number' => 'TMC-31001'
+        ],
+        [
+            'asset_id' => 'WL-31001',
+            'asset_code' => 'WL-31001',
+            'license_plate' => '',
+            'hull_number' => 'WL-31001',
+            'type' => 'Wheel Loader',
+            'category' => 'Other',
+            'make_model' => 'SEM 655D Wheel Loader',
+            'ownership' => 'Sewa',
+            'status' => 'READY',
+            'serial_number' => 'AS5512759'
+        ],
+        [
+            'asset_id' => 'CS-41002',
+            'asset_code' => 'CS-41002',
+            'license_plate' => '',
+            'hull_number' => 'CS-41002',
+            'type' => 'Cement Spreader',
+            'category' => 'Other',
+            'make_model' => 'XCMG XKC183 Powder Binder Spreader',
+            'ownership' => 'Milik Sendiri',
+            'status' => 'READY',
+            'serial_number' => 'CSD-02'
+        ],
+        [
+            'asset_id' => 'PF-41002',
+            'asset_code' => 'PF-41002',
+            'license_plate' => '',
+            'hull_number' => 'PF-41002',
+            'type' => 'Heavy Equipment',
+            'category' => 'Vibro Compactor',
+            'make_model' => 'XCMG XS205PD Padfoot Compactor',
+            'ownership' => 'Milik Sendiri',
+            'status' => 'READY',
+            'serial_number' => 'XUG02051KSJE02502'
+        ],
+        [
+            'asset_id' => 'CC-00002',
+            'asset_code' => 'CC-00002',
+            'license_plate' => '',
+            'hull_number' => 'CC-00002',
+            'type' => 'Crawler Crane',
+            'category' => 'Other',
+            'make_model' => 'Crawler Crane Zoomlion ZCC600V',
+            'ownership' => 'Milik Sendiri',
+            'status' => 'READY',
+            'serial_number' => 'ZCC600V'
         ],
     ];
 
