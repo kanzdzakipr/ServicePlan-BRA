@@ -65,6 +65,24 @@ try {
         [16, 2, 6, 'Joni Septian', 'Mekanik', 'Mekanik', 15, 19.05]
     ];
 
+    // Legacy card definitions contain user IDs from a different database snapshot.
+    // Resolve every person against the current SSOT so foreign keys stay portable.
+    $users = $pdo->query("SELECT user_id, username, full_name FROM users")->fetchAll(PDO::FETCH_ASSOC);
+    $userMap = [];
+    foreach ($users as $u) {
+        $userMap[strtolower(trim($u['username']))] = (int)$u['user_id'];
+        $clean = strtolower(trim(preg_replace('/\s*\(.*?\)\s*/', '', $u['full_name'])));
+        $userMap[$clean] = (int)$u['user_id'];
+    }
+    $cardAliases = [
+        'fajar' => 'fajar_mekanik',
+        'rejeki siregar' => 'rezeki_siregar',
+    ];
+    $createdById = (int)($userMap['samsul_bahri'] ?? $userMap['samsul bahri'] ?? 0);
+    if ($createdById <= 0) {
+        throw new RuntimeException('User SSOT Samsul Bahri tidak ditemukan. Jalankan Batch 17 terlebih dahulu.');
+    }
+
     echo "[2/4] Parsing 16 halaman kartu laporan PDF Fingerprint Mei–Juni 2026...\n";
     $path = __DIR__ . '/../material/ABSENSI_DAN_LEMBUR_MEI_OKTOBER_2026/pdf/01_fingerprint_21_mei_20_juni_2026.md';
     $content = file_get_contents($path);
@@ -92,7 +110,13 @@ try {
     $totalOtAll = 0.0;
 
     foreach ($cardDefinitions as $card) {
-        list($pNum, $colIdx, $uId, $name, $role, $dept, $defKj, $defOt) = $card;
+        list($pNum, $colIdx, $legacyUserId, $name, $role, $dept, $defKj, $defOt) = $card;
+        $personKey = strtolower(trim($name));
+        $personKey = $cardAliases[$personKey] ?? $personKey;
+        $uId = (int)($userMap[$personKey] ?? 0);
+        if ($uId <= 0) {
+            throw new RuntimeException("User SSOT untuk kartu fingerprint '{$name}' tidak ditemukan (legacy user_id={$legacyUserId}).");
+        }
         $pIdx = $pNum - 1;
         $pContent = $pages[$pIdx] ?? '';
         $pLines = explode("\n", $pContent);
@@ -180,7 +204,7 @@ try {
             field_data, standardized_payload, created_by, created_at, updated_at, finalized_at, final_number_key
         ) VALUES (
             :report_id, :template_id, :client_key, :report_number, 'FINAL', 'batch_attendance_2026',
-            :field_data, :standardized_payload, 53, :created_at, :updated_at, :finalized_at, :final_number_key
+            :field_data, :standardized_payload, :created_by, :created_at, :updated_at, :finalized_at, :final_number_key
         )
         ON DUPLICATE KEY UPDATE
             field_data = VALUES(field_data),
@@ -193,12 +217,12 @@ try {
 
     $stmtInsertMonthly = $pdo->prepare("
         INSERT INTO employee_attendance_monthly (
-            attendance_month_id, report_id, user_id, period_key, period_start, period_end,
+            attendance_month_id, report_id, user_id, employee_name, period_key, period_start, period_end,
             location_id, role_snapshot, department, kj_days, kl_days, off_days, cuti_days,
             sakit_days, izin_days, mangkir_days, project_days, total_work_days, total_overtime_hours,
             created_at
         ) VALUES (
-            :att_id, :report_id, :user_id, :period_key, :period_start, :period_end,
+            :att_id, :report_id, :user_id, :employee_name, :period_key, :period_start, :period_end,
             4, :role_snapshot, :department, :kj, :kl, :off, :ct,
             :s, :i, :mk, :pr, :jo, :ot, :created_at
         )
@@ -263,6 +287,7 @@ try {
         ':report_number' => $reportNumber,
         ':field_data' => json_encode($fieldData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
         ':standardized_payload' => json_encode($standardizedRows, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        ':created_by' => $createdById,
         ':created_at' => $createdAt,
         ':updated_at' => $createdAt,
         ':finalized_at' => $createdAt,
@@ -281,6 +306,7 @@ try {
             ':att_id' => $attMonthId,
             ':report_id' => $reportId,
             ':user_id' => $emp['user_id'],
+            ':employee_name' => $emp['name'],
             ':period_key' => $periodKey,
             ':period_start' => $startDate,
             ':period_end' => $endDate,
@@ -327,6 +353,7 @@ try {
             ROUND(SUM(kj_days), 0) AS total_kj,
             ROUND(SUM(total_overtime_hours), 2) AS total_ot
         FROM employee_attendance_monthly
+        WHERE period_key IN ('2026-06', '2026-07', '2026-08', '2026-09', '2026-10')
         GROUP BY period_key
         ORDER BY period_key ASC
     ")->fetchAll(PDO::FETCH_ASSOC);
@@ -338,8 +365,18 @@ try {
         echo "  - Periode {$st['period_key']}: {$st['total_users']} Karyawan | {$st['total_kj']} Hari Kerja | {$st['total_ot']} Jam Lembur\n";
     }
 
-    $grandDaily = (int)$pdo->query("SELECT COUNT(*) FROM employee_attendance_daily")->fetchColumn();
-    $grandMonthly = (int)$pdo->query("SELECT COUNT(*) FROM employee_attendance_monthly")->fetchColumn();
+    $grandDaily = (int)$pdo->query("
+        SELECT COUNT(*)
+        FROM employee_attendance_daily d
+        INNER JOIN employee_attendance_monthly m
+            ON m.attendance_month_id = d.attendance_month_id
+        WHERE m.period_key IN ('2026-06', '2026-07', '2026-08', '2026-09', '2026-10')
+    ")->fetchColumn();
+    $grandMonthly = (int)$pdo->query("
+        SELECT COUNT(*)
+        FROM employee_attendance_monthly
+        WHERE period_key IN ('2026-06', '2026-07', '2026-08', '2026-09', '2026-10')
+    ")->fetchColumn();
     $grandReports = (int)$pdo->query("SELECT COUNT(*) FROM report_records WHERE template_id = {$templateId}")->fetchColumn();
 
     echo "\n  - Ringkasan Grand Total Seluruh Periode (Mei s/d Oktober 2026):\n";

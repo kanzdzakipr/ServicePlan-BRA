@@ -42,6 +42,12 @@ try {
         $userMap[strtolower(trim($u['full_name']))] = $u;
     }
 
+    $preparedById = (int)($userMap['samsul_bahri']['user_id'] ?? 0);
+    $instructedById = (int)($userMap['dany_agung']['user_id'] ?? 0);
+    if ($preparedById <= 0 || $instructedById <= 0) {
+        throw new RuntimeException('User SSOT Samsul Bahri atau Dany Agung tidak ditemukan. Jalankan Batch 17 terlebih dahulu.');
+    }
+
     $aliases = [
         'afriyandi' => 'afriyandi',
         'darmawan' => 'darmawan',
@@ -177,8 +183,8 @@ try {
                     'location' => 'Workshop Bay KM 12',
                     'location_id' => 4,
                     'target' => '-',
-                    'instructed_by_id' => 2, // Dany Agung
-                    'prepared_by_id' => 53, // Samsul Bahri
+                    'instructed_by_id' => $instructedById,
+                    'prepared_by_id' => $preparedById,
                     'rows' => []
                 ];
                 $inRows = false;

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * 
  * Target:
  * 1. Tabel `report_records`:
- *    - Injeksi Laporan Resmi FINAL Konsolidasi Unit Breakdown, Ready & Availability (template_id: 166).
+ *    - Injeksi Laporan Resmi FINAL Konsolidasi Unit Breakdown, Ready & Availability.
  * 2. Tabel `report_items`:
  *    - Injeksi 1.066 rincian baris event breakdown/ready ke laporan resmi tersebut.
  * 3. Verifikasi Integritas Data (Zero Orphan, Zero Corruption).
@@ -75,7 +75,7 @@ foreach ($c1 as $r => $cols) {
 
     $downDate = date('Y-m-d', (int)(($dateVal - 25569) * 86400));
     $assetId = $resolver->resolve($rawUnit);
-    if (!$assetId) continue;
+    $assetResolutionStatus = $assetId ? 'RESOLVED' : 'UNRESOLVED';
 
     $noJo = trim($cols['D']['val'] ?? (string)($totalMasterEvents + 1));
     $driver = trim($cols['G']['val'] ?? '');
@@ -115,9 +115,11 @@ foreach ($c1 as $r => $cols) {
         if ($diffSec > 0) $downtimeHours = $diffSec / 3600.0;
     }
 
-    $delayKey = $assetId . '|' . $downDate;
-    $delayHours = $delayMap[$delayKey]['delay_hours'] ?? 0.0;
-    $repairHours = $delayMap[$delayKey]['repair_hours'] ?? round(max(0.1, $downtimeHours - $delayHours), 2);
+    $delayKey = ($assetId ?? '') . '|' . $downDate;
+    $delayHours = $assetId ? ($delayMap[$delayKey]['delay_hours'] ?? 0.0) : 0.0;
+    $repairHours = $assetId
+        ? ($delayMap[$delayKey]['repair_hours'] ?? round(max(0.1, $downtimeHours - $delayHours), 2))
+        : round(max(0.1, $downtimeHours), 2);
 
     $totalDowntimeHours += $downtimeHours;
     $totalDelayPartHours += $delayHours;
@@ -128,6 +130,7 @@ foreach ($c1 as $r => $cols) {
         'no_jo' => $noJo,
         'asset_id' => $assetId,
         'unit_model' => $rawUnit,
+        'asset_resolution_status' => $assetResolutionStatus,
         'operator_driver' => $driver,
         'project' => $project,
         'kondisi' => $condition,
@@ -166,6 +169,19 @@ try {
     $reportNumber = 'RPT/EQP/BDR/2026/02-001';
     $finalNumberKey = 'FINAL_LP_BD_READY_202602';
 
+    $templateStmt = $pdo->prepare("
+        SELECT template_id
+        FROM report_templates
+        WHERE template_key = 'lp-breakdown-ready' OR code = 'LP-BD-READY'
+        ORDER BY is_active DESC, version DESC, template_id DESC
+        LIMIT 1
+    ");
+    $templateStmt->execute();
+    $templateId = (int)$templateStmt->fetchColumn();
+    if ($templateId <= 0) {
+        throw new RuntimeException('Template LP-BD-READY tidak ditemukan. Jalankan Batch 27 terlebih dahulu.');
+    }
+
     $fieldData = [
         'periode_label' => 'Desember 2025 s.d. 20 Februari 2026',
         'total_event' => $totalMasterEvents,
@@ -199,7 +215,7 @@ try {
             has_pending_attachments, created_by, created_at, updated_at,
             finalized_at, final_number_key
         ) VALUES (
-            :rid, 166, :ckey, :rnum, 'FINAL',
+            :rid, :template_id, :ckey, :rnum, 'FINAL',
             'SYSTEM_MIGRATION', :fdata, :sdata,
             0, 1, NOW(), NOW(),
             NOW(), :fkey
@@ -212,6 +228,7 @@ try {
 
     $stmtInsertReport->execute([
         ':rid' => $reportId,
+        ':template_id' => $templateId,
         ':ckey' => $clientKey,
         ':rnum' => $reportNumber,
         ':fdata' => json_encode($fieldData, JSON_UNESCAPED_UNICODE),
