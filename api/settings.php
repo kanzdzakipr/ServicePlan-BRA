@@ -141,6 +141,8 @@ if ($method === 'POST') {
         'cfg_fuel_price_per_liter' => ['type' => 'float', 'min' => 1000.0, 'max' => 100000.0, 'desc' => 'Harga Solar Industri per Liter (Rp)'],
         'cfg_idling_limit' => ['type' => 'float', 'min' => 5.0, 'max' => 100.0, 'desc' => 'Telematika Idling Alarm (%)'],
         'cfg_cuttingbit_safety' => ['type' => 'int', 'min' => 0, 'max' => 50000, 'desc' => 'Safety Stock Cutting Bit'],
+        'cfg_procurement_sla_days' => ['type' => 'int', 'min' => 1, 'max' => 30, 'desc' => 'SLA Pengadaan Tanpa Update (Hari)'],
+        'cfg_gps_stale_hours' => ['type' => 'int', 'min' => 1, 'max' => 720, 'desc' => 'Batas GPS Basi / Hilang Sinyal (Jam)'],
         'cfg_idle_timeout' => ['type' => 'int', 'min' => 5, 'max' => 480, 'desc' => 'Session Timeout (Menit)'],
         'cfg_backup_frequency' => ['type' => 'string', 'max_len' => 100, 'desc' => 'Frekuensi Backup Database'],
         'cfg_wo_prefix' => ['type' => 'string', 'max_len' => 50, 'desc' => 'Prefix Penomoran WO'],
@@ -194,21 +196,27 @@ if ($method === 'POST') {
     $db->beginTransaction();
     try {
         $stmt = $db->prepare("
-            UPDATE operational_settings
-            SET setting_value = :val,
-                updated_by_user_id = :uid,
-                updated_by_name = :uname,
+            INSERT INTO operational_settings (setting_key, setting_value, category, description, updated_by_user_id, updated_by_name, updated_at)
+            VALUES (:k, :val, :cat, :desc, :uid, :uname, NOW())
+            ON DUPLICATE KEY UPDATE
+                setting_value = VALUES(setting_value),
+                updated_by_user_id = VALUES(updated_by_user_id),
+                updated_by_name = VALUES(updated_by_name),
                 updated_at = NOW()
-            WHERE setting_key = :k
         ");
 
         $updatedCount = 0;
         foreach ($validated as $k => $v) {
+            $cat = in_array($k, ['cfg_idle_timeout', 'cfg_backup_frequency'], true)
+                ? 'security'
+                : (in_array($k, ['cfg_wo_prefix', 'cfg_po_prefix', 'cfg_company_header'], true) ? 'template' : 'threshold');
             $stmt->execute([
+                ':k' => $k,
                 ':val' => $v,
+                ':cat' => $cat,
+                ':desc' => $allowedKeys[$k]['desc'] ?? $k,
                 ':uid' => $currentUserId > 0 ? $currentUserId : null,
                 ':uname' => $currentUserName,
-                ':k' => $k
             ]);
             $updatedCount++;
         }

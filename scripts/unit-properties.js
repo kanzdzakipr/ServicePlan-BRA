@@ -89,6 +89,111 @@
         doc.body.append(hint, button);
     }
 
+    function batchPrintQrLabels(assetsInput) {
+        if (typeof window.QRCode !== 'function') {
+            alert('Pustaka QR belum dimuat. Muat ulang halaman dan coba kembali.');
+            return;
+        }
+        const source = Array.isArray(assetsInput) ? assetsInput : [];
+        const unique = [];
+        const seen = new Set();
+        source.forEach(item => {
+            const assetId = String(item?.asset_id || item?.id || '').trim();
+            if (!assetId || seen.has(assetId)) return;
+            seen.add(assetId);
+            unique.push({
+                asset_id: assetId,
+                hull_number: item?.hull_number || item?.hullNumber || '',
+                make_model: item?.make_model || item?.model || item?.category || '',
+                license_plate: item?.license_plate || item?.plateNumber || '',
+                project_name: item?.project_name || item?.project || ''
+            });
+        });
+        if (!unique.length) {
+            alert('Tidak ada unit pada daftar/filter aktif untuk dicetak label QR.');
+            return;
+        }
+        const maxBatch = 120;
+        const list = unique.slice(0, maxBatch);
+        const printWindow = window.open('about:blank', '_blank', 'width=960,height=760');
+        if (!printWindow) {
+            alert('Izinkan jendela pop-up untuk mencetak label QR massal.');
+            return;
+        }
+        const doc = printWindow.document;
+        const activeProj = typeof window.getActiveProjectFilter === 'function' ? window.getActiveProjectFilter() : '';
+        doc.title = `Label QR Massal (${list.length} Unit)${activeProj ? ' · ' + activeProj : ''}`;
+        const style = doc.createElement('style');
+        style.textContent = `
+            *{box-sizing:border-box}
+            body{margin:16px;font:13px/1.35 system-ui,-apple-system,sans-serif;color:#0f172a;background:#fff}
+            .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #cbd5e1;flex-wrap:wrap}
+            .toolbar button{background:#0f766e;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:700;cursor:pointer}
+            .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+            .card{border:1.5px solid #1e293b;border-radius:8px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;break-inside:avoid;page-break-inside:avoid}
+            .qr{padding:6px;background:#fff}
+            .id{font-weight:800;font-size:14px;letter-spacing:.2px}
+            .meta{font-size:11px;color:#334155;overflow-wrap:anywhere}
+            .proj{font-size:10px;font-weight:700;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;border-radius:999px;padding:1px 8px}
+            @media print{.toolbar{display:none} body{margin:8mm} .grid{grid-template-columns:repeat(3,1fr);gap:8mm}}
+        `;
+        doc.head.append(style);
+
+        const toolbar = doc.createElement('div');
+        toolbar.className = 'toolbar';
+        const info = doc.createElement('div');
+        info.innerHTML = `<strong>Cetak Label QR Massal — ${list.length} Unit</strong>` +
+            (unique.length > maxBatch ? ` <small>(dibatasi ${maxBatch} dari ${unique.length} unit per cetak)</small>` : '') +
+            (activeProj ? `<br><small>Filter Project: ${escapeHtml(activeProj)}</small>` : '');
+        const btnPrint = doc.createElement('button');
+        btnPrint.type = 'button';
+        btnPrint.textContent = 'Cetak Semua Label QR';
+        btnPrint.onclick = () => { printWindow.focus(); printWindow.print(); };
+        toolbar.append(info, btnPrint);
+        doc.body.append(toolbar);
+
+        const grid = doc.createElement('div');
+        grid.className = 'grid';
+        doc.body.append(grid);
+
+        list.forEach(item => {
+            const url = new URL('dashboard.php', window.location.href);
+            url.hash = 'unit-properties?id=' + encodeURIComponent(item.asset_id);
+
+            const card = doc.createElement('article');
+            card.className = 'card';
+            const qrWrap = doc.createElement('div');
+            qrWrap.className = 'qr';
+            const idEl = doc.createElement('div');
+            idEl.className = 'id';
+            idEl.textContent = item.asset_id;
+            const metaEl = doc.createElement('div');
+            metaEl.className = 'meta';
+            metaEl.textContent = [item.hull_number, displayData(item.make_model), item.license_plate].filter(v => v && v !== NO_DATA).join(' · ') || NO_DATA;
+            card.append(qrWrap, idEl, metaEl);
+            if (item.project_name) {
+                const projEl = doc.createElement('div');
+                projEl.className = 'proj';
+                projEl.textContent = item.project_name;
+                card.append(projEl);
+            }
+            grid.append(card);
+            try {
+                new window.QRCode(qrWrap, { text: url.href, width: 132, height: 132, correctLevel: window.QRCode.CorrectLevel.M });
+            } catch (_) {
+                qrWrap.textContent = 'QR gagal dibuat';
+            }
+        });
+    }
+
+    window.batchPrintQrLabels = batchPrintQrLabels;
+    window.openBatchQrPrint = function () {
+        const list = (Array.isArray(window.filteredMasterAssetData) && window.filteredMasterAssetData.length)
+            ? window.filteredMasterAssetData
+            : (typeof window.getProjectScopedAssets === 'function' ? window.getProjectScopedAssets() : []);
+        batchPrintQrLabels(list);
+    };
+
     document.addEventListener('click', event => {
         const link = event.target.closest?.('[data-prop-target]');
         if (!link) return;
@@ -1779,23 +1884,28 @@
     }
 
     /**
-     * Hash Router Initializer
+     * Hash Router Initializer (supports QR deep-link #unit-properties?id=<ASSET_ID>)
      */
+    let lastOpenedHashUnit = '';
     function handleHashChange() {
         const hash = window.location.hash || '';
         if (hash.startsWith('#unit-properties')) {
             const urlParams = new URLSearchParams(hash.replace(/^#unit-properties\??/, ''));
-            const unitId = urlParams.get('id');
-            if (unitId) window.openUnitProperties(unitId);
+            const unitId = (urlParams.get('id') || '').trim();
+            if (unitId && (unitId !== lastOpenedHashUnit || !document.getElementById('view-unit-properties')?.classList.contains('active'))) {
+                lastOpenedHashUnit = unitId;
+                window.openUnitProperties(unitId);
+            }
         }
     }
 
     window.addEventListener('hashchange', handleHashChange);
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(handleHashChange, 200);
+            setTimeout(handleHashChange, 250);
         });
-        setTimeout(handleHashChange, 200);
+    } else {
+        setTimeout(handleHashChange, 250);
     }
 
     // Expose loadHullHistory globally for real-time refresh after modal rename

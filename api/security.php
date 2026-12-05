@@ -666,6 +666,7 @@ function api_route_permission(): ?string
         'fuel_logs.php' => $readWrite('fuel.read', 'fuel.write'),
         'inspections.php' => $readWrite('inspections.read', 'inspections.write'),
         'logistics.php' => $readWrite('logistics.read', 'logistics.write'),
+        'procurement_monitoring.php' => $readWrite('logistics.read', 'logistics.write'),
         'warehouse_procurement.php' => $readWrite('logistics.read', 'logistics.write'),
         'spb_workflow.php' => $readWrite('reports.read', 'logistics.write'),
         'purchase_order_approval.php' => $readWrite('reports.read', 'logistics.write'),

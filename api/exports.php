@@ -33,12 +33,60 @@ case 'work-orders':
     $stmt=$db->prepare($sql.' ORDER BY w.reported_at DESC');$stmt->execute($params);$rows=$stmt->fetchAll(PDO::FETCH_ASSOC);break;
 case 'pm-forecast':
     api_require_permission('dashboard.read'); $scope=api_location_scope_clause('a','export_pm_location');
-    $sql="SELECT p.pm_plan_id,p.asset_id,a.asset_code,l.location_name,p.status,p.current_smr,p.last_service_hm,p.interval_hm,p.target_due_hm,p.original_estimated_date,p.revised_estimated_date,p.forecast_revision_no,p.planner_note FROM pm_plans p INNER JOIN assets a ON a.asset_id=p.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id";
-    if($scope['sql']!=='')$sql.=' WHERE '.$scope['sql'];$stmt=$db->prepare($sql.' ORDER BY COALESCE(p.revised_estimated_date,p.original_estimated_date),p.target_due_hm');$stmt->execute($scope['params']);$rows=$stmt->fetchAll(PDO::FETCH_ASSOC);break;
+    $sql="SELECT p.pm_plan_id,p.asset_id,a.asset_code,a.project_name,l.location_name,p.status,p.current_smr,p.last_service_hm,p.interval_hm,p.target_due_hm,p.original_estimated_date,p.revised_estimated_date,p.forecast_revision_no,p.planner_note FROM pm_plans p INNER JOIN assets a ON a.asset_id=p.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id";
+    $sql .= ' WHERE 1=1' . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
+    $stmt=$db->prepare($sql.' ORDER BY COALESCE(p.revised_estimated_date,p.original_estimated_date),p.target_due_hm');$stmt->execute($scope['params'] + $projectParams);$rows=$stmt->fetchAll(PDO::FETCH_ASSOC);break;
 case 'unfulfilled-parts':
     api_require_permission('logistics.read'); $scope=api_location_scope_clause('a','export_part_location');
-    $sql="SELECT pri.spb_id,pr.wo_id,pr.asset_id,a.asset_code,l.location_name,pri.part_number,COALESCE(p.technical_name,p.part_name,pri.description) technical_name,pri.qty_requested,pri.transaction_uom,COALESCE(pri.base_quantity,pri.qty_requested) base_quantity,COALESCE(pri.fulfilled_quantity,0) fulfilled_quantity,DATEDIFF(CURDATE(),DATE(pr.requested_at)) aging_calendar_days,pri.status FROM purchase_request_items pri INNER JOIN purchase_requests pr ON pr.spb_id=pri.spb_id LEFT JOIN assets a ON a.asset_id=pr.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id LEFT JOIN parts p ON p.part_number=pri.part_number WHERE pr.status NOT IN ('Cancelled','Closed') AND COALESCE(pri.base_quantity,pri.qty_requested)>COALESCE(pri.fulfilled_quantity,0)";
-    if($scope['sql']!=='')$sql.=' AND '.$scope['sql'];$stmt=$db->prepare($sql.' ORDER BY pr.requested_at');$stmt->execute($scope['params']);$rows=$stmt->fetchAll(PDO::FETCH_ASSOC);break;
+    $sql="SELECT pri.spb_id,pr.wo_id,pr.asset_id,a.asset_code,a.project_name,l.location_name,pri.part_number,COALESCE(p.technical_name,p.part_name,pri.description) technical_name,pri.qty_requested,pri.transaction_uom,COALESCE(pri.base_quantity,pri.qty_requested) base_quantity,COALESCE(pri.fulfilled_quantity,0) fulfilled_quantity,DATEDIFF(CURDATE(),DATE(pr.requested_at)) aging_calendar_days,pri.status FROM purchase_request_items pri INNER JOIN purchase_requests pr ON pr.spb_id=pri.spb_id LEFT JOIN assets a ON a.asset_id=pr.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id LEFT JOIN parts p ON p.part_number=pri.part_number WHERE pr.status NOT IN ('Cancelled','Closed') AND COALESCE(pri.base_quantity,pri.qty_requested)>COALESCE(pri.fulfilled_quantity,0)";
+    $sql .= ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
+    $stmt=$db->prepare($sql.' ORDER BY pr.requested_at');$stmt->execute($scope['params'] + $projectParams);$rows=$stmt->fetchAll(PDO::FETCH_ASSOC);break;
+case 'no-gps-assets':
+    api_require_permission('assets.read'); $scope=api_location_scope_clause('a','export_nogps_location');
+    $staleHours = 24;
+    try {
+        $st = $db->query("SELECT setting_value FROM operational_settings WHERE setting_key = 'cfg_gps_stale_hours' LIMIT 1");
+        $v = $st ? (int) $st->fetchColumn() : 0;
+        if ($v > 0) $staleHours = $v;
+    } catch (Throwable $e) {}
+    $sql="SELECT a.asset_id,a.asset_code,a.hull_number,a.license_plate,a.category,a.make_model,a.project_name,COALESCE(l.location_name,a.raw_location_notes) location_name,a.status,a.last_latitude,a.last_longitude,a.gps_updated_at,
+                 CASE
+                     WHEN a.last_latitude IS NULL OR a.last_longitude IS NULL THEN 'TANPA_GPS'
+                     WHEN a.gps_updated_at IS NULL OR TIMESTAMPDIFF(HOUR, a.gps_updated_at, NOW()) > :stale_hours THEN 'GPS_BASI'
+                     ELSE 'GPS_LIVE'
+                 END AS gps_health_status
+          FROM assets a
+          LEFT JOIN locations l ON l.location_id=a.current_location_id
+          WHERE a.is_active = 1
+            AND NOT EXISTS (SELECT 1 FROM archived_items arc WHERE arc.item_type='asset' AND arc.item_id=a.asset_id)
+            AND (a.last_latitude IS NULL OR a.last_longitude IS NULL OR a.gps_updated_at IS NULL OR TIMESTAMPDIFF(HOUR, a.gps_updated_at, NOW()) > :stale_hours_filter)";
+    $sql .= ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
+    $stmt=$db->prepare($sql.' ORDER BY gps_health_status DESC, a.project_name, a.asset_id');
+    $stmt->execute(array_merge([':stale_hours' => $staleHours, ':stale_hours_filter' => $staleHours], $scope['params'], $projectParams));
+    $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);break;
+case 'procurement-monitoring':
+    api_require_permission('logistics.read'); $scope=api_location_scope_clause('a','export_proc_location');
+    $slaDays = 2;
+    try {
+        $st = $db->query("SELECT setting_value FROM operational_settings WHERE setting_key = 'cfg_procurement_sla_days' LIMIT 1");
+        $v = $st ? (int) $st->fetchColumn() : 0;
+        if ($v > 0) $slaDays = $v;
+    } catch (Throwable $e) {}
+    $sql="SELECT pr.spb_id,pr.wo_id,pr.asset_id,a.asset_code,a.project_name,l.location_name,pr.urgency,pr.status AS spb_status,po.ppb_id,po.vendor,po.status AS po_status,
+                 pr.requested_at,COALESCE(po.updated_at,pr.input_last_edited_at,pr.requested_at) AS last_update_at,
+                 DATEDIFF(CURDATE(),DATE(COALESCE(po.updated_at,pr.input_last_edited_at,pr.requested_at))) AS days_without_update,
+                 CASE WHEN DATEDIFF(CURDATE(),DATE(COALESCE(po.updated_at,pr.input_last_edited_at,pr.requested_at))) > :sla_days THEN 'PERLU_FOLLOW_UP' ELSE 'ON_TRACK' END AS sla_status,
+                 u.full_name AS requester_name,pr.notes
+          FROM purchase_requests pr
+          INNER JOIN assets a ON a.asset_id=pr.asset_id
+          LEFT JOIN locations l ON l.location_id=a.current_location_id
+          LEFT JOIN purchase_orders po ON po.spb_id=pr.spb_id
+          LEFT JOIN users u ON u.user_id=pr.requested_by
+          WHERE pr.status NOT IN ('Cancelled','Closed')";
+    $sql .= ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
+    $stmt=$db->prepare($sql.' ORDER BY days_without_update DESC, pr.requested_at ASC');
+    $stmt->execute(array_merge([':sla_days' => $slaDays], $scope['params'], $projectParams));
+    $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);break;
 case 'costs':
     api_require_permission('cost.read');
     $locationId = api_has_global_location_scope() ? null : api_current_location_id();
@@ -58,7 +106,10 @@ case 'costs':
     break;
 case 'asset-valuation':
     api_require_permission('asset_valuation.read');
-    $rows=$db->query('SELECT * FROM unit_valuations ORDER BY asset_id')->fetchAll(PDO::FETCH_ASSOC);break;
+    $valSql = 'SELECT uv.* FROM unit_valuations uv LEFT JOIN assets a ON a.asset_id = uv.asset_id WHERE 1=1' . $projectFilter . ' ORDER BY uv.asset_id';
+    $valStmt = $db->prepare($valSql);
+    $valStmt->execute($projectParams);
+    $rows = $valStmt->fetchAll(PDO::FETCH_ASSOC);break;
 default: api_json_response(422,['status'=>'error','message'=>'Modul ekspor tidak didukung.']);
 }
 ExportService::download($rows,$module,$period,$project ?: $locationLabel);
