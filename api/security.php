@@ -390,6 +390,22 @@ function api_refresh_authenticated_user(PDO $db): void
         return;
     }
 
+    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    $script = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $now = time();
+    $lastRefresh = (int) ($_SESSION['auth_user_refreshed_at'] ?? 0);
+
+    // On read-only GET requests (except auth/users/settings), reuse fresh session
+    // RBAC context for up to 30 seconds to avoid 3x redundant queries across 12 parallel API calls.
+    if (
+        $method === 'GET'
+        && !in_array($script, ['auth.php', 'users.php', 'settings.php'], true)
+        && !empty($_SESSION['auth_user']['permissions'])
+        && ($now - $lastRefresh) < 30
+    ) {
+        return;
+    }
+
     $context = api_load_user_context($db, (int) $_SESSION['auth_user']['id']);
     if ($context === null) {
         api_destroy_session();
@@ -400,6 +416,7 @@ function api_refresh_authenticated_user(PDO $db): void
         ]);
     }
     $_SESSION['auth_user'] = $context;
+    $_SESSION['auth_user_refreshed_at'] = $now;
 }
 
 function api_get_saved_rbac_matrix(PDO $db): ?array
@@ -416,6 +433,28 @@ function api_get_saved_rbac_matrix(PDO $db): ?array
         }
     } catch (Throwable $e) {}
     return null;
+}
+
+function api_is_admin(): bool
+{
+    $roles = api_current_user()['roles'] ?? [];
+    return is_array($roles) && in_array('Administrator', $roles, true);
+}
+
+function api_can_read_valuation(): bool
+{
+    return api_is_admin() || api_has_permission('asset_valuation.read');
+}
+
+function api_require_valuation_access(): void
+{
+    if (!api_can_read_valuation()) {
+        api_json_response(403, [
+            'status' => 'error',
+            'code' => 'FORBIDDEN',
+            'message' => 'Hanya Administrator yang memiliki akses ke valuasi aset dan data penjualan.',
+        ]);
+    }
 }
 
 function api_has_permission(string $permission): bool
@@ -640,6 +679,7 @@ function api_route_permission(): ?string
         'reports.php' => $readWrite('reports.read', 'reports.write'),
         'report_references.php' => 'reports.read',
         'administration_recap.php' => 'reports.read',
+        'material_documents.php' => 'reports.read',
         'archive.php' => $readWrite('archive.read', 'archive.write'),
         'settings.php' => $readWrite('dashboard.read', 'dashboard.read'),
         // POST also supports self-service password changes. Action-level checks

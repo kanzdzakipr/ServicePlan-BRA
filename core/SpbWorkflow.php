@@ -1,8 +1,88 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/InputRevision.php';
+
 final class SpbWorkflow
 {
+    public static function createRevision(
+        PDO $db,
+        string $sourceId,
+        int $actorId,
+        string $reason,
+        ?string $idempotencyKey,
+        callable $authorizeAsset
+    ): array {
+        if ($sourceId === '' || $actorId < 1 || $reason === '' || mb_strlen($reason, 'UTF-8') > 500) {
+            throw new InvalidArgumentException('Nomor SPB sumber dan alasan revisi (maksimal 500 karakter) wajib diisi.');
+        }
+        if ($idempotencyKey !== null && !InputRevision::reserveIdempotency($db, $idempotencyKey, 'SPB', $sourceId, 'CREATE_REVISION')) {
+            return ['sourceSpbId' => $sourceId, 'idempotent' => true];
+        }
+
+        $lock = $db->prepare('SELECT * FROM purchase_requests WHERE spb_id = :id FOR UPDATE');
+        $lock->execute([':id' => $sourceId]);
+        $source = $lock->fetch(PDO::FETCH_ASSOC);
+        if (!$source) throw new OutOfBoundsException('SPB sumber tidak ditemukan.');
+
+        InputRevision::assertOwner($source['requested_by'] ?? null, 'Hanya pembuat atau pengelola berwenang yang dapat membuat revisi.');
+        if (!in_array((string) $source['status'], ['Revision Required', 'Rejected', 'Approved', 'Closed'], true)) {
+            throw new DomainException('Revisi formal hanya dibuat dari dokumen yang ditolak, diminta revisi, approved, atau closed.');
+        }
+        if (!empty($source['asset_id'])) $authorizeAsset((string) $source['asset_id']);
+
+        $root = (string) ($source['parent_spb_id'] ?: $source['spb_id']);
+        $sequence = $db->prepare('SELECT COALESCE(MAX(revision_no), 0) + 1 FROM purchase_requests WHERE spb_id = :root_id OR parent_spb_id = :root_parent');
+        $sequence->execute([':root_id' => $root, ':root_parent' => $root]);
+        $revisionNo = (int) $sequence->fetchColumn();
+        $newId = $root . '-R' . $revisionNo;
+
+        $copy = $db->prepare("INSERT INTO purchase_requests
+            (spb_id,parent_spb_id,revision_no,wo_id,asset_id,requested_by,urgency,spb_type,status,input_revision_no,notes,requested_at)
+            VALUES (:new_id,:parent,:revision_no,:wo,:asset,:requester,:urgency,:type,'Draft',0,:notes,NOW())");
+        $copy->execute([
+            ':new_id' => $newId,
+            ':parent' => $root,
+            ':revision_no' => $revisionNo,
+            ':wo' => $source['wo_id'],
+            ':asset' => $source['asset_id'],
+            ':requester' => $actorId,
+            ':urgency' => $source['urgency'],
+            ':type' => $source['spb_type'] ?? 'NORMAL',
+            ':notes' => $source['notes'],
+        ]);
+
+        $items = $db->prepare('SELECT * FROM purchase_request_items WHERE spb_id = :id ORDER BY id');
+        $items->execute([':id' => $sourceId]);
+        $insert = $db->prepare("INSERT INTO purchase_request_items
+            (id,spb_id,part_number,part_id,pm_plan_id,description,qty_requested,transaction_uom,conversion_factor_snapshot,base_quantity,fulfilled_quantity,status)
+            VALUES (:id,:spb,:part,:part_id,:pm_plan,:description,:qty,:uom,:factor,:base_qty,0,'Draft')");
+        foreach ($items->fetchAll(PDO::FETCH_ASSOC) as $index => $item) {
+            $insert->execute([
+                ':id' => sprintf('SPBI-%s-%02d', substr(md5($newId), 0, 8), $index + 1),
+                ':spb' => $newId,
+                ':part' => $item['part_number'],
+                ':part_id' => $item['part_id'] ?? null,
+                ':pm_plan' => $item['pm_plan_id'] ?? null,
+                ':description' => $item['description'],
+                ':qty' => $item['qty_requested'],
+                ':uom' => $item['transaction_uom'] ?? null,
+                ':factor' => $item['conversion_factor_snapshot'] ?? 1,
+                ':base_qty' => $item['base_quantity'] ?? $item['qty_requested'],
+            ]);
+        }
+
+        $after = array_merge($source, [
+            'spb_id' => $newId,
+            'parent_spb_id' => $root,
+            'revision_no' => $revisionNo,
+            'status' => 'Draft',
+        ]);
+        InputRevision::record($db, 'SPB', $newId, 'REVISE', $reason, $source, $after, $idempotencyKey, $sourceId);
+
+        return ['spbId' => $newId, 'parentSpbId' => $root, 'revisionNo' => $revisionNo, 'status' => 'Draft', 'idempotent' => false];
+    }
+
     public static function ensureVoidAudit(PDO $db): void
     {
         $db->exec("CREATE TABLE IF NOT EXISTS spb_void_audit (
@@ -45,9 +125,13 @@ final class SpbWorkflow
         $snapshot = json_encode(['request' => $request, 'items' => $items->fetchAll(PDO::FETCH_ASSOC), 'approvals' => $approvals->fetchAll(PDO::FETCH_ASSOC)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $db->prepare('INSERT INTO spb_void_audit (spb_id, reason, snapshot_json, voided_by) VALUES (:id, :reason, :snapshot, :actor)')
             ->execute([':id' => $spbId, ':reason' => $reason, ':snapshot' => $snapshot, ':actor' => $actorId]);
-        $db->prepare('DELETE FROM purchase_request_items WHERE spb_id = :id')->execute([':id' => $spbId]);
-        $db->prepare('DELETE FROM purchase_requests WHERE spb_id = :id')->execute([':id' => $spbId]);
-        return ['spbId' => $spbId, 'status' => 'VOID'];
+        // Cancel/void bukan DELETE; record tetap ada untuk audit dan tidak dapat diduplikasi
+        $db->prepare("UPDATE purchase_request_items SET status = 'Cancelled' WHERE spb_id = :id")->execute([':id' => $spbId]);
+        $db->prepare("UPDATE purchase_requests SET status = 'Cancelled', notes = CONCAT(COALESCE(notes, ''), ' [VOID OPERASIONAL: ', :reason, ']'), input_revision_no = input_revision_no + 1, input_last_edited_at = NOW(), input_last_edited_by = :actor WHERE spb_id = :id")
+            ->execute([':id' => $spbId, ':reason' => mb_substr($reason, 0, 200), ':actor' => $actorId]);
+        InputRevision::record($db, 'SPB', $spbId, 'VOID', $reason, $request, array_merge($request, ['status' => 'Cancelled']));
+        return ['spbId' => $spbId, 'status' => 'Cancelled'];
+
     }
     public static function canApproveRoles(array $roles): bool
     {
@@ -56,11 +140,11 @@ final class SpbWorkflow
 
     public static function decide(PDO $db, string $spbId, int $actorId, string $decision, string $reason, callable $authorizeAsset): array
     {
-        if ($spbId === '' || $actorId < 1 || !in_array($decision, ['approve', 'reject'], true)) {
+        if ($spbId === '' || $actorId < 1 || !in_array($decision, ['approve', 'reject', 'request_revision'], true)) {
             throw new InvalidArgumentException('SPB dan keputusan wajib diisi.');
         }
-        if ($decision === 'reject' && ($reason === '' || mb_strlen($reason, 'UTF-8') > 500)) {
-            throw new InvalidArgumentException('Alasan penolakan wajib diisi (maksimal 500 karakter).');
+        if (in_array($decision, ['reject', 'request_revision'], true) && ($reason === '' || mb_strlen($reason, 'UTF-8') > 500)) {
+            throw new InvalidArgumentException('Alasan penolakan / permintaan revisi wajib diisi (maksimal 500 karakter).');
         }
 
         $stmt = $db->prepare('SELECT spb_id, asset_id, status FROM purchase_requests WHERE spb_id = :id FOR UPDATE');
@@ -72,7 +156,7 @@ final class SpbWorkflow
             throw new DomainException('SPB sudah diproses atau belum diajukan. Muat ulang daftar.');
         }
 
-        $newStatus = $decision === 'approve' ? 'Approved' : 'Draft';
+        $newStatus = $decision === 'approve' ? 'Approved' : ($decision === 'request_revision' ? 'Revision Required' : 'Rejected');
         $update = $db->prepare("UPDATE purchase_requests SET status = :status WHERE spb_id = :id AND status = 'Submitted'");
         $update->execute([':status' => $newStatus, ':id' => $spbId]);
         if ($update->rowCount() !== 1) throw new DomainException('SPB berubah selama diproses. Muat ulang daftar.');
@@ -82,8 +166,8 @@ final class SpbWorkflow
             ->execute([
                 ':id' => $spbId,
                 ':actor' => $actorId,
-                ':status' => $decision === 'approve' ? 'APPROVED' : 'REJECTED',
-                ':reason' => $decision === 'reject' ? $reason : null,
+                ':status' => $decision === 'approve' ? 'APPROVED' : ($decision === 'request_revision' ? 'REVISION_REQUIRED' : 'REJECTED'),
+                ':reason' => in_array($decision, ['reject', 'request_revision'], true) ? $reason : null,
             ]);
         return ['spbId' => $spbId, 'status' => $newStatus];
     }

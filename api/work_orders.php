@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/core/AuthMiddleware.php';
 require_once dirname(__DIR__) . '/core/ReportIntegration.php';
 require_once dirname(__DIR__) . '/core/WorkOrderSupport.php';
 require_once dirname(__DIR__) . '/core/NotificationAudience.php';
+require_once dirname(__DIR__) . '/core/InputRevision.php';
 
 $db = Database::getInstance();
 ReportIntegration::ensureTables($db);
@@ -243,6 +244,8 @@ switch ($method) {
                           (SELECT rwi.report_id FROM report_work_order_integrations rwi
                            WHERE rwi.work_order_id = w.wo_id AND rwi.reversed_at IS NULL
                            ORDER BY rwi.integration_id DESC LIMIT 1) AS source_report_id,
+                          EXISTS(SELECT 1 FROM purchase_requests pr WHERE pr.wo_id = w.wo_id) AS has_purchase_request,
+                          EXISTS(SELECT 1 FROM inventory_transactions it WHERE it.wo_id = w.wo_id AND it.reversed_at IS NULL) AS has_inventory_transaction,
                           (SELECT rr.report_number
                            FROM report_work_order_integrations rwi
                            INNER JOIN report_records rr ON rr.report_id = rwi.report_id
@@ -284,6 +287,20 @@ switch ($method) {
             $stmt->execute($scope['params']);
             $result = $stmt->fetchAll();
         }
+        $decorateEditable = static function (array &$row): void {
+            $row['can_owner_edit'] = ((int) ($row['created_by'] ?? 0) === InputRevision::actorId() || InputRevision::isPrivileged())
+                && (string) ($row['input_state'] ?? 'SUBMITTED') === 'SUBMITTED'
+                && (string) ($row['status'] ?? '') === 'Open'
+                && empty($row['has_purchase_request'])
+                && empty($row['has_inventory_transaction'])
+                && empty($row['source_report_id']);
+        };
+        if (isset($_GET['id'])) {
+            $decorateEditable($result);
+        } else {
+            foreach ($result as &$row) $decorateEditable($row);
+            unset($row);
+        }
         echo json_encode(['status' => 'success', 'data' => $result]);
         break;
 
@@ -322,6 +339,28 @@ switch ($method) {
             $mechanic = trim((string) $rawMechanic);
         }
         if ($mechanic === '') $mechanic = 'Belum ada PIC';
+
+        // Validasi: personel nonaktif tidak boleh dipilih untuk WO baru (Epic 4.2)
+        if ($mechanic !== 'Belum ada PIC') {
+            $mechanicParts = array_filter(array_map('trim', explode(',', $mechanic)));
+            if (!empty($mechanicParts)) {
+                $placeholders = implode(',', array_fill(0, count($mechanicParts), '?'));
+                $checkInactive = $db->prepare("
+                    SELECT full_name FROM users
+                    WHERE is_active = 0
+                      AND (full_name IN ($placeholders) OR username IN ($placeholders))
+                ");
+                $checkInactive->execute(array_merge($mechanicParts, $mechanicParts));
+                $inactiveFound = $checkInactive->fetchAll(PDO::FETCH_COLUMN);
+                if (!empty($inactiveFound)) {
+                    api_json_response(422, [
+                        'status' => 'error',
+                        'code' => 'INACTIVE_PERSONNEL',
+                        'message' => 'Personel ' . implode(', ', $inactiveFound) . ' berstatus nonaktif dan tidak dapat ditugaskan pada Work Order baru.',
+                    ]);
+                }
+            }
+        }
 
         try {
             $db->beginTransaction();
@@ -377,13 +416,13 @@ switch ($method) {
 
             $stmt = $db->prepare(
                 'INSERT INTO work_orders
-                 (wo_id, asset_id, hull_number, equipment_type, current_hm_km, trouble_at,
+                 (wo_id, created_by, input_state, asset_id, hull_number, equipment_type, current_hm_km, trouble_at,
                   raw_location, issue_description, status, priority, maintenance_type,
                   parts_requirement, parts_requirement_note,
                   assigned_mechanic, assigned_mechanics_json, root_cause, repair_action,
                   is_downtime, is_forced_operation, mitigation_action, downtime_formatted,
                   repair_started_at, estimated_completion_at)
-                 VALUES (:wo_id, :asset_id, :hull_number, :equipment_type, :current_hm_km, :trouble_at,
+                 VALUES (:wo_id, :created_by, :input_state, :asset_id, :hull_number, :equipment_type, :current_hm_km, :trouble_at,
                          :raw_location, :issue, :status, :priority, :maintenance_type,
                          :parts_requirement, :parts_requirement_note,
                          :mechanic, :mechanics_json, :root_cause, :repair_action,
@@ -392,6 +431,8 @@ switch ($method) {
             );
             $stmt->execute([
                 ':wo_id' => (string) $data['wo_id'],
+                ':created_by' => InputRevision::actorId() ?: null,
+                ':input_state' => 'SUBMITTED',
                 ':asset_id' => (string) $data['asset_id'],
                 ':issue' => $issue,
                 ':status' => $status,
@@ -567,6 +608,9 @@ switch ($method) {
                     'partsAvailability' => $partsAvailability,
                 ],
             ]);
+        } catch (DomainException $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            api_json_response(409, ['status' => 'error', 'message' => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
             if ($db->inTransaction()) $db->rollBack();
             api_json_response(422, ['status' => 'error', 'message' => $e->getMessage()]);
@@ -584,8 +628,11 @@ switch ($method) {
         }
 
         $id = (string) ($_GET['id'] ?? $data['wo_id']);
+        $woAction = strtolower(trim((string) ($data['action'] ?? '')));
+        $isOwnerRevision = $woAction === 'update_own_pending';
+        $isOwnerCancel = $woAction === 'cancel_own_pending';
         $isClosing = isset($data['status']) && $data['status'] === 'Closed';
-        AuthMiddleware::checkAccess('wo', $isClosing ? 'A' : 'U');
+        AuthMiddleware::checkAccess('wo', ($isOwnerRevision || $isOwnerCancel) ? 'R' : ($isClosing ? 'A' : 'U'));
         api_require_work_order_access($db, $id);
 
         try {
@@ -596,6 +643,129 @@ switch ($method) {
             if (!$current) {
                 $db->rollBack();
                 api_json_response(404, ['status' => 'error', 'message' => 'Work Order tidak ditemukan.']);
+            }
+
+            if ($isOwnerCancel) {
+                $cancelReason = InputRevision::reason($data, 'Pembatalan Work Order oleh pembuat');
+                $idempotencyKey = InputRevision::idempotencyKey($data);
+                if ($idempotencyKey !== null && !InputRevision::reserveIdempotency($db, $idempotencyKey, 'WO', $id, 'CANCEL')) {
+                    $db->rollBack();
+                    api_json_response(200, ['status' => 'success', 'message' => 'Permintaan pembatalan identik sudah diproses.', 'data' => ['woId' => $id, 'idempotent' => true]]);
+                }
+                InputRevision::assertOwner($current['created_by'] ?? null, 'Hanya pembuat WO atau pengelola berwenang yang dapat membatalkan WO ini.');
+                if ((string) $current['status'] !== 'Open') {
+                    throw new DomainException('Hanya Work Order berstatus Open yang dapat dibatalkan langsung oleh pembuat.');
+                }
+                $downstream = $db->prepare(
+                    'SELECT (SELECT 1 FROM purchase_requests WHERE wo_id = :wo_id AND status != "Cancelled" LIMIT 1) AS has_spb,
+                            (SELECT 1 FROM inventory_transactions WHERE wo_id = :wo_id AND reversed_at IS NULL LIMIT 1) AS has_stock,
+                            (SELECT 1 FROM report_work_order_integrations WHERE work_order_id = :wo_id AND reversed_at IS NULL LIMIT 1) AS has_report'
+                );
+                $downstream->execute([':wo_id' => $id]);
+                $ds = $downstream->fetch(PDO::FETCH_ASSOC) ?: [];
+                if (!empty($ds['has_spb'])) {
+                    throw new DomainException('Work Order memiliki SPB aktif. Batalkan SPB terlebih dahulu sebelum membatalkan WO.');
+                }
+                if (!empty($ds['has_stock'])) {
+                    throw new DomainException('Work Order sudah memiliki transaksi suku cadang di gudang. Batalkan/reversal transaksi stok terlebih dahulu.');
+                }
+                if (!empty($ds['has_report'])) {
+                    throw new DomainException('Work Order berasal dari Formulir/Laporan terintegrasi. Pembatalan harus dilakukan pada Form sumbernya.');
+                }
+
+                $db->prepare("
+                    UPDATE work_orders
+                    SET status = 'Cancelled',
+                        input_state = 'VOID',
+                        closed_at = NOW(),
+                        input_revision_no = input_revision_no + 1,
+                        input_last_edited_at = NOW(),
+                        input_last_edited_by = :actor
+                    WHERE wo_id = :id
+                ")->execute([':actor' => InputRevision::actorId(), ':id' => $id]);
+
+                $assetId = (string) ($current['asset_id'] ?? '');
+                if ($assetId !== '') {
+                    $activeWosStmt = $db->prepare("
+                        SELECT COUNT(*), COALESCE(SUM(CASE WHEN is_downtime = 1 THEN 1 ELSE 0 END), 0) AS downtime_count
+                        FROM work_orders 
+                        WHERE asset_id = :asset_id AND wo_id != :wo_id 
+                          AND status IN ('Open', 'In Progress', 'Waiting Part', 'Testing')
+                    ");
+                    $activeWosStmt->execute([':asset_id' => $assetId, ':wo_id' => $id]);
+                    $remaining = $activeWosStmt->fetch(PDO::FETCH_ASSOC);
+                    $remainingActive = (int) ($remaining['COUNT(*)'] ?? 0);
+
+                    $assetStmt = $db->prepare('SELECT status FROM assets WHERE asset_id = :asset_id FOR UPDATE');
+                    $assetStmt->execute([':asset_id' => $assetId]);
+                    $currAssetSt = strtoupper(trim((string) $assetStmt->fetchColumn()));
+
+                    if ($remainingActive === 0 && !in_array($currAssetSt, ['ACCIDENT_HOLD', 'INACTIVE'], true) && $currAssetSt !== 'READY') {
+                        $db->prepare("UPDATE assets SET status = 'READY' WHERE asset_id = :aid")->execute([':aid' => $assetId]);
+                        wo_insert_timeline(
+                            $db,
+                            $id,
+                            'STATUS_CHANGE',
+                            $currAssetSt,
+                            'READY',
+                            "Status unit {$assetId} dikembalikan ke READY",
+                            "Work Order dibatalkan oleh pembuat sebelum pengerjaan dimulai."
+                        );
+                    }
+                }
+
+                wo_insert_timeline(
+                    $db,
+                    $id,
+                    'OWNER_CANCEL',
+                    (string) $current['status'],
+                    'Cancelled',
+                    'Work Order dibatalkan oleh pembuat',
+                    $cancelReason
+                );
+
+                $after = array_merge((array) $current, [
+                    'status' => 'Cancelled',
+                    'input_state' => 'VOID',
+                    'closed_at' => date('Y-m-d H:i:s'),
+                    'input_revision_no' => (int) ($current['input_revision_no'] ?? 0) + 1,
+                ]);
+                InputRevision::record($db, 'WO', $id, 'CANCEL', $cancelReason, (array) $current, $after, $idempotencyKey);
+
+                $db->commit();
+
+                wo_notify(
+                    $db,
+                    'WO_CANCELLED',
+                    $id,
+                    "Work Order #{$id} dibatalkan oleh pembuat. Alasan: {$cancelReason}",
+                    (string) ($current['assigned_mechanic'] ?? ''),
+                    $assetId
+                );
+
+                api_json_response(200, [
+                    'status' => 'success',
+                    'message' => 'Work Order berhasil dibatalkan tanpa menghapus jejak audit.',
+                    'data' => ['woId' => $id, 'status' => 'Cancelled']
+                ]);
+            }
+
+            $revisionReason = null;
+            if ($isOwnerRevision) {
+                InputRevision::assertOwner($current['created_by'] ?? null, 'Hanya pembuat WO yang dapat merevisi input ini.');
+                if ((string) ($current['input_state'] ?? 'SUBMITTED') !== 'SUBMITTED' || (string) $current['status'] !== 'Open') {
+                    throw new DomainException('WO sudah diproses dan tidak dapat direvisi sebagai input awal.');
+                }
+                $downstream = $db->prepare(
+                    'SELECT EXISTS(SELECT 1 FROM purchase_requests WHERE wo_id = :wo_id)
+                            OR EXISTS(SELECT 1 FROM inventory_transactions WHERE wo_id = :wo_id AND reversed_at IS NULL)
+                            OR EXISTS(SELECT 1 FROM report_work_order_integrations WHERE work_order_id = :wo_id AND reversed_at IS NULL)'
+                );
+                $downstream->execute([':wo_id' => $id]);
+                if ((int) $downstream->fetchColumn() === 1) {
+                    throw new DomainException('WO sudah memiliki SPB, transaksi stok, atau Form sumber sehingga revisi input harus melalui proses koreksi resmi.');
+                }
+                $revisionReason = InputRevision::reason($data);
             }
 
             $assetStmt = $db->prepare(
@@ -719,6 +889,12 @@ switch ($method) {
                 $fields[] = 'closed_at = NULL';
             }
 
+            if ($isOwnerRevision) {
+                $fields[] = 'input_revision_no = input_revision_no + 1';
+                $fields[] = 'input_last_edited_at = NOW()';
+                $fields[] = 'input_last_edited_by = :input_last_edited_by';
+                $params[':input_last_edited_by'] = InputRevision::actorId();
+            }
             if (!$fields) {
                 $db->rollBack();
                 api_json_response(422, ['status' => 'error', 'message' => 'Tidak ada data yang diperbarui.']);
@@ -726,6 +902,14 @@ switch ($method) {
 
             $stmt = $db->prepare('UPDATE work_orders SET ' . implode(', ', array_unique($fields)) . ' WHERE wo_id = :id');
             $stmt->execute($params);
+
+            if ($isOwnerRevision) {
+                $afterStmt = $db->prepare('SELECT * FROM work_orders WHERE wo_id = :id');
+                $afterStmt->execute([':id' => $id]);
+                $afterRevision = $afterStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                InputRevision::record($db, 'WO', $id, 'UPDATE', (string) $revisionReason, (array) $current, $afterRevision);
+                wo_insert_timeline($db, $id, 'OWNER_REVISION', (string) $current['status'], (string) $current['status'], 'Input awal direvisi oleh pembuat', (string) $revisionReason);
+            }
 
             if ($ticket !== null && (
                 array_key_exists('current_hm_km', $data) || array_key_exists('currentHmKm', $data)
@@ -908,7 +1092,10 @@ switch ($method) {
                 (string) $current['asset_id']
             );
 
-            echo json_encode(['status' => 'success', 'message' => 'Work Order berhasil diperbarui.']);
+            echo json_encode(['status' => 'success', 'message' => $isOwnerRevision ? 'Revisi input Work Order berhasil disimpan.' : 'Work Order berhasil diperbarui.']);
+        } catch (DomainException $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            api_json_response(409, ['status' => 'error', 'message' => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
             if ($db->inTransaction()) $db->rollBack();
             api_json_response(422, ['status' => 'error', 'message' => $e->getMessage()]);
@@ -925,9 +1112,30 @@ switch ($method) {
             api_json_response(422, ['status' => 'error', 'message' => 'ID Work Order wajib diisi.']);
         }
         api_require_work_order_access($db, (string) $_GET['id']);
-        $stmt = $db->prepare('DELETE FROM work_orders WHERE wo_id = :id');
-        $stmt->execute([':id' => (string) $_GET['id']]);
-        echo json_encode(['status' => 'success', 'message' => 'Work Order dihapus.']);
+        $delId = (string) $_GET['id'];
+        $db->beginTransaction();
+        try {
+            $lock = $db->prepare('SELECT * FROM work_orders WHERE wo_id = :id FOR UPDATE');
+            $lock->execute([':id' => $delId]);
+            $current = $lock->fetch(PDO::FETCH_ASSOC);
+            if (!$current) {
+                $db->rollBack();
+                api_json_response(404, ['status' => 'error', 'message' => 'Work Order tidak ditemukan.']);
+            }
+            $reason = trim((string) ($_GET['reason'] ?? 'Void administratif'));
+            $db->prepare("UPDATE work_orders SET status = 'Cancelled', input_state = 'VOID', closed_at = NOW(), input_revision_no = input_revision_no + 1, input_last_edited_at = NOW(), input_last_edited_by = :actor WHERE wo_id = :id")
+               ->execute([':actor' => InputRevision::actorId(), ':id' => $delId]);
+            wo_insert_timeline($db, $delId, 'VOID', (string) $current['status'], 'Cancelled', 'Work Order di-void oleh Administrator', $reason);
+            InputRevision::record($db, 'WO', $delId, 'VOID', $reason, $current, array_merge($current, ['status' => 'Cancelled', 'input_state' => 'VOID']));
+            $db->commit();
+            echo json_encode(['status' => 'success', 'message' => 'Work Order berhasil di-void tanpa menghapus jejak audit.']);
+            break;
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            api_json_response(500, ['status' => 'error', 'message' => 'Gagal memproses void Work Order: ' . $e->getMessage()]);
+        }
+
+
         break;
 
     default:

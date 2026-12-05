@@ -53,6 +53,20 @@ function people_kpi_require_location(PDO $db, mixed $value): array
     return $location;
 }
 
+function people_kpi_can_manage_attendance(array $roles): bool
+{
+    return (bool) array_intersect($roles, [
+        'administrator',
+        'super admin',
+        'equipment manager',
+        'asset manager',
+        'maintenance planner',
+        'hrd manager',
+        'site manager',
+        'admin',
+    ]);
+}
+
 function people_kpi_can_assess(array $roles): bool
 {
     return (bool) array_intersect($roles, [
@@ -110,11 +124,11 @@ function get_default_head_kpi_indicators(): array {
 
 function get_default_planner_evaluations(): array {
     return [
-        ['competency_name' => 'Dasar Maintenance Alat Berat', 'job_standard' => 'D3/S1 Teknik Mesin', 'actual_evaluation' => 'D3 Akuntansi', 'target_level' => 4, 'actual_level' => 2, 'action_plan' => 'Pelatihan Dasar Teknik Mesin Alat Berat & System Diagnosis'],
+        ['competency_name' => 'Dasar Maintenance Alat Berat', 'job_standard' => 'D3/S1 Teknik Mesin', 'actual_evaluation' => 'Perlu verifikasi kompetensi teknis', 'target_level' => 4, 'actual_level' => 2, 'action_plan' => 'Pelatihan Dasar Teknik Mesin Alat Berat & System Diagnosis'],
         ['competency_name' => 'PM Scheduling & Meter Reading', 'job_standard' => 'Update Real-Time Status KM/HM', 'actual_evaluation' => 'Jadwal terbuat, Update KM tertinggal', 'target_level' => 4, 'actual_level' => 3, 'action_plan' => 'Standardisasi Audit Meter Reading Harian Operator'],
         ['competency_name' => 'Estimasi Durasi Repair', 'job_standard' => 'Akurat per Komponen', 'actual_evaluation' => 'Belum menguasai estimasi waktu', 'target_level' => 4, 'actual_level' => 2, 'action_plan' => 'Praktik & Benchmark Standard Job Time per Kategori Breakdown'],
         ['competency_name' => 'Spare Parts Control & Kitting', 'job_standard' => 'Parts Ready sebelum Job Start', 'actual_evaluation' => 'Memahami Logistik, Parts Kitting belum terikat JO', 'target_level' => 4, 'actual_level' => 3, 'action_plan' => 'Integrasi Form SPB dengan Nomor WO/PM secara Wajib'],
-        ['competency_name' => 'Administrasi & Keuangan KESDMAN', 'job_standard' => 'Tertib Administrasi', 'actual_evaluation' => 'Menguasai Administrasi & Akuntansi', 'target_level' => 4, 'actual_level' => 5, 'action_plan' => 'Dipertahankan sebagai keunggulan kontrol dokumen'],
+        ['competency_name' => 'Administrasi & Keuangan KESDMAN', 'job_standard' => 'Tertib Administrasi', 'actual_evaluation' => 'Menguasai Administrasi & Pembukuan', 'target_level' => 4, 'actual_level' => 5, 'action_plan' => 'Dipertahankan sebagai keunggulan kontrol dokumen'],
     ];
 }
 
@@ -350,46 +364,140 @@ if ($method === 'GET') {
             unset($r);
         }
 
+        // Hitung realisasi kepatuhan servis berkala aktual planner (Due vs Realized)
+        $dueStmt = $db->prepare("
+            SELECT COUNT(*) 
+            FROM pm_plans p 
+            INNER JOIN assets a ON a.asset_id = p.asset_id 
+            WHERE p.status IN ('PLANNED', 'DUE_SOON', 'OVERDUE', 'IN_PROGRESS', 'COMPLETED')
+        ");
+        $dueStmt->execute();
+        $totalDue = (int) $dueStmt->fetchColumn();
+
+        $realizedStmt = $db->prepare("
+            SELECT COUNT(DISTINCT h.asset_id) 
+            FROM asset_service_history h 
+            WHERE DATE_FORMAT(h.service_date, '%Y-%m') = :period
+        ");
+        $realizedStmt->execute([':period' => $period]);
+        $totalRealized = (int) $realizedStmt->fetchColumn();
+
+        $plannerPmPct = null;
+        if ($totalDue > 0) {
+            $plannerPmPct = round(($totalRealized / $totalDue) * 100, 1);
+        }
+
         api_json_response(200, [
             'status' => 'success',
             'period' => $period,
             'planner_id' => $plannerUserId,
-            'evaluations' => $rows
+            'evaluations' => $rows,
+            'pm_compliance' => [
+                'has_data' => $totalDue > 0,
+                'total_due' => $totalDue,
+                'total_realized' => $totalRealized,
+                'compliance_pct' => $plannerPmPct,
+                'formatted' => $plannerPmPct !== null ? number_format($plannerPmPct, 1, ',', '.') . '%' : 'Tidak ada data',
+                'meta' => $totalDue > 0 ? "{$totalRealized} dari {$totalDue} unit tervalidasi" : 'Tidak ada jadwal PM pada periode ini',
+            ]
         ]);
     }
 
     if ($action === 'overtime_leaderboard') {
         $location = people_kpi_require_location($db, $_GET['location_id'] ?? api_current_location_id());
         $locationId = (int) $location['location_id'];
-        // Aggregate real overtime from spl_overtime_records
-        // Period filter: YYYY-MM
-        $stmt = $db->prepare("
-            SELECT 
-                s.employee_user_id,
-                COALESCE(u.full_name, s.role_snapshot) AS employee_name,
-                s.role_snapshot AS role_name,
-                l.location_name,
-                COUNT(DISTINCT s.spl_number) AS total_spl,
-                SUM(s.duration_hours) AS total_hours,
-                SUM(CASE WHEN s.end_verified = 1 THEN 1 ELSE 0 END) AS verified_sessions
-            FROM spl_overtime_records s
-            LEFT JOIN users u ON u.user_id = s.employee_user_id
-            LEFT JOIN locations l ON l.location_id = s.location_id
-            WHERE s.reversed_at IS NULL
-              AND s.spl_date LIKE :period_like
-              AND s.location_id = :location_id
-            GROUP BY s.employee_user_id, employee_name, s.role_snapshot, l.location_name
-            ORDER BY total_hours DESC
-        ");
-        $stmt->execute([':period_like' => "{$period}%", ':location_id' => $locationId]);
-        $records = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Cek apakah ada data resmi pada tabel employee_attendance_monthly
+        $checkStmt = $db->prepare("SELECT COUNT(*) FROM employee_attendance_monthly WHERE period_key = :period AND location_id = :location_id");
+        $checkStmt->execute([':period' => $period, ':location_id' => $locationId]);
+        $hasMonthly = (int)$checkStmt->fetchColumn() > 0;
+
+        if ($hasMonthly) {
+            $stmt = $db->prepare("
+                SELECT 
+                    m.user_id AS employee_user_id,
+                    COALESCE(u.full_name, m.employee_name, m.role_snapshot) AS employee_name,
+                    m.role_snapshot AS role_name,
+                    l.location_name,
+                    m.kj_days,
+                    m.kl_days,
+                    m.off_days,
+                    m.cuti_days,
+                    m.sakit_days,
+                    m.izin_days,
+                    m.mangkir_days,
+                    m.total_work_days,
+                    m.total_overtime_hours AS total_hours,
+                    COALESCE(spl.total_spl, 0) AS total_spl,
+                    COALESCE(spl.verified_sessions, m.kj_days) AS verified_sessions
+                FROM employee_attendance_monthly m
+                LEFT JOIN users u ON u.user_id = m.user_id
+                LEFT JOIN locations l ON l.location_id = m.location_id
+                LEFT JOIN (
+                    SELECT 
+                        s.employee_user_id,
+                        COUNT(DISTINCT s.spl_number) AS total_spl,
+                        SUM(CASE WHEN s.end_verified = 1 THEN 1 ELSE 0 END) AS verified_sessions
+                    FROM spl_overtime_records s
+                    WHERE s.reversed_at IS NULL AND s.spl_date LIKE :period_like
+                    GROUP BY s.employee_user_id
+                ) spl ON spl.employee_user_id = m.user_id
+                WHERE m.period_key = :period
+                  AND m.location_id = :location_id
+                ORDER BY total_hours DESC, m.kj_days DESC
+            ");
+            $stmt->execute([':period' => $period, ':period_like' => "{$period}%", ':location_id' => $locationId]);
+            $records = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            // Fallback ke agregasi spl_overtime_records murni
+            $stmt = $db->prepare("
+                SELECT 
+                    s.employee_user_id,
+                    COALESCE(u.full_name, s.role_snapshot) AS employee_name,
+                    s.role_snapshot AS role_name,
+                    l.location_name,
+                    COUNT(DISTINCT s.spl_number) AS total_spl,
+                    SUM(s.duration_hours) AS total_hours,
+                    SUM(CASE WHEN s.end_verified = 1 THEN 1 ELSE 0 END) AS verified_sessions,
+                    NULL AS kj_days,
+                    NULL AS kl_days,
+                    NULL AS off_days
+                FROM spl_overtime_records s
+                LEFT JOIN users u ON u.user_id = s.employee_user_id
+                LEFT JOIN locations l ON l.location_id = s.location_id
+                WHERE s.reversed_at IS NULL
+                  AND s.spl_date LIKE :period_like
+                  AND s.location_id = :location_id
+                GROUP BY s.employee_user_id, employee_name, s.role_snapshot, l.location_name
+                ORDER BY total_hours DESC
+            ");
+            $stmt->execute([':period_like' => "{$period}%", ':location_id' => $locationId]);
+            $records = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
 
         $hasData = !empty($records);
         $ranked = [];
         $rank = 1;
+        $welderTop = null;
+        $mekanikTop = null;
+        $grandTotalHours = 0.0;
+
         foreach ($records as $rec) {
             $rec['rank'] = $rank++;
             $rec['total_hours'] = round((float) $rec['total_hours'], 1);
+            if (isset($rec['kj_days'])) $rec['kj_days'] = (int)$rec['kj_days'];
+            if (isset($rec['kl_days'])) $rec['kl_days'] = (int)$rec['kl_days'];
+            if (isset($rec['off_days'])) $rec['off_days'] = (int)$rec['off_days'];
+            $grandTotalHours += $rec['total_hours'];
+
+            $rLower = strtolower($rec['role_name'] . ' ' . $rec['employee_name']);
+            if (!$welderTop && strpos($rLower, 'weld') !== false) {
+                $welderTop = ['name' => $rec['employee_name'], 'hours' => $rec['total_hours']];
+            }
+            if (!$mekanikTop && (strpos($rLower, 'mekanik') !== false && strpos($rLower, 'weld') === false)) {
+                $mekanikTop = ['name' => $rec['employee_name'], 'hours' => $rec['total_hours']];
+            }
+
             $ranked[] = $rec;
         }
 
@@ -398,8 +506,43 @@ if ($method === 'GET') {
             'period' => $period,
             'location' => $location,
             'has_data' => $hasData,
-            'message' => $hasData ? 'Data lembur terverifikasi ditemukan.' : 'Belum ada data lembur / SPL terverifikasi pada periode ' . $period . '.',
+            'source_mode' => $hasMonthly ? 'attendance_matrix' : 'spl_overtime',
+            'summary' => [
+                'total_personnel' => count($ranked),
+                'total_hours' => round($grandTotalHours, 1),
+                'top_welder' => $welderTop,
+                'top_mekanik' => $mekanikTop,
+            ],
+            'message' => $hasData ? 'Data lembur & presensi terverifikasi ditemukan.' : 'Belum ada data lembur / absensi resmi pada periode ' . $period . '.',
             'leaderboard' => $ranked
+        ]);
+    }
+
+    if ($action === 'attendance_summary') {
+        $location = people_kpi_require_location($db, $_GET['location_id'] ?? api_current_location_id());
+        $locationId = (int) $location['location_id'];
+
+        $stmt = $db->prepare("
+            SELECT 
+                m.*,
+                COALESCE(u.full_name, m.employee_name, m.role_snapshot) AS employee_name,
+                l.location_name
+            FROM employee_attendance_monthly m
+            LEFT JOIN users u ON u.user_id = m.user_id
+            LEFT JOIN locations l ON l.location_id = m.location_id
+            WHERE m.period_key = :period
+              AND m.location_id = :location_id
+            ORDER BY m.total_overtime_hours DESC, m.kj_days DESC
+        ");
+        $stmt->execute([':period' => $period, ':location_id' => $locationId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        api_json_response(200, [
+            'status' => 'success',
+            'period' => $period,
+            'location' => $location,
+            'total' => count($rows),
+            'data' => $rows
         ]);
     }
 
@@ -438,6 +581,26 @@ if ($method === 'GET') {
         ]);
     }
 
+        if ($action === 'template_attendance') {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="template_absensi_lembur_mekanik.csv"');
+        echo "﻿";
+        echo "Nama Personel,Jabatan / Posisi,Departemen,Hari Kerja (KJ),Kerja Libur (KL),Hari Off (O),Total Jam Lembur,Cuti,Sakit,Izin,Mangkir
+";
+        echo "Suwardi,Mekanik Welding,Welder,26,4,1,129.0,0,0,0,0
+";
+        echo "Afriyandi,Mekanik Senior,Mekanik,25,4,2,88.0,0,0,0,0
+";
+        echo "Rahmad K,Mekanik Senior,Mekanik,26,3,2,82.5,0,0,0,0
+";
+        echo "Darmawan,Mekanik Heavy Equipment,Mekanik,24,4,3,76.0,0,0,0,0
+";
+        echo "Joni Septian,Mekanik,Mekanik,25,3,3,71.0,0,0,0,0
+";
+        echo "Galuh Rizkiy,Helper Mekanik,Mekanik,25,3,3,65.0,0,0,0,0
+";
+        exit;
+    }
     api_json_response(400, [
         'status' => 'error',
         'code' => 'INVALID_ACTION',
@@ -921,6 +1084,196 @@ if ($method === 'POST') {
         ]);
     }
 
+        if ($action === 'upload_attendance') {
+        if (!people_kpi_can_manage_attendance($currentRoles)) {
+            api_json_response(403, [
+                'status' => 'error',
+                'code' => 'FORBIDDEN',
+                'message' => 'Role Anda tidak memiliki wewenang mengunggah rekapitulasi absensi & lembur mekanik.',
+            ]);
+        }
+
+        $period = people_kpi_validate_period($input['period'] ?? '');
+        $location = people_kpi_require_location($db, $input['location_id'] ?? api_current_location_id());
+        $locationId = (int) $location['location_id'];
+        $sourceFile = trim((string) ($input['source_file'] ?? 'Upload Web Form'));
+        $rows = (array) ($input['rows'] ?? []);
+
+        if (empty($rows)) {
+            api_json_response(422, [
+                'status' => 'error',
+                'code' => 'EMPTY_DATA',
+                'message' => 'Tidak ada baris data absensi atau lembur yang valid untuk disimpan.',
+            ]);
+        }
+
+        // Preload active users for matching
+        $userStmt = $db->query("SELECT user_id, full_name, username FROM users WHERE is_active = 1");
+        $userList = $userStmt ? $userStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+        $userMap = [];
+        foreach ($userList as $u) {
+            $fn = strtolower(trim((string)$u['full_name']));
+            $un = strtolower(trim((string)$u['username']));
+            if ($fn !== '') $userMap[$fn] = (int)$u['user_id'];
+            if ($un !== '') $userMap[$un] = (int)$u['user_id'];
+        }
+
+        $db->beginTransaction();
+        try {
+            $stmtUpsert = $db->prepare("
+                INSERT INTO employee_attendance_monthly (
+                    attendance_month_id,
+                    user_id,
+                    employee_name,
+                    role_snapshot,
+                    department,
+                    period_key,
+                    location_id,
+                    kj_days,
+                    kl_days,
+                    off_days,
+                    cuti_days,
+                    sakit_days,
+                    izin_days,
+                    mangkir_days,
+                    project_days,
+                    total_work_days,
+                    total_overtime_hours,
+                    source_file,
+                    uploaded_by,
+                    created_at,
+                    updated_at
+                ) VALUES (
+                    :attendance_month_id,
+                    :user_id,
+                    :employee_name,
+                    :role_snapshot,
+                    :department,
+                    :period_key,
+                    :location_id,
+                    :kj_days,
+                    :kl_days,
+                    :off_days,
+                    :cuti_days,
+                    :sakit_days,
+                    :izin_days,
+                    :mangkir_days,
+                    :project_days,
+                    :total_work_days,
+                    :total_overtime_hours,
+                    :source_file,
+                    :uploaded_by,
+                    NOW(),
+                    NOW()
+                ) ON DUPLICATE KEY UPDATE
+                    user_id = COALESCE(VALUES(user_id), user_id),
+                    role_snapshot = VALUES(role_snapshot),
+                    department = VALUES(department),
+                    kj_days = VALUES(kj_days),
+                    kl_days = VALUES(kl_days),
+                    off_days = VALUES(off_days),
+                    cuti_days = VALUES(cuti_days),
+                    sakit_days = VALUES(sakit_days),
+                    izin_days = VALUES(izin_days),
+                    mangkir_days = VALUES(mangkir_days),
+                    project_days = VALUES(project_days),
+                    total_work_days = VALUES(total_work_days),
+                    total_overtime_hours = VALUES(total_overtime_hours),
+                    source_file = COALESCE(VALUES(source_file), source_file),
+                    uploaded_by = VALUES(uploaded_by),
+                    updated_at = NOW()
+            ");
+
+            $savedCount = 0;
+            $totalOvertime = 0.0;
+
+            foreach ($rows as $row) {
+                $rawName = trim((string) ($row['employee_name'] ?? $row['nama'] ?? $row['nama_personel'] ?? ''));
+                if ($rawName === '') {
+                    continue;
+                }
+
+                $role = trim((string) ($row['role_snapshot'] ?? $row['role'] ?? $row['jabatan'] ?? 'Mekanik'));
+                if ($role === '') $role = 'Mekanik';
+                $dept = trim((string) ($row['department'] ?? $row['departemen'] ?? 'Mekanik'));
+                if ($dept === '') {
+                    $dept = (stripos($role, 'weld') !== false) ? 'Welder' : 'Mekanik';
+                }
+
+                $kj = max(0, (int) ($row['kj_days'] ?? $row['kj'] ?? $row['hari_kerja'] ?? 0));
+                $kl = max(0, (int) ($row['kl_days'] ?? $row['kl'] ?? $row['kerja_libur'] ?? 0));
+                $off = max(0, (int) ($row['off_days'] ?? $row['off'] ?? $row['hari_off'] ?? 0));
+                $cuti = max(0, (int) ($row['cuti_days'] ?? $row['cuti'] ?? 0));
+                $sakit = max(0, (int) ($row['sakit_days'] ?? $row['sakit'] ?? 0));
+                $izin = max(0, (int) ($row['izin_days'] ?? $row['izin'] ?? 0));
+                $mangkir = max(0, (int) ($row['mangkir_days'] ?? $row['mangkir'] ?? $row['alfa'] ?? 0));
+                $project = max(0, (int) ($row['project_days'] ?? $row['project'] ?? 0));
+
+                $totalWorkDays = isset($row['total_work_days']) ? (float)$row['total_work_days'] : (float)($kj + $kl);
+                $overtimeHours = max(0.0, (float) ($row['total_overtime_hours'] ?? $row['overtime_hours'] ?? $row['jam_lembur'] ?? $row['lembur'] ?? 0.0));
+                $totalOvertime += $overtimeHours;
+
+                // Match user_id
+                $userId = null;
+                $nameLower = strtolower($rawName);
+                if (isset($userMap[$nameLower])) {
+                    $userId = $userMap[$nameLower];
+                } else {
+                    foreach ($userMap as $uName => $uid) {
+                        if (strpos($uName, $nameLower) !== false || strpos($nameLower, $uName) !== false) {
+                            $userId = $uid;
+                            break;
+                        }
+                    }
+                }
+
+                $monthId = 'att-' . $period . '-u' . ($userId ?? substr(md5($rawName . '-' . $locationId), 0, 6));
+
+                $stmtUpsert->execute([
+                    ':attendance_month_id' => $monthId,
+                    ':user_id' => $userId,
+                    ':employee_name' => $rawName,
+                    ':role_snapshot' => $role,
+                    ':department' => $dept,
+                    ':period_key' => $period,
+                    ':location_id' => $locationId,
+                    ':kj_days' => $kj,
+                    ':kl_days' => $kl,
+                    ':off_days' => $off,
+                    ':cuti_days' => $cuti,
+                    ':sakit_days' => $sakit,
+                    ':izin_days' => $izin,
+                    ':mangkir_days' => $mangkir,
+                    ':project_days' => $project,
+                    ':total_work_days' => $totalWorkDays,
+                    ':total_overtime_hours' => $overtimeHours,
+                    ':source_file' => $sourceFile,
+                    ':uploaded_by' => $currentUserId > 0 ? $currentUserId : null,
+                ]);
+
+                $savedCount++;
+            }
+
+            $db->commit();
+
+            api_json_response(200, [
+                'status' => 'success',
+                'message' => "Data absensi & lembur periode {$period} lokasi {$location['location_name']} berhasil disimpan. Terproses {$savedCount} personel, total " . round($totalOvertime, 1) . " jam lembur.",
+                'saved_count' => $savedCount,
+                'total_overtime_hours' => round($totalOvertime, 1),
+                'period' => $period,
+                'location_id' => $locationId,
+                'location_name' => $location['location_name'],
+            ]);
+        } catch (Throwable $e) {
+            $db->rollBack();
+            api_json_response(500, [
+                'status' => 'error',
+                'code' => 'UPLOAD_FAILED',
+                'message' => 'Gagal memproses data absensi: ' . $e->getMessage(),
+            ]);
+        }
+    }
     api_json_response(400, ['status' => 'error', 'message' => 'Action POST tidak dikenali.']);
 }
 

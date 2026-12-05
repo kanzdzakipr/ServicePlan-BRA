@@ -7,6 +7,7 @@ if (!defined('DASHBOARD_RENDER_ALLOWED') || DASHBOARD_RENDER_ALLOWED !== true) {
 }
 
 $settingsMap = [];
+$canViewAssetValuation = isset($canViewAssetValuation) && $canViewAssetValuation === true;
 try {
     $stSettings = $db->query("SELECT setting_key, setting_value FROM operational_settings");
     if ($stSettings) {
@@ -37,10 +38,44 @@ try {
     <script>
         window.APP_CSRF_TOKEN = '<?= htmlspecialchars(api_csrf_token(), ENT_QUOTES, 'UTF-8') ?>';
         window.SERVER_RBAC_MATRIX = <?= json_encode(api_get_saved_rbac_matrix($db), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: 'null' ?>;
+        window.APP_CAN_READ_VALUATION = <?= api_can_read_valuation() ? 'true' : 'false' ?>;
+        window.APP_IS_ADMIN = <?= api_is_admin() ? 'true' : 'false' ?>;
+        window._lazyScriptPromises = window._lazyScriptPromises || {};
+        window.ensureScriptLoaded = function (src, checkReady) {
+            if (typeof checkReady === 'function' && checkReady()) {
+                return Promise.resolve();
+            }
+            if (window._lazyScriptPromises[src]) {
+                return window._lazyScriptPromises[src];
+            }
+            window._lazyScriptPromises[src] = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.async = true;
+                script.onload = () => resolve();
+                script.onerror = () => {
+                    delete window._lazyScriptPromises[src];
+                    reject(new Error('Gagal memuat skrip: ' + src));
+                };
+                document.head.appendChild(script);
+            });
+            return window._lazyScriptPromises[src];
+        };
+        window.ensureLogisticsDataLoaded = function () {
+            return window.ensureScriptLoaded('scripts/logistics_data.js?v=20260801-1', () => Boolean(window.logisticsData));
+        };
+        window.ensureJsZipLoaded = function () {
+            return window.ensureScriptLoaded('scripts/vendor/jszip-3.10.1.min.js', () => Boolean(window.JSZip));
+        };
+        window.ensurePdfJsLoaded = function () {
+            return window.ensureScriptLoaded('scripts/vendor/pdf-3.11.174.min.js', () => Boolean(window.pdfjsLib));
+        };
+        window.ensureTesseractLoaded = function () {
+            return window.ensureScriptLoaded('scripts/vendor/tesseract-5.1.1.min.js', () => Boolean(window.Tesseract && window.Tesseract.createWorker));
+        };
     </script>
     <script src="scripts/auth-client.js?v=<?= @filemtime(__DIR__ . '/scripts/auth-client.js') ?: '20261026' ?>"></script>
     <script src="scripts/rbac.js?v=<?= @filemtime(__DIR__ . '/scripts/rbac.js') ?: '20261026' ?>"></script>
-    <script src="scripts/logistics_data.js?v=20260801-1"></script>
     <script src="scripts/report-xlsx-template.js?v=20260731-2"></script>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <script src="scripts/dashboard.js?v=<?= filemtime(__DIR__ . '/scripts/dashboard.js') ?>"></script>
@@ -629,19 +664,6 @@ try {
                             <span class="badge badge-danger">Maintenance</span>
                         </div>
                     </div>
-
-                    <div class="telemetry-metric-item" title="Total Valuasi Pasaran Armada Aset: Rp.173,806,170,000 (173 miliar 806 juta 170 ribu rupiah)">
-                        <div class="telemetry-metric-header">
-                            <span class="telemetry-metric-label">Valuasi Aset</span>
-                            <i class="fa-solid fa-money-bill-trend-up"
-                                style="color: var(--info); font-size: 0.9rem;"></i>
-                        </div>
-                        <div class="telemetry-metric-value tabular-nums" id="kpiAssetMarketVal"
-                            style="color: var(--info); font-size: 1.15rem; letter-spacing: -0.02em;">Rp.173,806,170,000</div>
-                        <div class="telemetry-metric-footer">
-                            <span class="badge badge-info">Market Valuation</span>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="panel">
@@ -745,6 +767,12 @@ try {
                             <button type="button" data-wo-mode="table" onclick="switchWorkOrderMode('table')"><i
                                     class="fa-solid fa-table-list"></i> Tabel</button>
                         </div>
+                        <button type="button" class="btn btn-sm" id="btnWoDailyRecap" onclick="openWoDailyRecapModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; cursor:pointer;" title="Lihat Rekapitulasi Harian Work Order">
+                            <i class="fa-solid fa-calendar-day" style="color:#2563eb;"></i> Rekap Harian WO
+                        </button>
+                        <a href="api/exports.php?module=work-orders" class="btn btn-sm" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; text-decoration:none;" title="Ekspor Seluruh Work Order ke CSV">
+                            <i class="fa-solid fa-file-csv" style="color:#16a34a;"></i> Ekspor WO
+                        </a>
                         <button class="btn btn-danger rbac-create-only" data-rbac-menu="wo" data-rbac-action="C" onclick="openNewWOModal()"><i class="fa-solid fa-plus"></i> Buat
                             Tiket WO</button>
                     </div>
@@ -1479,6 +1507,11 @@ try {
                         <div id="fuelTabSecBaseline" style="display:none;">
                             <h3 style="margin-bottom:12px; font-size:1.05rem;"><i class="fa-solid fa-sliders"></i>
                                 Master Standar Konsumsi Baseline menurut Kategori & Model</h3>
+                            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #0284c7; border-radius:6px; padding:10px 14px; margin-bottom:12px; font-size:0.84rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <div><i class="fa-solid fa-receipt" style="color:#0284c7;"></i> Subtotal Transaksi Cost Ledger PO: <strong id="lblPoLedgerTotal">Rp 358.305.450</strong> (<span id="lblPoLedgerCount">65</span> transaksi aktif)</div>
+                                <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> WO Linked &amp; Terverifikasi</span>
+                            </div>
+
                             <div class="table-responsive">
                                 <table style="margin: 0; font-size: 0.88rem;">
                                     <thead>
@@ -1551,8 +1584,7 @@ try {
                         <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-money-bill-trend-up"
                                 style="color:var(--success);"></i> Modul Biaya & Cost Control Armada</h1>
                         <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
-                            Pengendalian Budget vs Realisasi, Valuasi Nilai Buku & Pasaran Aset, Rekapitulasi PO
-                            Sparepart & LPJ Divisi Equipment
+                            Pengendalian Budget vs Realisasi 2026, Valuasi Aset, Monitoring Laba-Rugi Proyek, Rekap Biaya Per Alat, Komparasi Vendor &amp; Buku Kas Biaya
                         </p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1577,102 +1609,127 @@ try {
                         <select id="costFilterLokasi" class="form-control"
                             style="width: auto; margin-bottom: 0; padding: 5px;" onchange="filterCostDashboard()">
                             <option value="ALL">Lokasi: Semua Site</option>
-                            <option value="Duri">Yard KM 12 Duri</option>
+                            <option value="Duri">Yard KM 12 Duri (Riau)</option>
                             <option value="Pit">Pit (Harapan Baru)</option>
-                            <option value="Prabumulih">Yard Prabumulih</option>
+                            <option value="Prabumulih">Yard Prabumulih (PEP Adera)</option>
+                            <option value="Lahat">Tiga Putri (Lahat)</option>
+                            <option value="Bahodopi">TPM (Bahodopi/Morowali)</option>
                         </select>
                         <select id="costFilterKategori" class="form-control"
                             style="width: auto; margin-bottom: 0; padding: 5px;" onchange="filterCostDashboard()">
                             <option value="ALL">Kategori: Semua Biaya</option>
-                            <option value="Sparepart">Sparepart & Consumable</option>
-                            <option value="Maintenance">Preventive Maintenance</option>
-                            <option value="External">Jasa Outsource / Sub-contractor</option>
-                            <option value="Capex">Overhaul / Capital Expenses</option>
+                            <option value="Sparepart">Sparepart &amp; Consumable</option>
+                            <option value="Maintenance">Preventive Maintenance (PM)</option>
+                            <option value="External">Jasa Sewa Eksternal &amp; Outsource</option>
+                            <option value="Capex">DP Unit Baru &amp; Leasing</option>
                         </select>
                         <button class="btn btn-primary" style="padding: 5px 15px;" onclick="filterCostDashboard()"><i
                                 class="fa-solid fa-magnifying-glass"></i> Terapkan Filter</button>
                     </div>
                 </div>
 
-                <!-- Analytics Reconciliation & Source Data Transparency Banner (Batch F6) -->
+                <!-- Analytics Reconciliation & Source Data Transparency Banner -->
                 <div id="costReconciliationBanner" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #0284c7; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:0.83rem; color:#334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div>
                         <i class="fa-solid fa-circle-check" style="color:#0284c7;"></i>
-                        <strong>Rekonsiliasi Buku Kas Biaya (Asset Cost Ledger):</strong>
-                        <span id="lblCostSourceRows">Memuat baris kas...</span>
-                        <span style="color:#64748b; margin-left:8px;">| Kebijakan Transaksi: <code>MANUAL Verified Ledger</code> | Status PO/SPPU: <code>Posting Otomatis Dinonaktifkan (Cegah Double Counting)</code></span>
+                        <strong>Sinkronisasi Data Keuangan Terpadu:</strong>
+                        <span id="lblCostSourceRows">Terhubung ke 26 Sheet Laporan Keuangan (Jan–Okt 2026)</span>
+                        <span style="color:#64748b; margin-left:8px;">| Plafon Anggaran Resmi: <code>Rp 773,88 Jt/bulan</code> (<code>Rp 9,286 M/tahun</code>)</span>
                     </div>
                     <div id="lblCostDataQuality" style="font-weight:600; color:#0f766e;">
-                        <i class="fa-solid fa-database"></i> Buku Kas Sinkron
+                        <i class="fa-solid fa-database"></i> Laporan Keuangan Terverifikasi
                     </div>
                 </div>
 
-                <!-- 6 Synchronized Telemetry Status Strip (6 Columns) -->
-                <div class="telemetry-status-grid"
-                    style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 15px;">
-                    <div class="telemetry-metric-item" title="Total Budget Berjalan: Rp 2.960 Jt">
+                <?php if ($canViewAssetValuation): ?>
+                <!-- Strip 1: Valuasi & Penjualan Aset Armada (Administrator only) -->
+                <div id="secBiayaValuationStrip" class="telemetry-status-grid biaya-telemetry-valuation-grid"
+                    style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px;">
+                    <div class="telemetry-metric-item" title="Total Valuasi Pasaran Seluruh Armada Aset: Rp 173.806.170.000 (173,8 Miliar Rupiah)">
                         <div class="telemetry-metric-header">
-                            <span class="telemetry-metric-label">Total Budget Berjalan</span>
+                            <span class="telemetry-metric-label">Valuasi Aset Armada</span>
+                            <i class="fa-solid fa-money-bill-trend-up" style="color: var(--info); font-size: 0.9rem;"></i>
                         </div>
-                        <div class="telemetry-metric-value font-mono" id="kpiCostBudget">Rp 2.960 Jt</div>
+                        <div class="telemetry-metric-value tabular-nums font-mono" id="kpiAssetMarketVal"
+                            style="color: var(--info); font-size: 1.15rem; letter-spacing: -0.02em; white-space: nowrap;">Rp 173.806.170.000</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-wallet"></i>
-                                Budget YTD</span>
+                            <span class="badge badge-info"><i class="fa-solid fa-calculator"></i> Market Valuation (Seluruh Armada)</span>
                         </div>
                     </div>
-                    <div class="telemetry-metric-item" title="Pengeluaran Aktual: Rp 12.144 Jt">
-                        <div class="telemetry-metric-header">
-                            <span class="telemetry-metric-label">Pengeluaran Aktual</span>
-                        </div>
-                        <div class="telemetry-metric-value font-mono" id="kpiCostActual" style="color: var(--danger);">
-                            Rp 12.144 Jt</div>
-                        <div class="telemetry-metric-footer">
-                            <span style="font-size:0.72rem; color:var(--text-muted);"><i
-                                    class="fa-solid fa-file-invoice-dollar"></i> Actual Expenses</span>
-                        </div>
-                    </div>
-                    <div class="telemetry-metric-item" title="Deviasi Budget: +310.2% (Over)">
-                        <div class="telemetry-metric-header">
-                            <span class="telemetry-metric-label">Deviasi Budget</span>
-                        </div>
-                        <div class="telemetry-metric-value font-mono" id="kpiCostDev" style="color: var(--warning);">
-                            +310.2% (Over)</div>
-                        <div class="telemetry-metric-footer">
-                            <span style="font-size:0.72rem; color:var(--text-muted);"><i
-                                    class="fa-solid fa-chart-line"></i> Variance Rate</span>
-                        </div>
-                    </div>
-                    <div class="telemetry-metric-item" title="Nilai Buku Aset (7 Unit): Rp 3.347 Jt">
+
+                    <div class="telemetry-metric-item" title="Nilai Buku Aset (7 Unit Prioritas): Rp 3.347.125.000">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Nilai Buku Aset (7 Unit)</span>
+                            <i class="fa-solid fa-book" style="color: var(--success); font-size: 0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value font-mono" id="kpiCostBookValue"
-                            style="color: var(--success);">Rp 3.347 Jt</div>
+                            style="color: var(--success); white-space: nowrap;">Rp 3.347 Jt</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-book"></i>
-                                Book Value</span>
+                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-book-bookmark"></i> Book Value (7 Unit)</span>
                         </div>
                     </div>
-                    <div class="telemetry-metric-item" title="Harga Penawaran Buyer: Rp 4.070 Jt">
+
+                    <div class="telemetry-metric-item" title="Harga Penawaran Buyer (7 Unit Prioritas): Rp 4.070.000.000">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Harga Penawaran Buyer</span>
+                            <i class="fa-solid fa-tags" style="color: var(--primary); font-size: 0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value font-mono" id="kpiCostMarketValue"
-                            style="color: var(--primary);">Rp 4.070 Jt</div>
+                            style="color: var(--primary); white-space: nowrap;">Rp 4.070 Jt</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-tags"></i>
-                                Buyer Bids</span>
+                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-handshake"></i> Buyer Bids (7 Unit)</span>
                         </div>
                     </div>
-                    <div class="telemetry-metric-item" title="Proyeksi Net Gain BRA: +Rp 610 Jt">
+
+                    <div class="telemetry-metric-item" title="Proyeksi Net Gain BRA: +Rp 611.275.000" style="background: rgba(22, 163, 74, 0.04); border-color: #86efac;">
                         <div class="telemetry-metric-header">
-                            <span class="telemetry-metric-label">Proyeksi Net Gain BRA</span>
+                            <span class="telemetry-metric-label" style="color:#15803d; font-weight:800;">Proyeksi Net Gain BRA</span>
+                            <i class="fa-solid fa-arrow-trend-up" style="color: #16a34a; font-size: 0.95rem;"></i>
                         </div>
-                        <div class="telemetry-metric-value font-mono" id="kpiCostMargin" style="color: var(--success);">
-                            +Rp 610 Jt</div>
+                        <div class="telemetry-metric-value font-mono" id="kpiCostMargin" style="color: #15803d; font-weight:800; white-space: nowrap;">
+                            +Rp 611 Jt</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.72rem; color:var(--text-muted);"><i
-                                    class="fa-solid fa-hand-holding-dollar"></i> Net Margin</span>
+                            <span class="badge badge-success" style="font-weight:700;"><i class="fa-solid fa-circle-check"></i> Net Margin (+18.3%)</span>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- Strip 2: Pengendalian Budget & Realisasi Kas Biaya (3 Kolom Sempurna) -->
+                <div class="telemetry-status-grid biaya-telemetry-budget-grid"
+                    style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 15px;">
+                    <div class="telemetry-metric-item" title="Total Budget Berjalan Jan–Okt 2026: Rp 7.738.766.830 (10 Bulan x Rp 773,88 Jt)">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Total Budget Berjalan (YTD)</span>
+                            <i class="fa-solid fa-wallet" style="color: var(--primary); font-size: 0.9rem;"></i>
+                        </div>
+                        <div class="telemetry-metric-value font-mono" id="kpiCostBudget" style="white-space: nowrap;">Rp 7.739 Jt</div>
+                        <div class="telemetry-metric-footer">
+                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-calendar-check"></i> Plafon Rencana Tahunan: Rp 9.287 Jt</span>
+                        </div>
+                    </div>
+
+                    <div class="telemetry-metric-item" title="Pengeluaran Kas & Maintenance Aktual Jan–Okt 2026: Rp 9.631.984.604">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Pengeluaran Aktual (YTD)</span>
+                            <i class="fa-solid fa-file-invoice-dollar" style="color: var(--danger); font-size: 0.9rem;"></i>
+                        </div>
+                        <div class="telemetry-metric-value font-mono" id="kpiCostActual"
+                            style="color: var(--danger); white-space: nowrap; font-size: 1.25rem;">Rp 9.632 Jt</div>
+                        <div class="telemetry-metric-footer">
+                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-receipt"></i> Realisasi Kas &amp; Maintenance</span>
+                        </div>
+                    </div>
+
+                    <div class="telemetry-metric-item" title="Deviasi Budget: Realisasi vs Budget 2026 (Over Budget +24.5%)">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Deviasi Budget (YTD)</span>
+                            <i class="fa-solid fa-chart-line" style="color: var(--danger); font-size: 0.9rem;"></i>
+                        </div>
+                        <div class="telemetry-metric-value font-mono" id="kpiCostDev"
+                            style="color: var(--danger); white-space: nowrap;">+24.5% (Over)</div>
+                        <div class="telemetry-metric-footer">
+                            <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-scale-balanced"></i> Sisa Plafon Nov–Des: Rp 1.548 Jt</span>
                         </div>
                     </div>
                 </div>
@@ -1680,21 +1737,21 @@ try {
                 <!-- Main Section Layout -->
                 <div class="dashboard-layout" style="margin-top: 15px;">
                     <!-- Visual Chart Panel Budget vs Actual -->
-                    <div class="panel" style="flex: 1.2;">
+                    <div class="panel" style="flex: 1.15;">
                         <div class="panel-header"
                             style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                             <span><i class="fa-solid fa-chart-column" style="color:var(--primary);"></i> Budget vs
-                                Actual Cost (8 Bulan Terakhir)</span>
-                            <div style="display:flex; gap:12px; font-size:0.85rem; flex-wrap:wrap;">
+                                Actual Cost (Januari – Oktober 2026)</span>
+                            <div style="display:flex; gap:12px; font-size:0.83rem; flex-wrap:wrap;">
                                 <span><span
                                         style="display:inline-block; width:10px; height:10px; background:#2563eb; border-radius:2px; margin-right:4px;"></span>
-                                    Budget Planning</span>
+                                    Budget Plan (Rp 773,9 Jt)</span>
                                 <span><span
                                         style="display:inline-block; width:10px; height:10px; background:#dc2626; border-radius:2px; margin-right:4px;"></span>
-                                    Actual (Over Budget)</span>
+                                    Realisasi (Over Budget)</span>
                                 <span><span
                                         style="display:inline-block; width:10px; height:10px; background:#16a34a; border-radius:2px; margin-right:4px;"></span>
-                                    Actual (Under Budget / Hemat)</span>
+                                    Realisasi (Hemat)</span>
                             </div>
                         </div>
                         <div class="panel-body"
@@ -1703,138 +1760,490 @@ try {
                             <!-- Rendered via JS -->
                         </div>
                         <div
-                            style="text-align:center; font-size:0.85rem; color:var(--text-muted); font-weight:600; padding-bottom:8px;">
-                            <i class="fa-solid fa-calendar-days"></i> Bulan Operasional Armada (Mei - Desember 2026)
+                            style="text-align:center; font-size:0.83rem; color:var(--text-muted); font-weight:600; padding-bottom:8px;">
+                            <i class="fa-solid fa-calendar-days"></i> Periode Operasional Tahun 2026 (Data LPJ Bulanan &amp; Monitoring Progress)
                         </div>
                     </div>
 
                     <!-- Side Financial Highlights Panel -->
-                    <div class="panel" style="flex: 0.8;">
-                        <div class="panel-header"><span><i class="fa-solid fa-scale-balanced"></i> Ringkasan Alokasi LPJ
-                                Equipment Duri</span></div>
-                        <div class="panel-body" style="padding: 15px;" id="costSummaryPanel">
-                            <div style="margin-bottom:12px;">
-                                <div
-                                    style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
-                                    <span>Corrective Repair (Spareparts)</span>
-                                    <strong style="color:var(--danger);">Rp 326.2 Jt</strong>
-                                </div>
-                                <div style="width:100%; background:#e9ecef; height:8px; border-radius:4px;">
-                                    <div style="width:72%; background:var(--danger); height:100%; border-radius:4px;">
-                                    </div>
-                                </div>
+                    <div class="panel" style="flex: 0.85;">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <span><i class="fa-solid fa-scale-balanced"></i> Alokasi LPJ Divisi Equipment</span>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="btn btn-xs" id="btnAllocRencana" onclick="switchAllocView('rencana')" style="background:var(--primary); color:#fff; font-size:0.72rem; padding:2px 7px; border-radius:4px; cursor:pointer;">Rencana 2026</button>
+                                <button type="button" class="btn btn-xs" id="btnAllocRealisasi" onclick="switchAllocView('realisasi')" style="background:#f1f5f9; color:#475569; font-size:0.72rem; padding:2px 7px; border-radius:4px; cursor:pointer;">Realisasi Okt</button>
                             </div>
-                            <div style="margin-bottom:12px;">
-                                <div
-                                    style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
-                                    <span>Preventive Maintenance (PM)</span>
-                                    <strong style="color:var(--primary);">Rp 128.5 Jt</strong>
-                                </div>
-                                <div style="width:100%; background:#e9ecef; height:8px; border-radius:4px;">
-                                    <div style="width:45%; background:var(--primary); height:100%; border-radius:4px;">
-                                    </div>
-                                </div>
-                            </div>
-                            <div style="margin-bottom:12px;">
-                                <div
-                                    style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
-                                    <span>Pemeliharaan Light Vehicle (LV)</span>
-                                    <strong style="color:#fd7e14;">Rp 85.0 Jt</strong>
-                                </div>
-                                <div style="width:100%; background:#e9ecef; height:8px; border-radius:4px;">
-                                    <div style="width:30%; background:#fd7e14; height:100%; border-radius:4px;"></div>
-                                </div>
-                            </div>
-                            <div
-                                style="background:#f8f9fa; padding:10px 12px; border-radius:6px; border:1px solid var(--border); font-size:0.82rem; margin-top:15px;">
-                                <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i> <strong>Catatan
-                                    Audit Keuangan:</strong><br>
-                                Pengeluaran corrective terbanyak tercatat di bulan Juli & November akibat overhaul
-                                excavator utama & perbaikan transmisi dozer.
-                            </div>
+                        </div>
+                        <div class="panel-body" style="padding: 12px;" id="costSummaryPanel">
+                            <!-- Rendered via JS -->
                         </div>
                     </div>
                 </div>
 
-                <!-- Multi-Tab Data Tables (4 Tabs) -->
+                <!-- Multi-Tab Data Tables (7 Tabs) -->
                 <div class="panel" style="margin-top: 15px;">
                     <div class="panel-header"
                         style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; padding: 0 15px;">
-                        <div class="asset-tabs" id="costMainTabs" style="margin-bottom:0; border-bottom:none;">
-                            <div class="asset-tab active" onclick="switchCostTab('valuation', this)"><i
-                                    class="fa-solid fa-truck-ramp-box"></i> Tabulasi Valuasi & Harga Jual Unit (7 Unit)
-                            </div>
+                        <div class="asset-tabs" id="costMainTabs" style="margin-bottom:0; border-bottom:none; overflow-x:auto; flex-wrap:nowrap; gap:4px; width:100%;">
+                            <?php if ($canViewAssetValuation): ?>
+                            <div class="asset-tab active" id="costTabNavValuation" onclick="switchCostTab('valuation', this)"><i
+                                    class="fa-solid fa-truck-ramp-box"></i> Valuasi &amp; Rekon Unit</div>
+                            <?php endif; ?>
+                            <div class="asset-tab<?= $canViewAssetValuation ? '' : ' active' ?>" id="costTabNavProgress" onclick="switchCostTab('progress', this)"><i
+                                    class="fa-solid fa-chart-line"></i> Monitoring Progress Laba-Rugi (Agu-Okt 2026)</div>
                             <div class="asset-tab" onclick="switchCostTab('lpj', this)"><i
-                                    class="fa-solid fa-file-invoice"></i> LPJ Bulanan Budget vs Realisasi</div>
+                                    class="fa-solid fa-file-invoice-dollar"></i> LPJ Bulanan Budget vs Realisasi 2026</div>
+                            <div class="asset-tab" onclick="switchCostTab('rekap', this)"><i
+                                    class="fa-solid fa-layer-group"></i> Rekap Per Kelompok Alat &amp; Sewa</div>
+                            <div class="asset-tab" onclick="switchCostTab('vendor', this)"><i
+                                    class="fa-solid fa-tags"></i> Komparasi Harga Vendor</div>
                             <div class="asset-tab" onclick="switchCostTab('po', this)"><i
-                                    class="fa-solid fa-receipt"></i> Register PO & Pengeluaran Part (WO Linked)</div>
+                                    class="fa-solid fa-receipt"></i> Buku Kas Biaya &amp; WO Linked</div>
                             <div class="asset-tab" onclick="switchCostTab('pmcomp', this)"><i
                                     class="fa-solid fa-list-check"></i> Rencana vs Realisasi PM</div>
                         </div>
                     </div>
                     <div class="panel-body" style="padding: 15px;">
 
-                        <!-- TAB 1: VALUASI & HARGA JUAL UNIT -->
+                        <?php if ($canViewAssetValuation): ?>
+                        <!-- TAB 1: VALUASI & HARGA JUAL UNIT (Administrator only) -->
                         <div id="costTabSecValuation">
-                            <div
-                                style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
-                                <input type="text" id="searchCostValuationInput" class="form-control"
-                                    placeholder="Cari Kode Unit, Name, SN..." style="max-width:320px; margin-bottom:0;"
-                                    onkeyup="searchCostValuationTable()">
-                                <div style="font-size:0.85rem; color:var(--text-muted);">
-                                    Menampilkan <strong>7 Unit Utama</strong> (Total Biaya Repair: Rp 2.249.290.290)
+                            <!-- Sub-Nav Switcher -->
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button type="button" class="btn btn-xs" id="btnSubVal7" onclick="switchValuationSubView('7unit')" style="background:var(--primary); color:#fff; font-weight:600; padding:4px 10px; border-radius:4px; cursor:pointer;">
+                                        <i class="fa-solid fa-check-double"></i> 7 Unit Prioritas Penjualan (10 DT REKON)
+                                    </button>
+                                    <button type="button" class="btn btn-xs" id="btnSubVal4" onclick="switchValuationSubView('4dt')" style="background:#fff; color:#334155; border:1px solid #cbd5e1; font-weight:600; padding:4px 10px; border-radius:4px; cursor:pointer;">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> 4 DT Evaluasi Pelepasan (48–72 Bln)
+                                    </button>
+                                    <button type="button" class="btn btn-xs" id="btnSubVal111" onclick="switchValuationSubView('111dt')" style="background:#fff; color:#334155; border:1px solid #cbd5e1; font-weight:600; padding:4px 10px; border-radius:4px; cursor:pointer;">
+                                        <i class="fa-solid fa-list-ol"></i> Ranking 111 Dump Truck (Rp 8,525 M)
+                                    </button>
+                                </div>
+                                <div>
+                                    <input type="text" id="searchCostValuationInput" class="form-control"
+                                        placeholder="Cari Kode Unit, Plat, Model..." style="max-width:280px; margin-bottom:0; font-size:0.83rem; padding:4px 8px;"
+                                        onkeyup="searchCostValuationTable()">
                                 </div>
                             </div>
-                            <div class="table-responsive">
-                                <table style="margin: 0; font-size: 0.85rem;" id="costValuationTable">
+
+                            <!-- SUB-VIEW 1: 7 UNIT PRIORITAS -->
+                            <div id="subSecVal7">
+                                <div style="margin-bottom:8px; font-size:0.85rem; color:var(--text-muted);">
+                                    Menampilkan <strong>7 Unit Rekondisi Utama</strong> &bull; Total Repair Awal: <code>Rp 2.249.290.290</code> &bull; Repair Kumulatif s.d. Sep 2026: <code>Rp 2.481.185.616</code> &bull; Proyeksi Net Gain BRA: <strong style="color:var(--success);">+Rp 611.275.000</strong>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table" style="margin: 0; font-size: 0.83rem; width: 100%; border-collapse: collapse;" id="costValuationTable">
+                                        <thead>
+                                            <tr style="background:#f8fafc; border-bottom: 2px solid #cbd5e1;">
+                                                <th style="min-width:140px; text-align:left; padding:8px 9px;">Unit ID &amp; Nama Alat</th>
+                                                <th style="min-width:100px; text-align:left; padding:8px 9px;">SN / Tahun</th>
+                                                <th style="text-align:right; min-width:115px; padding:8px 9px;" title="Biaya Repair Rekon Awal">Repair Awal</th>
+                                                <th style="text-align:right; min-width:125px; padding:8px 9px; color:#b91c1c;" title="Biaya Repair Kumulatif s.d. September 2026">Repair Sep 2026</th>
+                                                <th style="text-align:center; min-width:105px; padding:8px 9px;">Kondisi (H / B)</th>
+                                                <th style="text-align:right; min-width:110px; padding:8px 9px;">Harga Beli</th>
+                                                <th style="text-align:right; min-width:115px; padding:8px 9px;">Pendapatan</th>
+                                                <th style="text-align:right; min-width:115px; padding:8px 9px;">Nilai Buku</th>
+                                                <th style="text-align:right; min-width:110px; padding:8px 9px;">Pasaran</th>
+                                                <th style="text-align:right; min-width:115px; padding:8px 9px;">Penawaran</th>
+                                                <th style="text-align:right; min-width:110px; padding:8px 9px;">Net ke BRA</th>
+                                                <th style="text-align:right; min-width:130px; padding:8px 9px; background:rgba(22, 163, 74, 0.08); color:#15803d; font-weight:700;">Net Gain BRA</th>
+                                                <th style="text-align:center; width:70px; padding:8px 9px;">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="costValuationTableBody">
+                                            <!-- Rendered via JS -->
+                                        </tbody>
+                                        <tfoot id="costValuationTableFoot">
+                                            <tr style="background:#f1f5f9; font-weight:700; border-top:2px solid #cbd5e1; border-bottom:2px solid #94a3b8;">
+                                                <td colspan="2" style="font-weight:800; color:#1e293b; padding:9px;">TOTAL 7 UNIT</td>
+                                                <td style="text-align:right; color:var(--danger); font-family:var(--font-mono, monospace); padding:9px;" id="valFootRepair">Rp 2.249.290.290</td>
+                                                <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace); padding:9px;" id="valFootRepairLatest">Rp 2.481.185.616</td>
+                                                <td style="text-align:center; padding:9px;"><span class="badge" style="background:#e2e8f0; color:#334155;">7 Unit</span></td>
+                                                <td style="text-align:right; font-family:var(--font-mono, monospace); padding:9px;" id="valFootBuy">Rp 6.016.000.000</td>
+                                                <td style="text-align:right; color:#0369a1; font-family:var(--font-mono, monospace); padding:9px;" id="valFootRevenue">Rp 8.693.592.777</td>
+                                                <td style="text-align:right; color:var(--primary); font-family:var(--font-mono, monospace); padding:9px;" id="valFootBook">Rp 3.347.125.000</td>
+                                                <td style="text-align:right; font-family:var(--font-mono, monospace); padding:9px;" id="valFootMarket">Rp 3.490.000.000</td>
+                                                <td style="text-align:right; color:#0284c7; font-family:var(--font-mono, monospace); padding:9px;" id="valFootOffer">Rp 4.070.000.000</td>
+                                                <td style="text-align:right; font-family:var(--font-mono, monospace); padding:9px;" id="valFootNet">Rp 3.958.400.000</td>
+                                                <td style="text-align:right; color:#15803d; font-size:0.9rem; font-family:var(--font-mono, monospace); background:rgba(22, 163, 74, 0.12); padding:9px;" id="valFootGain">+Rp 611.275.000</td>
+                                                <td style="padding:9px;"></td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- SUB-VIEW 2: 4 DT EVALUASI PELEPASAN -->
+                            <div id="subSecVal4" style="display:none;">
+                                <div style="margin-bottom:8px; font-size:0.85rem; color:var(--text-muted);">
+                                    Evaluasi Manajemen untuk <strong>4 Unit Dump Truck Kandidat Pelepasan / Rekondisi (Umur 48–72 Bulan)</strong> dari Sheet <code>Rank unit dt</code>:
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table" style="margin: 0; font-size: 0.84rem; width: 100%; border-collapse: collapse;">
+                                        <thead>
+                                            <tr style="background:#f8fafc; border-bottom: 2px solid #cbd5e1;">
+                                                <th>Kode &amp; Plat Kendaraan</th>
+                                                <th>Merk / Tipe</th>
+                                                <th>Tahun</th>
+                                                <th>Pajak &amp; STNK Exp</th>
+                                                <th style="text-align:center;">Status &amp; Umur</th>
+                                                <th style="text-align:right;">Perbaikan Kumulatif</th>
+                                                <th style="text-align:right;">Rata-rata / Bulan</th>
+                                                <th style="text-align:right;">Harga Beli Awal</th>
+                                                <th style="text-align:right;">Total Produktivitas</th>
+                                                <th style="text-align:center;">Rekomendasi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dtEvaluasiTableBody">
+                                            <!-- Rendered via JS -->
+                                        </tbody>
+                                        <tfoot>
+                                            <tr style="background:#f1f5f9; font-weight:700;">
+                                                <td colspan="5">TOTAL 4 UNIT EVALUASI</td>
+                                                <td style="text-align:right; color:var(--danger); font-family:var(--font-mono, monospace);" id="foot4Repair">Rp 1.263.322.091</td>
+                                                <td style="text-align:right; font-family:var(--font-mono, monospace);" id="foot4Avg">Rp 5.297.771 /bln</td>
+                                                <td style="text-align:right; font-family:var(--font-mono, monospace);" id="foot4Buy">Rp 3.086.000.000</td>
+                                                <td style="text-align:right; color:#0369a1; font-family:var(--font-mono, monospace);" id="foot4Rev">Rp 5.120.715.254</td>
+                                                <td style="text-align:center;"><span class="badge badge-success">Prioritas Jual</span></td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- SUB-VIEW 3: RANKING 111 DUMP TRUCK -->
+                            <div id="subSecVal111" style="display:none;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.85rem; color:var(--text-muted); flex-wrap:wrap; gap:8px;">
+                                    <div>
+                                        Rekapitulasi <strong>111 Unit Dump Truck</strong> (2021 s.d. September 2026): Grand Total <code>Rp 8.525.060.907</code> (Ban: <code>Rp 2.618 M</code> | Non-Ban: <code>Rp 5.906 M</code>)
+                                    </div>
+                                    <div style="font-size:0.8rem;">
+                                        <span class="badge" style="background:#e0f2fe; color:#0369a1;">Porsi Ban: 30.7%</span>
+                                        <span class="badge" style="background:#fef3c7; color:#92400e;">Porsi Non-Ban: 69.3%</span>
+                                    </div>
+                                </div>
+                                <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                                    <table class="table" style="margin: 0; font-size: 0.83rem; width: 100%; border-collapse: collapse;">
+                                        <thead style="position: sticky; top: 0; background: #f8fafc; z-index: 2; border-bottom: 2px solid #cbd5e1;">
+                                            <tr>
+                                                <th style="width:50px; text-align:center;">Rank</th>
+                                                <th>No. Plat &amp; Identitas Unit</th>
+                                                <th>Tahun</th>
+                                                <th style="text-align:right;">Biaya Ban (Rp)</th>
+                                                <th style="text-align:right;">Biaya Non-Ban (Rp)</th>
+                                                <th style="text-align:right;">Total Kumulatif (Rp)</th>
+                                                <th style="text-align:right;">Khusus 2026 (Rp)</th>
+                                                <th style="text-align:center;">Umur (Bln)</th>
+                                                <th style="text-align:right;">Rata2 / Bln</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dtRankingTableBody">
+                                            <!-- Rendered via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <!-- TAB 2: MONITORING PROGRESS LABA-RUGI (AGU-OKT 2026) -->
+                        <div id="costTabSecProgress"<?= $canViewAssetValuation ? ' style="display:none;"' : '' ?>>
+                            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                                <div>
+                                    <h3 style="margin:0 0 4px 0; font-size:1.02rem; color:#0f172a;">
+                                        <i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> Laporan Laba-Rugi Kas (Cashflow P&amp;L) Divisi Equipment
+                                    </h3>
+                                    <span style="font-size:0.83rem; color:var(--text-muted);">
+                                        Simulasi Pendapatan Proyek vs Beban Gaji, DP Baru, Cicilan Leasing &amp; Maintenance
+                                    </span>
+                                </div>
+                                <!-- Interactive Scheme Toggle -->
+                                <div style="display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:4px 8px;">
+                                    <strong style="font-size:0.8rem; color:#475569;">Simulasi Cicilan Sep 2026:</strong>
+                                    <button type="button" class="btn btn-xs" id="btnScheme3Yr" onclick="switchLeasingScheme('3yr')" style="background:#dc2626; color:#fff; font-weight:700; padding:4px 9px; border-radius:4px; cursor:pointer;">
+                                        Skema 3 Th (Normal)
+                                    </button>
+                                    <button type="button" class="btn btn-xs" id="btnScheme5Yr" onclick="switchLeasingScheme('5yr')" style="background:#f1f5f9; color:#334155; font-weight:700; padding:4px 9px; border-radius:4px; cursor:pointer;">
+                                        Skema 5 Th (Restrukturisasi)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Executive PL Summary Cards -->
+                            <div class="telemetry-status-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px;" id="progressSummaryCards">
+                                <!-- Rendered via JS -->
+                            </div>
+
+                            <!-- Main PL Comparison Table -->
+                            <div class="table-responsive" style="margin-bottom:20px;">
+                                <table class="table" style="margin:0; font-size:0.85rem; width:100%; border-collapse:collapse;">
                                     <thead>
-                                        <tr>
-                                            <th>Unit ID & Nama Alat</th>
-                                            <th>SN / Tahun</th>
-                                            <th>Biaya Repair Kumulatif</th>
-                                            <th>Kondisi Health / Body</th>
-                                            <th>Harga Beli Awal</th>
-                                            <th>Pendapatan Unit</th>
-                                            <th>Nilai Buku (Book Value)</th>
-                                            <th>Harga Pasaran</th>
-                                            <th>Harga Ditawarkan Buyer</th>
-                                            <th>Net ke BRA</th>
-                                            <th>Margin Selisih</th>
-                                            <th>Aksi</th>
+                                        <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
+                                            <th style="text-align:left;">Pos Indikator Keuangan</th>
+                                            <th style="text-align:right;">Agustus 2026 (Aktual)</th>
+                                            <th style="text-align:right;" id="thSepLabel">September 2026 (Skema 3 Th)</th>
+                                            <th style="text-align:right;">Oktober 2026 (Realisasi)</th>
+                                            <th style="text-align:left;">Catatan Manajemen</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="costValuationTableBody">
+                                    <tbody id="progressPlTableBody">
                                         <!-- Rendered via JS -->
                                     </tbody>
                                 </table>
                             </div>
+
+                            <!-- Two Columns: Project Revenue vs Leasing Payments -->
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:15px;">
+                                <!-- Col 1: Revenue per Project -->
+                                <div class="panel" style="margin:0;">
+                                    <div class="panel-header" style="font-size:0.9rem;">
+                                        <span><i class="fa-solid fa-hand-holding-dollar" style="color:var(--success);"></i> Rincian Pendapatan per Proyek (September 2026)</span>
+                                    </div>
+                                    <div class="panel-body" style="padding:12px;">
+                                        <div class="table-responsive">
+                                            <table class="table" style="margin:0; font-size:0.82rem;">
+                                                <thead>
+                                                    <tr style="background:#f8fafc;">
+                                                        <th>Nama Proyek / Kontrak</th>
+                                                        <th style="text-align:right;">Pendapatan (Rp)</th>
+                                                        <th style="text-align:right;">Porsi (%)</th>
+                                                        <th>Progress Kontribusi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="progressProjectRevBody">
+                                                    <!-- Rendered via JS -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Col 2: Leasing & Bank Installments -->
+                                <div class="panel" style="margin:0;">
+                                    <div class="panel-header" style="font-size:0.9rem; display:flex; justify-content:space-between; align-items:center;">
+                                        <span><i class="fa-solid fa-building-columns" style="color:var(--primary);"></i> Kewajiban Cicilan 11 Lembaga Pembiayaan</span>
+                                        <span class="badge" id="lblLeasingBadge" style="background:#fee2e2; color:#b91c1c;">Skema 3 Tahun</span>
+                                    </div>
+                                    <div class="panel-body" style="padding:12px;">
+                                        <div class="table-responsive">
+                                            <table class="table" style="margin:0; font-size:0.82rem;">
+                                                <thead>
+                                                    <tr style="background:#f8fafc;">
+                                                        <th>Lembaga Leasing / Bank</th>
+                                                        <th style="text-align:right;">Cicilan 3 Th (Rp/bln)</th>
+                                                        <th style="text-align:right;">Cicilan 5 Th (Rp/bln)</th>
+                                                        <th style="text-align:right;">Penghematan / Bln</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="progressLeasingBody">
+                                                    <!-- Rendered via JS -->
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr style="background:#f1f5f9; font-weight:700;">
+                                                        <td>TOTAL CICILAN PER BULAN</td>
+                                                        <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp 5.697.792.229</td>
+                                                        <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp 3.418.675.337</td>
+                                                        <td style="text-align:right; color:#0369a1; font-family:var(--font-mono, monospace);">+Rp 2.279.116.892</td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
-                        <!-- TAB 2: LPJ BULANAN BUDGET VS REALISASI -->
+                        <!-- TAB 3: LPJ BULANAN BUDGET VS REALISASI -->
                         <div id="costTabSecLpj" style="display:none;">
-                            <h3 style="margin-bottom:12px; font-size:1.05rem;"><i class="fa-solid fa-file-invoice"></i>
-                                Laporan Pertanggungjawaban (LPJ) Keuangan Divisi Aset & Equipment</h3>
-                            <div class="table-responsive">
-                                <table style="margin: 0; font-size: 0.88rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+                                <div>
+                                    <h3 style="margin:0 0 4px 0; font-size:1.05rem;"><i class="fa-solid fa-file-invoice-dollar" style="color:var(--primary);"></i>
+                                        Laporan Pertanggungjawaban (LPJ) Keuangan Divisi Aset & Equipment 2026</h3>
+                                    <span style="font-size:0.84rem; color:var(--text-muted);">
+                                        Budget Planning Resmi: <code>Rp 773.876.682,50 / bulan</code> (<code>Rp 9.286.520.190,37 / tahun</code>)
+                                    </span>
+                                </div>
+                                <div style="display:flex; gap:6px;">
+                                    <span class="badge" style="background:#dbeafe; color:#1e40af; font-size:0.8rem; padding:5px 8px;">Realisasi 10 Bulan: Rp 9.631.984.604</span>
+                                    <span class="badge" style="background:#fef3c7; color:#92400e; font-size:0.8rem; padding:5px 8px;">Sisa Plafon Nov–Des: Rp 1.547.753.366</span>
+                                </div>
+                            </div>
+                            <div class="table-responsive" style="margin-bottom:20px;">
+                                <table class="table" style="margin: 0; font-size: 0.86rem; width: 100%;">
                                     <thead>
-                                        <tr>
+                                        <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
                                             <th>Bulan / Periode</th>
-                                            <th>Budget Planning</th>
-                                            <th>Realisasi Cash (Pembayaran)</th>
-                                            <th>Kewajiban Utang (AP)</th>
-                                            <th>Total Realisasi</th>
-                                            <th>Sisa / Defisit Budget</th>
-                                            <th>Status Varian</th>
+                                            <th style="text-align:right;">Budget Planning</th>
+                                            <th style="text-align:right;">Realisasi Pembayaran Cash</th>
+                                            <th style="text-align:right;">Varians thd Budget</th>
+                                            <th style="text-align:center;">% Realisasi</th>
+                                            <th style="text-align:center;">Status Anggaran</th>
                                         </tr>
                                     </thead>
                                     <tbody id="costLpjTableBody">
                                         <!-- Rendered via JS -->
                                     </tbody>
+                                    <tfoot>
+                                        <tr style="background:#f1f5f9; font-weight:800; border-top:2px solid #cbd5e1;">
+                                            <td>TOTAL TAHUNAN 2026</td>
+                                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp 9.286.520.190</td>
+                                            <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp 9.631.984.604 (10 Bln)</td>
+                                            <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">-Rp 345.464.414</td>
+                                            <td style="text-align:center;"><span class="badge" style="background:#fee2e2; color:#b91c1c;">103.7%</span></td>
+                                            <td style="text-align:center;"><span class="badge badge-danger">Over Budget YTD</span></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <!-- 12 Komponen Biaya Rencana 2026 -->
+                            <div class="panel" style="margin-top:15px;">
+                                <div class="panel-header">
+                                    <span><i class="fa-solid fa-list-check"></i> Alokasi Rencana Biaya 2026 per 12 Komponen (Sheet <code>LPJ BULANAN DIV ASET AND EQ 202</code>)</span>
+                                </div>
+                                <div class="panel-body" style="padding:12px;">
+                                    <div class="table-responsive">
+                                        <table class="table" style="margin:0; font-size:0.83rem;">
+                                            <thead>
+                                                <tr style="background:#f8fafc;">
+                                                    <th style="width:50px; text-align:center;">Kode</th>
+                                                    <th>Kelompok &amp; Komponen Biaya</th>
+                                                    <th style="text-align:right;">Anggaran Tahunan (Rp)</th>
+                                                    <th style="text-align:right;">Anggaran Rata2 / Bulan</th>
+                                                    <th style="text-align:right;">Porsi (%)</th>
+                                                    <th>Keterangan Alokasi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="lpj12CategoriesBody">
+                                                <!-- Rendered via JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: REKAP BIAYA PER KELOMPOK ALAT & SEWA EKSTERNAL -->
+                        <div id="costTabSecRekap" style="display:none;">
+                            <div style="margin-bottom:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px;">
+                                <h3 style="margin:0 0 4px 0; font-size:1.02rem;">
+                                    <i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Rekapitulasi Akumulasi Biaya Armada (Grand Total: <strong style="color:var(--danger);">Rp 16.257.857.996</strong>)
+                                </h3>
+                                <span style="font-size:0.83rem; color:var(--text-muted);">
+                                    Sumber: Sheet <code>REKAP</code>, <code>DASHBOARD EQUIPMENT</code> &amp; <code>Sewa Excavator</code> (Top 5 Unit Biaya Tertinggi &amp; 6 Kontrak Sewa Vendor)
+                                </span>
+                            </div>
+
+                            <!-- Fleet Category Spending Grid -->
+                            <div class="telemetry-status-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:16px;" id="fleetCategoryGrid">
+                                <!-- Rendered via JS -->
+                            </div>
+
+                            <!-- Two Columns: Top 5 Highest Units per Category & External Rentals -->
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:15px;">
+                                <!-- Top 5 Highest Units -->
+                                <div class="panel" style="margin:0;">
+                                    <div class="panel-header" style="font-size:0.9rem;">
+                                        <span><i class="fa-solid fa-ranking-star" style="color:#d97706;"></i> Top 5 Unit Biaya Maintenance Tertinggi per Kategori</span>
+                                    </div>
+                                    <div class="panel-body" style="padding:12px;">
+                                        <div class="table-responsive" style="max-height:420px; overflow-y:auto;">
+                                            <table class="table" style="margin:0; font-size:0.82rem;">
+                                                <thead>
+                                                    <tr style="background:#f8fafc;">
+                                                        <th>Kategori</th>
+                                                        <th>Kode Unit &amp; Nama Alat</th>
+                                                        <th>Serial Number / Plat</th>
+                                                        <th style="text-align:right;">Biaya (2024–2026)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="fleetTop5Body">
+                                                    <!-- Rendered via JS -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- External Rentals (Sewa Excavator) -->
+                                <div class="panel" style="margin:0;">
+                                    <div class="panel-header" style="font-size:0.9rem;">
+                                        <span><i class="fa-solid fa-file-contract" style="color:var(--info);"></i> Kontrak Sewa Alat Eksternal (Sheet <code>Sewa Excavator</code>)</span>
+                                    </div>
+                                    <div class="panel-body" style="padding:12px;">
+                                        <div class="table-responsive">
+                                            <table class="table" style="margin:0; font-size:0.82rem;">
+                                                <thead>
+                                                    <tr style="background:#f8fafc;">
+                                                        <th>Tipe Alat &amp; Lokasi</th>
+                                                        <th>Penyedia / Vendor</th>
+                                                        <th style="text-align:right;">Termin 1 (Rp)</th>
+                                                        <th style="text-align:right;">Termin 2 (Rp)</th>
+                                                        <th style="text-align:center;">Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="fleetRentalsBody">
+                                                    <!-- Rendered via JS -->
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr style="background:#f1f5f9; font-weight:700;">
+                                                        <td colspan="2">TOTAL PEMBAYARAN SEWA</td>
+                                                        <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp 217.500.000</td>
+                                                        <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp 25.000.000</td>
+                                                        <td style="text-align:center;"><span class="badge badge-success">Terbayar</span></td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 5: KOMPARASI HARGA VENDOR (BAN & OLI) -->
+                        <div id="costTabSecVendor" style="display:none;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; background:#f8fafc; padding:10px 14px; border-radius:6px; border:1px solid #e2e8f0;">
+                                <div>
+                                    <h3 style="margin:0 0 2px 0; font-size:1.02rem;">
+                                        <i class="fa-solid fa-tags" style="color:var(--primary);"></i> Katalog Perbandingan Harga Vendor Ban &amp; Pelumas (Sheet <code>PERBANDINGAN HARGA</code>)
+                                    </h3>
+                                    <span style="font-size:0.83rem; color:var(--text-muted);">
+                                        Komparasi harga beli satuan, termin tempo pembayaran &amp; wilayah operasional armada
+                                    </span>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <select id="vendorFilterKat" class="form-control" style="width:auto; margin:0; font-size:0.83rem; padding:4px 8px;" onchange="renderVendorCatalog()">
+                                        <option value="ALL">Kategori: Ban &amp; Oli</option>
+                                        <option value="BAN">Khusus Ban Truk (10.00 / 11.00 / 12.00)</option>
+                                        <option value="OLI">Khusus Pelumas / Oli Drum (200L–209L)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Vendor Catalog Table -->
+                            <div class="table-responsive">
+                                <table class="table" style="margin:0; font-size:0.83rem; width:100%; border-collapse:collapse;">
+                                    <thead>
+                                        <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
+                                            <th style="width:40px; text-align:center;">No</th>
+                                            <th>Nama Vendor / Pemasok</th>
+                                            <th>Jenis &amp; Tipe Barang</th>
+                                            <th>Wilayah / Coverage</th>
+                                            <th style="text-align:right;">Harga Satuan (Rp)</th>
+                                            <th>Syarat Pembayaran (TOP) &amp; Evaluasi</th>
+                                            <th style="text-align:center;">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="vendorCatalogBody">
+                                        <!-- Rendered via JS -->
+                                    </tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <!-- TAB 3: REGISTER BIAYA, PO & TRANSAKSI WO (BR-09A / BR-09B) -->
+                        <!-- TAB 6: REGISTER BIAYA, PO & TRANSAKSI WO (BR-09A / BR-09B) -->
                         <div id="costTabSecPo" style="display:none;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
                                 <h3 style="margin:0; font-size:1.05rem;"><i class="fa-solid fa-receipt"></i>
@@ -1878,7 +2287,7 @@ try {
                             </div>
                         </div>
 
-                        <!-- TAB 4: RENCANA VS REALISASI PM -->
+                        <!-- TAB 7: RENCANA VS REALISASI PM -->
                         <div id="costTabSecPmComp" style="display:none;">
                             <div
                                 style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
@@ -4503,15 +4912,32 @@ try {
                         <div class="wo-field">
                             <label for="nwo-mechanic-input">PIC mekanik / teknisi (Multi-Pilih)</label>
                             <div class="wo-chip-composer"><input id="nwo-mechanic-input" list="nwo-mechanic-options" placeholder="Ketik nama lalu Enter" onkeydown="handleNewWOMechanicKey(event)"><button type="button" onclick="addNewWOMechanic()" aria-label="Tambah PIC"><i class="fa-solid fa-plus"></i></button></div>
-                            <datalist id="nwo-mechanic-options"><option value="Suryanto (Lead Engine)"></option><option value="Bambang (Hydraulic)"></option><option value="Agus W. (Electrical)"></option><option value="Joko P. (Undercarriage)"></option><option value="Dedi K. (Powertrain)"></option><option value="Apeng (Lead Mechanic)"></option><option value="Maman (Senior Technician)"></option><option value="Soleh (Hydraulic Specialist)"></option><option value="Darmawan (Electrical Mechanic)"></option><option value="Regar (Junior Mechanic)"></option></datalist>
+                            <datalist id="nwo-mechanic-options">
+                                <option value="Rahmad K (Mekanik Senior)"></option>
+                                <option value="Joni Septian (Mekanik)"></option>
+                                <option value="Afriyandi (Mekanik Senior)"></option>
+                                <option value="Darmawan (Mekanik)"></option>
+                                <option value="Risman (Mekanik)"></option>
+                                <option value="Firlanda (Mekanik)"></option>
+                                <option value="Hendrik (Mekanik / Welder)"></option>
+                                <option value="Suwardi (Mekanik Welding)"></option>
+                                <option value="Rezeki Siregar (Mekanik)"></option>
+                                <option value="Daniel Sitepu (Mekanik)"></option>
+                                <option value="Gabriel (Helper Mekanik)"></option>
+                                <option value="Faikar (Mekanik)"></option>
+                                <option value="Martono (Mekanik)"></option>
+                                <option value="Galuh Rizkiy (Mekanik Junior)"></option>
+                            </datalist>
                             <div class="wo-quick-mechanics" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:6px;">
                                 <span style="font-size:0.72rem; color:var(--text-muted); font-weight:600;">Pilih Cepat:</span>
-                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Suryanto')">+ Suryanto</button>
-                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Bambang')">+ Bambang</button>
-                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Agus W.')">+ Agus W.</button>
-                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Apeng')">+ Apeng</button>
-                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Maman')">+ Maman</button>
-                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Soleh')">+ Soleh</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Rahmad K')">+ Rahmad K</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Joni Septian')">+ Joni Septian</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Afriyandi')">+ Afriyandi</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Darmawan')">+ Darmawan</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Risman')">+ Risman</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Firlanda')">+ Firlanda</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Hendrik')">+ Hendrik</button>
+                                <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Suwardi')">+ Suwardi</button>
                             </div>
                             <div class="wo-chip-list" id="nwo-mechanic-chips" aria-live="polite"><span class="wo-chip-empty">Belum ada PIC dipilih</span></div>
                             <input type="hidden" id="nwo-mechanic" value="Belum ada PIC">
@@ -4895,6 +5321,10 @@ try {
                         </button>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn btn-outline-danger btn-sm" id="modalWoCancelInputBtn" type="button" style="display:none; padding:5px 12px; font-size:0.82rem;" title="Batalkan Work Order sebelum dikerjakan"><i class="fa-solid fa-ban"></i> Batalkan WO</button>
+                        <button class="btn btn-primary btn-sm" id="modalWoEditInputBtn" type="button" style="display:none; padding:5px 12px; font-size:0.82rem;">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit input saya
+                        </button>
                         <button class="btn btn-outline-warning btn-sm" id="modalWoOvertimeFooterBtn" onclick="window.createSplForCurrentWo()" type="button" style="padding:5px 12px; font-size:0.82rem;" title="Ajukan Surat Perintah Lembur Mekanik untuk WO Ini">
                             <i class="fa-solid fa-business-time"></i> Ajukan SPL Lembur
                         </button>
@@ -5628,6 +6058,109 @@ try {
             </div>
         </div>
 
+                <!-- Modal Upload Data Absensi & Lembur Mekanik -->
+        <div class="modal-overlay" id="modalUploadAttendance" style="z-index:999999;" onclick="if(event.target === this) closeModal('modalUploadAttendance')">
+            <div class="modal-content" style="max-width: 820px; width: 95%; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+                <div class="modal-header" style="background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.15rem; color: #fff; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-cloud-arrow-up text-primary"></i> Upload Data Absensi & Lembur Tim
+                        </h3>
+                        <p style="margin: 4px 0 0; font-size: 0.78rem; color: #94a3b8;">
+                            Impor rekapitulasi kehadiran dan jam lembur bulanan mekanik / welder via CSV atau Paste Tabel Excel.
+                        </p>
+                    </div>
+                    <button type="button" onclick="closeModal('modalUploadAttendance')" style="background: none; border: none; font-size: 1.5rem; color: #cbd5e1; cursor: pointer; line-height: 1;" aria-label="Tutup">&times;</button>
+                </div>
+                <div class="modal-body" style="padding: 20px; max-height: 75vh; overflow-y: auto;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 16px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div>
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 5px;">
+                                <i class="fa-regular fa-calendar"></i> Target Periode:
+                            </label>
+                            <input type="month" id="uploadAttPeriod" class="form-control" style="font-size: 0.88rem; font-weight: 600;" value="2026-01">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 5px;">
+                                <i class="fa-solid fa-location-dot"></i> Lokasi Site / Workshop:
+                            </label>
+                            <select id="uploadAttLocation" class="form-control" style="font-size: 0.88rem; font-weight: 600;">
+                                <option value="">Memuat lokasi...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Sumber Input (Upload File / Paste Data) -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-sm btn-outline-primary active" id="btnUploadTabFile" onclick="window.switchAttUploadMode('file')">
+                                <i class="fa-solid fa-file-csv"></i> Upload File CSV / Text
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnUploadTabPaste" onclick="window.switchAttUploadMode('paste')">
+                                <i class="fa-solid fa-paste"></i> Paste dari Excel
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="window.downloadAttendanceTemplate()" style="font-size: 0.8rem;">
+                            <i class="fa-solid fa-download"></i> Unduh Format Templat (.CSV)
+                        </button>
+                    </div>
+
+                    <!-- Mode File Drop Zone -->
+                    <div id="attUploadFileArea" style="margin-bottom: 16px;">
+                        <div id="attDropZone" style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 24px; text-align: center; background: #fafafa; cursor: pointer; transition: all 0.2s;" onclick="document.getElementById('fileAttInput').click()">
+                            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.2rem; color: #3b82f6; margin-bottom: 8px; display: block;"></i>
+                            <strong style="color: #1e293b; font-size: 0.95rem; display: block;">Klik untuk pilih file atau Seret (Drag & Drop) ke sini</strong>
+                            <span style="font-size: 0.8rem; color: #64748b;">Mendukung format .CSV, .TSV, atau .TXT (Pemisah koma, titik-koma, atau Tab)</span>
+                            <div id="attFileNameDisplay" style="margin-top: 8px; font-weight: 600; color: #0284c7; display: none;"></div>
+                        </div>
+                        <input type="file" id="fileAttInput" accept=".csv, .txt, .tsv" style="display: none;" onchange="window.handleAttendanceFileSelected(this.files)">
+                    </div>
+
+                    <!-- Mode Paste Textarea -->
+                    <div id="attUploadPasteArea" style="display: none; margin-bottom: 16px;">
+                        <textarea id="txtAttPaste" class="form-control" rows="6" placeholder="Salin (Copy) tabel dari Excel atau Google Sheets, lalu Paste di sini...&#10;Format kolom standar:&#10;Nama Personel&#9;Jabatan&#9;KJ&#9;KL&#9;Off&#9;Total Jam Lembur&#10;Suwardi&#9;Mekanik Welding&#9;26&#9;4&#9;1&#9;129.0" style="font-family: monospace; font-size: 0.82rem;"></textarea>
+                        <button type="button" class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="window.parseAttendancePastedText()">
+                            <i class="fa-solid fa-bolt"></i> Analisis Data Teks
+                        </button>
+                    </div>
+
+                    <!-- Preview Section -->
+                    <div id="attPreviewContainer" style="display: none; border-top: 1px solid #e2e8f0; padding-top: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <strong style="font-size: 0.9rem; color: #1e293b;"><i class="fa-solid fa-table-list text-primary"></i> Pratinjau Data Terbaca</strong>
+                                <span class="badge bg-primary" id="attPreviewCountBadge">0 Personel</span>
+                                <span class="badge bg-warning text-dark" id="attPreviewOvertimeBadge">0.0 Jam Lembur</span>
+                            </div>
+                            <span style="font-size: 0.78rem; color: #64748b;" id="attPreviewHint">Menampilkan pratinjau data</span>
+                        </div>
+                        <div class="table-responsive" style="max-height: 240px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
+                            <table class="table table-sm table-striped" style="margin: 0; font-size: 0.8rem;">
+                                <thead style="background: #f1f5f9; position: sticky; top: 0; z-index: 1;">
+                                    <tr>
+                                        <th style="width: 40px; text-align: center;">#</th>
+                                        <th>Nama Personel</th>
+                                        <th>Jabatan / Posisi</th>
+                                        <th style="text-align: center;">KJ</th>
+                                        <th style="text-align: center;">KL</th>
+                                        <th style="text-align: center;">Off</th>
+                                        <th style="text-align: right;">Total Lembur</th>
+                                        <th style="text-align: center;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbAttPreviewBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modalUploadAttendance')">Batal</button>
+                    <button type="button" class="btn btn-primary" id="btnSubmitUploadAttendance" onclick="window.submitUploadAttendance()" disabled style="display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Database
+                    </button>
+                </div>
+            </div>
+        </div>
         <!-- Leaflet Map Script -->
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -5673,7 +6206,7 @@ try {
                         alert('Akses Ditolak: Anda tidak memiliki hak akses (C - Create) untuk menambah Master Asset.');
                         return;
                     }
-                    if (id === 'modalEditAsset' && !window.FleetRBAC.hasAccess('asset', 'U')) {
+                    if (id === 'modalEditAsset' && !window.FleetRBAC.hasAccess('asset', 'U') && !window.ownerAssetRevisionAllowed) {
                         alert('Akses Ditolak: Anda tidak memiliki hak akses (U - Update) untuk mengubah data Master Asset.');
                         return;
                     }
@@ -6910,7 +7443,11 @@ try {
                 const assetBtn = document.getElementById('modalWoAssetBtn');
                 const documentBtn = document.getElementById('modalWoPrintDocumentBtn');
                 const documentAlias = document.getElementById('modalWoDocumentAlias');
+                const editInputBtn = document.getElementById('modalWoEditInputBtn');
+                const cancelInputBtn = document.getElementById('modalWoCancelInputBtn');
                 if (documentBtn) { documentBtn.disabled = true; documentBtn.onclick = null; }
+                if (editInputBtn) { editInputBtn.style.display = 'none'; editInputBtn.onclick = null; }
+                if (cancelInputBtn) { cancelInputBtn.style.display = 'none'; cancelInputBtn.onclick = null; }
 
                 const targetAssetId = wo ? (wo.assetId || wo.unitId) : (fallbackAssetId || '');
                 const allAssetsList = typeof getAllAssets === 'function' ? getAllAssets() : (typeof globalData !== 'undefined' && Array.isArray(globalData?.assets) ? globalData.assets : []);
@@ -6936,6 +7473,7 @@ try {
                     const rawData = result.data;
                     const detail = normalizeWorkOrder(rawData);
                     detail.support = rawData.support || null;
+                    detail.canOwnerEdit = Boolean(rawData.can_owner_edit);
 
                     if (wo) Object.assign(wo, detail);
                     else wo = detail;
@@ -6981,6 +7519,56 @@ try {
                     if (documentBtn) {
                         documentBtn.disabled = false;
                         documentBtn.onclick = () => window.open(`api/work_order_document.php?id=${encodeURIComponent(detail.woId)}&doc_alias=${encodeURIComponent(documentAlias?.value || 'WO')}`, '_blank', 'noopener');
+                    }
+                    if (editInputBtn && detail.canOwnerEdit) {
+                        editInputBtn.style.display = 'inline-flex';
+                        editInputBtn.onclick = () => {
+                            closeModal('modalWoDetail');
+                            window.NewWorkOrderForm?.edit?.(rawData);
+                        };
+                    }
+
+                    if (cancelInputBtn && detail.canOwnerEdit) {
+                        cancelInputBtn.style.display = 'inline-flex';
+                        cancelInputBtn.onclick = async () => {
+                            const reason = window.prompt(`Batalkan Work Order #${detail.woId}?\nMasukkan alasan pembatalan (wajib, maksimal 500 karakter):`, 'Koreksi salah input sebelum penanganan');
+                            if (reason === null) return;
+                            const normReason = reason.trim();
+                            if (!normReason || normReason.length > 500) {
+                                alert('Alasan pembatalan wajib diisi (maksimal 500 karakter).');
+                                return;
+                            }
+                            try {
+                                cancelInputBtn.disabled = true;
+                                const res = await fetch(`api/work_orders.php?id=${encodeURIComponent(detail.woId)}`, {
+                                    method: 'PUT',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'X-CSRF-Token': window.APP_CSRF_TOKEN || ''
+                                    },
+                                    body: JSON.stringify({
+                                        action: 'cancel_own_pending',
+                                        reason: normReason
+                                    })
+                                });
+                                const payload = await res.json();
+                                if (!res.ok || payload.status !== 'success') {
+                                    throw new Error(payload.message || 'Pembatalan Work Order gagal.');
+                                }
+                                closeModal('modalWoDetail');
+                                if (typeof showToast === 'function') {
+                                    showToast(`Work Order #${detail.woId} berhasil dibatalkan.`);
+                                } else {
+                                    alert(`Work Order #${detail.woId} berhasil dibatalkan.`);
+                                }
+                                if (typeof loadWorkOrders === 'function') loadWorkOrders();
+                                if (typeof refreshWorkOrderKanban === 'function') refreshWorkOrderKanban();
+                            } catch (err) {
+                                alert(err.message || 'Gagal membatalkan Work Order.');
+                            } finally {
+                                cancelInputBtn.disabled = false;
+                            }
+                        };
                     }
 
                     renderWoCommandCenterSupport(detail, detail.support || {});
@@ -7618,10 +8206,16 @@ try {
                         // not receive a misleading synchronization warning.
                         return { status: 'success', data: [], permission_skipped: true };
                     }
-                    return await fetchJsonSafely('api/archive.php');
+                    const res = await fetchJsonSafely('api/archive.php');
+                    if (res && res.status === 'success' && Array.isArray(res.data)) {
+                        return res;
+                    }
+                    // Active-register endpoints (api/init.php, api/inspections.php, api/accidents.php)
+                    // already exclude archived rows server-side; fallback gracefully to empty list.
+                    return { status: 'success', data: [], fallback_skipped: true };
                 } catch (error) {
                     console.warn('Penanda arsip tidak dapat diverifikasi:', error.message || error);
-                    return null;
+                    return { status: 'success', data: [], fallback_skipped: true };
                 }
             }
 
@@ -7663,23 +8257,19 @@ try {
 
             document.addEventListener('DOMContentLoaded', async () => {
                 try {
-                    if (window.loadAssetMapping) {
-                        await window.loadAssetMapping();
-                        // Re-render logistics to apply SN/Plat
-                        if (typeof renderTableMasuk === 'function') renderTableMasuk();
-                        if (typeof renderTableKeluar === 'function') renderTableKeluar();
-                    }
+                    const scheduleIdleWork = (fn, delay = 0) => {
+                        if (typeof window.requestIdleCallback === 'function') {
+                            window.requestIdleCallback(() => fn(), { timeout: Math.max(250, delay + 300) });
+                        } else {
+                            setTimeout(fn, delay);
+                        }
+                    };
 
-                    // Fetch all initialization data concurrently
-                    const [apiInitData, assetPayload, fuelData, pmData, tireData, archiveDataRes, inspectionsRes, accidentsRes] = await Promise.all([
+                    // Phase 1 (Critical Path): fetch only core fleet/dashboard endpoints for fast first paint
+                    const [apiInitData, assetPayload, archiveDataRes] = await Promise.all([
                         fetchJsonSafely('api/init.php'),
                         fetchJsonSafely('api/assets.php'),
-                        fetchJsonSafely('api/fuel_logs.php'),
-                        fetchJsonSafely('api/pm_plans.php'),
-                        fetchJsonSafely('api/tire_inspections.php'),
-                        fetchArchiveMarkersSafely(),
-                        fetchJsonSafely('api/inspections.php'),
-                        fetchJsonSafely('api/accidents.php')
+                        fetchArchiveMarkersSafely()
                     ]);
 
                     globalData = Array.isArray(apiInitData?.assets) ? apiInitData : null;
@@ -7729,71 +8319,23 @@ try {
                         });
                     }
 
-                    // Assign Fuel Logs
-                    if (fuelData?.status === 'success' && Array.isArray(fuelData.data)) {
-                        globalFuelLogs = fuelData.data.map(mapFuelApiRecord);
-                    }
-
-                    // Assign PM Plans
-                    if (pmData?.status === 'success' && Array.isArray(pmData.data)) {
-                        globalPmComparisons = pmData.data.map(p => ({
-                            unitId: p.asset_id,
-                            model: p.asset_code || 'Unknown',
-                            schedule: 'PM ' + p.interval_hm + ' Hours',
-                            location: 'Workshop',
-                            planCost: 0,
-                            actCost: 0,
-                            diff: 0,
-                            notes: p.planner_note || ''
-                        }));
-                    }
-
-                    // Assign Tire Inspections
-                    if (tireData?.status === 'success' && Array.isArray(tireData.data)) {
-                        window.globalTireInspectionsByAsset = {};
-                        tireData.data.forEach(t => {
-                            const rawId = String(t.asset_id || '').trim().toLowerCase();
-                            if (!rawId) return;
-                            if (!window.globalTireInspectionsByAsset[rawId]) {
-                                window.globalTireInspectionsByAsset[rawId] = {};
-                            }
-                            window.globalTireInspectionsByAsset[rawId][t.tire_position] = t;
-                            tireInspectionStore[t.tire_position] = {
-                                tread: t.tread_depth_mm,
-                                pressure: t.air_pressure_psi
-                            };
-                        });
-                    }
+                    globalData.inspections = Array.isArray(globalData.inspections) ? globalData.inspections : [];
+                    globalData.accidents = Array.isArray(globalData.accidents) ? globalData.accidents : [];
 
                     normalizeAssetRegistry(globalData);
                     linkExistingWorkflowRecords();
                     rebuildFleetSummary();
-                    if (inspectionsRes?.status === 'success' && Array.isArray(inspectionsRes.data)) {
-                        globalData.inspections = inspectionsRes.data;
-                    } else {
-                        globalData.inspections = [];
-                    }
 
-                    if (accidentsRes?.status === 'success' && Array.isArray(accidentsRes.data)) {
-                        globalData.accidents = accidentsRes.data;
-                    } else {
-                        globalData.accidents = [];
-                    }
-
+                    let archivedP2H = new Set();
+                    let archivedAccidents = new Set();
                     if (archiveDataRes?.status === 'success' && Array.isArray(archiveDataRes.data)) {
                         window.archiveRecords = archiveDataRes.data;
                         window.archiveRecordsInitialized = true;
                         const archivedAssets = new Set(archiveDataRes.data.filter(x => x.item_type === 'asset').map(x => String(x.item_id).trim()));
-                        const archivedP2H = new Set(archiveDataRes.data.filter(x => x.item_type === 'p2h').map(x => String(x.item_id).trim()));
-                        const archivedAccidents = new Set(archiveDataRes.data.filter(x => x.item_type === 'accident').map(x => String(x.item_id).trim()));
+                        archivedP2H = new Set(archiveDataRes.data.filter(x => x.item_type === 'p2h').map(x => String(x.item_id).trim()));
+                        archivedAccidents = new Set(archiveDataRes.data.filter(x => x.item_type === 'accident').map(x => String(x.item_id).trim()));
                         if (globalData.assets) {
                             globalData.assets.forEach(a => { if (archivedAssets.has(String(a.id).trim())) a.isArchived = true; });
-                        }
-                        if (globalData.inspections) {
-                            globalData.inspections.forEach(a => { if (archivedP2H.has(String(a.id).trim())) a.isArchived = true; });
-                        }
-                        if (globalData.accidents) {
-                            globalData.accidents.forEach(a => { if (archivedAccidents.has(String(a.docNo).trim())) a.isArchived = true; });
                         }
                     } else {
                         console.warn("PERINGATAN: Penanda data arsip gagal dimuat dari server.");
@@ -7811,18 +8353,6 @@ try {
                     invalidateUnitIntegrationContextCache();
                     const initialData = buildProjectScopedData();
                     initDashboard(initialData);
-                    initMonitoringView(initialData.assets);
-                    initAssetView(initialData.assets);
-                    initWorkOrderView(initialData.work_orders);
-                    initBiayaView(globalData.costs);
-                    initFuelEngine(globalData);
-                    initNewViews();
-                    window.FleetInspectionModule?.refresh();
-                    window.ConditionMonitoring?.refresh();
-
-                    if (window.renderHistoryTable) window.renderHistoryTable();
-                    if (window.renderAccidentTable) window.renderAccidentTable();
-                    if (window.renderCapaTable) window.renderCapaTable();
 
                     document.dispatchEvent(new CustomEvent('fleetdata:ready', { detail: initialData }));
 
@@ -7846,6 +8376,97 @@ try {
                     } else {
                         showView('dashboard');
                     }
+
+                    // Phase 2 (Background Hydration): fetch secondary module endpoints after first paint
+                    window._secondaryHydrationDone = false;
+                    window._secondaryHydrationPromise = new Promise(resolve => {
+                        setTimeout(async () => {
+                            try {
+                                const [fuelData, pmData, tireData, inspectionsRes, accidentsRes] = await Promise.all([
+                                    fetchJsonSafely('api/fuel_logs.php'),
+                                    fetchJsonSafely('api/pm_plans.php'),
+                                    fetchJsonSafely('api/tire_inspections.php'),
+                                    fetchJsonSafely('api/inspections.php'),
+                                    fetchJsonSafely('api/accidents.php')
+                                ]);
+
+                                if (fuelData?.status === 'success' && Array.isArray(fuelData.data)) {
+                                    globalFuelLogs = fuelData.data.map(mapFuelApiRecord);
+                                }
+
+                                if (pmData?.status === 'success' && Array.isArray(pmData.data)) {
+                                    globalPmComparisons = pmData.data.map(p => ({
+                                        unitId: p.asset_id,
+                                        model: p.asset_code || 'Unknown',
+                                        schedule: 'PM ' + p.interval_hm + ' Hours',
+                                        location: 'Workshop',
+                                        planCost: 0,
+                                        actCost: 0,
+                                        diff: 0,
+                                        notes: p.planner_note || ''
+                                    }));
+                                }
+
+                                if (tireData?.status === 'success' && Array.isArray(tireData.data)) {
+                                    window.globalTireInspectionsByAsset = {};
+                                    tireData.data.forEach(t => {
+                                        const rawId = String(t.asset_id || '').trim().toLowerCase();
+                                        if (!rawId) return;
+                                        if (!window.globalTireInspectionsByAsset[rawId]) {
+                                            window.globalTireInspectionsByAsset[rawId] = {};
+                                        }
+                                        window.globalTireInspectionsByAsset[rawId][t.tire_position] = t;
+                                        tireInspectionStore[t.tire_position] = {
+                                            tread: t.tread_depth_mm,
+                                            pressure: t.air_pressure_psi
+                                        };
+                                    });
+                                }
+
+                                if (inspectionsRes?.status === 'success' && Array.isArray(inspectionsRes.data)) {
+                                    globalData.inspections = inspectionsRes.data;
+                                    if (archivedP2H.size > 0) {
+                                        globalData.inspections.forEach(a => { if (archivedP2H.has(String(a.id).trim())) a.isArchived = true; });
+                                    }
+                                }
+
+                                if (accidentsRes?.status === 'success' && Array.isArray(accidentsRes.data)) {
+                                    globalData.accidents = accidentsRes.data;
+                                    if (archivedAccidents.size > 0) {
+                                        globalData.accidents.forEach(a => { if (archivedAccidents.has(String(a.docNo).trim())) a.isArchived = true; });
+                                    }
+                                }
+
+                                const scopedAfter = buildProjectScopedData();
+                                // Stagger hidden-view rendering across idle frames so main thread stays responsive
+                                scheduleIdleWork(() => {
+                                    initMonitoringView(scopedAfter.assets);
+                                    initAssetView(scopedAfter.assets);
+                                    initWorkOrderView(scopedAfter.work_orders);
+                                }, 10);
+                                scheduleIdleWork(() => {
+                                    initBiayaView(globalData.costs);
+                                    initFuelEngine(globalData);
+                                    initNewViews();
+                                    window.FleetInspectionModule?.refresh();
+                                }, 40);
+                                scheduleIdleWork(() => {
+                                    window.ConditionMonitoring?.refresh();
+                                    if (window.renderHistoryTable) window.renderHistoryTable();
+                                    if (window.renderAccidentTable) window.renderAccidentTable();
+                                    if (window.renderCapaTable) window.renderCapaTable();
+                                    if (document.getElementById('view-dashboard')?.classList.contains('active') && typeof window.initExecutiveAnalyticsPanels === 'function') {
+                                        window.initExecutiveAnalyticsPanels();
+                                    }
+                                }, 80);
+                            } catch (bgErr) {
+                                console.error('Error hydrating secondary modules:', bgErr);
+                            } finally {
+                                window._secondaryHydrationDone = true;
+                                resolve();
+                            }
+                        }, 0);
+                    });
                 } catch (error) {
                     console.error("Error loading dashboard data: ", error);
                 }
@@ -8690,6 +9311,12 @@ try {
                         if (s === 'Warranty (Tidak Ada HM)' || s.toLowerCase() === 'warranty (tidak ada hm)') return 'Warranty';
                         return s;
                     };
+                    const operationalSourceDate = asset.operational_report_date
+                        ? new Date(`${String(asset.operational_report_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : '';
+                    const operationalSource = operationalSourceDate
+                        ? `<small title="${escapeHtml(asset.operational_source_condition || asset.operational_source_file || '')}"><i class="fa-solid fa-file-circle-check"></i> Update DT ${escapeHtml(operationalSourceDate)} · ${escapeHtml(asset.operational_source_unit_codes || ident.hull || '')}</small>`
+                        : '';
 
                     return `
                     <tr data-asset-id="${escapeHtml(asset.id)}"
@@ -8707,7 +9334,7 @@ try {
                         <td onclick="event.stopPropagation();">
                             <div class="asset-cell-line"><span>Project</span><b><a href="javascript:void(0)" class="site-prop-hover-link" onclick="window.openSiteProperties('${escapeHtml(asset.location || asset.project_name || '')}', 'asset'); return false;" title="Buka Detail Lembar Properties &amp; Peta Site ${escapeHtml(asset.location || asset.project_name || '')}"><i class="fa-solid fa-location-dot site-loc-pin-icon"></i><span class="site-name-text">${shown(asset.project_name || asset.location)}</span><i class="fa-solid fa-arrow-up-right-from-square site-prop-hover-icon"></i></a></b><button type="button" class="asset-inline-action" onclick="event.stopPropagation(); window.openRelocateAssetModal('${escapeHtml(asset.id)}', '${escapeHtml(asset.location || asset.project_name || '')}')" title="Mutasi / Pindah Lokasi Unit"><i class="fa-solid fa-route"></i></button></div><div class="asset-cell-line"><span>Posisi</span><b>${shown(asset.operational_position || asset.raw_location_notes)}</b></div>
                         </td>
-                        <td><div class="asset-condition-stack">${badge}${compl.isComplete ? '<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Lengkap</span>' : `<span class="badge badge-warning" title="${escapeHtml(compl.missing.join(', '))}"><i class="fa-solid fa-triangle-exclamation"></i> Belum lengkap</span><small>Kurang: ${escapeHtml(compl.missing.join(', '))}</small>`}</div></td>
+                        <td><div class="asset-condition-stack">${badge}${compl.isComplete ? '<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Lengkap</span>' : `<span class="badge badge-warning" title="${escapeHtml(compl.missing.join(', '))}"><i class="fa-solid fa-triangle-exclamation"></i> Belum lengkap</span><small>Kurang: ${escapeHtml(compl.missing.join(', '))}</small>`}${operationalSource}</div></td>
                         <td onclick="event.stopPropagation();"><button type="button" class="btn btn-sm asset-document-button" onclick="window.openAssetLegalDocuments('${escapeHtml(asset.id)}')" title="Cek legalitas dan dokumentasi unit"><i class="fa-solid fa-folder-open"></i><span>Dokumen</span></button></td>
                         <td onclick="event.stopPropagation();">
                             <div class="asset-row-actions">
@@ -9601,6 +10228,10 @@ try {
                     return;
                 }
 
+                window.ownerAssetRevisionAllowed = Boolean(assetObj.can_owner_edit || assetObj.canOwnerEdit);
+                const editModal = document.getElementById('modalEditAsset');
+                if (editModal) editModal.dataset.ownerRevision = window.ownerAssetRevisionAllowed ? 'true' : 'false';
+
                 document.getElementById('ea-id-label').textContent = assetObj.id;
                 document.getElementById('ea-id').value = assetObj.id;
                 document.getElementById('ea-cat').value = assetObj.category || 'Other';
@@ -9673,8 +10304,10 @@ try {
 
                 const errAlert = document.getElementById('ea-error-alert');
                 if (errAlert) {
-                    errAlert.style.display = 'none';
-                    errAlert.textContent = '';
+                    errAlert.style.display = window.ownerAssetRevisionAllowed ? 'block' : 'none';
+                    errAlert.textContent = window.ownerAssetRevisionAllowed
+                        ? 'Mode revisi input: Anda dapat memperbaiki data unit sendiri sebelum dipakai proses operasional. Semua perubahan dicatat.'
+                        : '';
                 }
 
                 openModal('modalEditAsset');
@@ -10453,6 +11086,12 @@ try {
                         legal_kir_expiry: document.getElementById('ea-kir').value || null,
                         legal_silo_expiry: document.getElementById('ea-silo').value || null
                     };
+                    if (document.getElementById('modalEditAsset')?.dataset.ownerRevision === 'true') {
+                        const revisionReason = window.prompt('Alasan koreksi input Master Asset (wajib, maksimal 500 karakter):', 'Koreksi data sebelum diproses');
+                        if (revisionReason === null) return;
+                        if (!revisionReason.trim() || revisionReason.trim().length > 500) throw new Error('Alasan koreksi wajib diisi (maksimal 500 karakter).');
+                        payload.revision_reason = revisionReason.trim();
+                    }
                     if (isDumpTruck) {
                         payload[dumpIdentityKind] = dumpIdentity || null;
                         payload.stnk_location = stnkLocation || null;
@@ -10667,6 +11306,128 @@ try {
                 return window.NewWorkOrderForm.submit();
             }
 
+            async function openWoDailyRecapModal(targetDate = null) {
+                const date = targetDate || new Date().toISOString().slice(0, 10);
+                const existing = document.getElementById('slWoDailyRecapModal');
+                if (existing) existing.remove();
+
+                const loadingOverlay = document.createElement('div');
+                loadingOverlay.id = 'slWoDailyRecapModal';
+                loadingOverlay.className = 'sl-modal-overlay';
+                loadingOverlay.setAttribute('role', 'dialog');
+                loadingOverlay.setAttribute('aria-modal', 'true');
+                loadingOverlay.innerHTML = `
+                    <div class="sl-modal-dialog" style="max-width: 1100px; width: 95%;">
+                        <header class="sl-modal-header">
+                            <div class="sl-modal-title">
+                                <span class="sl-modal-avatar"><i class="fa-solid fa-calendar-day"></i></span>
+                                <div>
+                                    <span class="sl-eyebrow">REKAPITULASI WORK ORDER HARIAN</span>
+                                    <h2>Rekap Operasional WO</h2>
+                                    <p>Memuat data tanggal ${date}...</p>
+                                </div>
+                            </div>
+                            <button type="button" class="sl-modal-close" onclick="document.getElementById('slWoDailyRecapModal')?.remove()">&times;</button>
+                        </header>
+                        <div class="sl-modal-scroll" style="padding: 24px; text-align: center;">
+                            <i class="fa-solid fa-spinner fa-spin fa-2x" style="color: var(--primary);"></i>
+                            <p style="margin-top: 10px; color: var(--text-muted);">Mengambil rekapitulasi Work Order...</p>
+                        </div>
+                    </div>`;
+                document.body.appendChild(loadingOverlay);
+
+                try {
+                    const response = await fetch(`api/work_order_daily_recap.php?date=${encodeURIComponent(date)}`, {
+                        headers: { Accept: 'application/json' },
+                        cache: 'no-store'
+                    });
+                    const payload = await response.json();
+                    if (!response.ok || payload.status !== 'success') {
+                        throw new Error(payload.message || 'Gagal memuat rekapitulasi.');
+                    }
+                    const rows = payload.data || [];
+                    const summary = payload.summary || { total: rows.length, open: 0, waiting_part: 0 };
+
+                    const dialog = loadingOverlay.querySelector('.sl-modal-dialog');
+                    dialog.innerHTML = `
+                        <header class="sl-modal-header">
+                            <div class="sl-modal-title">
+                                <span class="sl-modal-avatar"><i class="fa-solid fa-calendar-day"></i></span>
+                                <div>
+                                    <span class="sl-eyebrow">REKAPITULASI WORK ORDER HARIAN</span>
+                                    <h2>Rekap Operasional WO</h2>
+                                    <p>Periode ${payload.date} · ${summary.total} WO tercatat (${summary.open} aktif, ${summary.waiting_part} menunggu part)</p>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:10px; align-items:center;">
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    <label for="woRecapDatePicker" style="font-size:12px; font-weight:600; color:#475569;">Tanggal:</label>
+                                    <input type="date" id="woRecapDatePicker" value="${payload.date}" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" onchange="openWoDailyRecapModal(this.value)">
+                                </div>
+                                <a href="api/exports.php?module=work-orders&period=${encodeURIComponent(payload.date)}" class="btn btn-sm" style="display:inline-flex; align-items:center; gap:4px; background:#f8fafc; border:1px solid #cbd5e1; padding:5px 10px; border-radius:6px; text-decoration:none; color:#334155; font-size:12px; font-weight:600;"><i class="fa-solid fa-download"></i> Ekspor CSV</a>
+                                <button type="button" class="sl-modal-close" onclick="document.getElementById('slWoDailyRecapModal')?.remove()">&times;</button>
+                            </div>
+                        </header>
+                        <div class="sl-modal-scroll" style="padding: 16px;">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; text-align:center;">
+                                    <span style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Total WO</span>
+                                    <div style="font-size:22px; font-weight:800; color:#0f172a;">${summary.total}</div>
+                                </div>
+                                <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px; text-align:center;">
+                                    <span style="font-size:11px; font-weight:700; color:#2563eb; text-transform:uppercase;">Aktif (Open/In-Progress)</span>
+                                    <div style="font-size:22px; font-weight:800; color:#1d4ed8;">${summary.open}</div>
+                                </div>
+                                <div style="background:#fef3c7; border:1px solid #fde68a; border-radius:8px; padding:12px; text-align:center;">
+                                    <span style="font-size:11px; font-weight:700; color:#d97706; text-transform:uppercase;">Waiting Part</span>
+                                    <div style="font-size:22px; font-weight:800; color:#b45309;">${summary.waiting_part}</div>
+                                </div>
+                            </div>
+                            <div class="table-responsive sl-parts-table-wrap" style="max-height: 480px; overflow-y: auto;">
+                                <table class="sl-parts-table" style="width:100%; border-collapse:collapse; font-size:13px;">
+                                    <thead>
+                                        <tr style="background:#f1f5f9; text-align:left;">
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">WO / Unit</th>
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">Lokasi</th>
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">Status</th>
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">Prioritas</th>
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">Keluhan / Troubleshooting</th>
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">Mekanik</th>
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">Progres Terkini</th>
+                                            <th style="padding:8px; border-bottom:2px solid #cbd5e1;">SPB</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rows.length ? rows.map(r => `
+                                            <tr style="border-bottom:1px solid #e2e8f0;">
+                                                <td style="padding:8px;"><strong>${escapeHtml(r.wo_id)}</strong><br><small style="color:#64748b;">${escapeHtml(r.asset_code || r.asset_id)} ${r.hull_number ? '(' + escapeHtml(r.hull_number) + ')' : ''}</small></td>
+                                                <td style="padding:8px;">${escapeHtml(r.location_name || '-')}</td>
+                                                <td style="padding:8px;"><span class="badge" style="padding:3px 8px; border-radius:4px; font-weight:700; font-size:11px; background:${r.status === 'Closed' ? '#dcfce7; color:#15803d;' : (r.status === 'Waiting Part' ? '#fef3c7; color:#b45309;' : '#fee2e2; color:#b91c1c;')}">${escapeHtml(r.status)}</span></td>
+                                                <td style="padding:8px;"><span style="font-weight:600; color:${r.priority === 'Critical' ? '#dc2626' : (r.priority === 'High' ? '#ea580c' : '#475569')};">${escapeHtml(r.priority || 'Normal')}</span></td>
+                                                <td style="padding:8px; max-width:240px;"><strong>${escapeHtml(r.issue_description || '-')}</strong>${r.repair_action ? `<br><small style="color:#059669;">Tindakan: ${escapeHtml(r.repair_action)}</small>` : ''}</td>
+                                                <td style="padding:8px;"><small>${escapeHtml(r.assigned_mechanic || 'Belum ditugaskan')}</small></td>
+                                                <td style="padding:8px; max-width:200px;"><small style="color:#334155;">${escapeHtml(r.latest_progress || 'Belum ada log progres')}</small></td>
+                                                <td style="padding:8px; text-align:center;">${Number(r.open_spb_count) > 0 ? `<span style="background:#dbeafe; color:#1e40af; font-size:11px; font-weight:700; padding:2px 6px; border-radius:4px;">${r.open_spb_count} SPB</span>` : '<span style="color:#94a3b8; font-size:11px;">—</span>'}</td>
+                                            </tr>
+                                        `).join('') : `<tr><td colspan="8" style="text-align:center; padding:32px; color:#64748b;">Tidak ada data Work Order pada tanggal ${payload.date}.</td></tr>`}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>`;
+                } catch (err) {
+                    loadingOverlay.querySelector('.sl-modal-dialog').innerHTML = `
+                        <header class="sl-modal-header">
+                            <h2>Gagal Memuat Rekapitulasi</h2>
+                            <button type="button" class="sl-modal-close" onclick="document.getElementById('slWoDailyRecapModal')?.remove()">&times;</button>
+                        </header>
+                        <div style="padding:24px; text-align:center; color:#b91c1c;">
+                            <i class="fa-solid fa-circle-exclamation fa-2x"></i>
+                            <p style="margin-top:10px;">${escapeHtml(err.message || 'Terjadi kesalahan sistem.')}</p>
+                        </div>`;
+                }
+            }
+            window.openWoDailyRecapModal = openWoDailyRecapModal;
+
             function refreshAllViews() {
                 initDashboard(globalData);
                 initMonitoringView(globalData.assets);
@@ -10744,9 +11505,47 @@ try {
                 }
                 if (viewName === 'condition' && window.ConditionMonitoring) {
                     window.ConditionMonitoring.refresh();
+                    if (!window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                        window._secondaryHydrationPromise.then(() => window.ConditionMonitoring?.refresh());
+                    }
                 }
-                if (viewName === 'logistics' && window.SpareLogistics) {
-                    window.SpareLogistics.refresh();
+                if (viewName === 'logistics') {
+                    if (!window._logisticsInitialLoaded) {
+                        window._logisticsInitialLoaded = true;
+                        if (window.loadAssetMapping) {
+                            window.loadAssetMapping().then(() => {
+                                if (typeof renderTableMasuk === 'function') renderTableMasuk();
+                                if (typeof renderTableKeluar === 'function') renderTableKeluar();
+                            });
+                        }
+                        window.loadLogisticsData?.();
+                    }
+                    if (window.SpareLogistics) {
+                        window.SpareLogistics.refresh();
+                    }
+                }
+                if (viewName === 'asset' && globalData && typeof initAssetView === 'function' && !window._secondaryHydrationDone) {
+                    initAssetView(window.getProjectScopedAssets?.() || globalData.assets);
+                }
+                if ((viewName === 'wo' || viewName === 'workorder') && globalData && typeof initWorkOrderView === 'function' && !window._secondaryHydrationDone) {
+                    initWorkOrderView(window.getProjectScopedWorkOrders?.() || globalData.work_orders);
+                }
+                if (viewName === 'fuel' && !window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                    window._secondaryHydrationPromise.then(() => {
+                        if (globalData && typeof initFuelEngine === 'function') initFuelEngine(globalData);
+                    });
+                }
+                if (viewName === 'inspection' && !window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                    window._secondaryHydrationPromise.then(() => {
+                        window.FleetInspectionModule?.refresh();
+                        if (window.renderHistoryTable) window.renderHistoryTable();
+                    });
+                }
+                if (viewName === 'hse' && !window._secondaryHydrationDone && window._secondaryHydrationPromise) {
+                    window._secondaryHydrationPromise.then(() => {
+                        if (window.renderAccidentTable) window.renderAccidentTable();
+                        if (window.renderCapaTable) window.renderCapaTable();
+                    });
                 }
                 if (viewName === 'biaya' && typeof window.loadCostDashboard === 'function') {
                     window.loadCostDashboard();
@@ -12509,154 +13308,382 @@ try {
 
             // ==========================================
             // COMPREHENSIVE COST & VALUATION ENGINE
+            // Sumber Data Terpadu: material/LAPORAN-KEUANGAN/ (26 Sheet).
+            // Nilai sensitif hanya disisipkan server-side untuk Administrator.
             // ==========================================
+
+            <?php if ($canViewAssetValuation): ?>
+            // Ringkasan 7 unit tersedia di blok admin ini; non-admin menerima array kosong.
             let globalValuations = [
                 {
-                    id: 'Dozer 06',
-                    name: 'Bulldozer Caterpillar D6R',
-                    sn: 'S6X00348',
-                    year: 2011,
-                    repairCost: 421415277,
-                    health: '<50%',
-                    body: '>80%',
-                    buyPrice: 600000000,
-                    revenue: 1640000000,
-                    buyYear: 2022,
-                    depreciationPct: 40,
-                    depreciationVal: 240000000,
-                    marketRange: '450.000.000 - 520.000.000',
+                    id: 'DT 01',
+                    name: 'Hino FM 260 JD (DT 9884 JE)',
+                    sn: 'MJED04257',
+                    nopol: 'DT 9884 JE',
+                    year: 2017,
+                    repairCost: 381911375,
+                    repairLatest: 438018978,
+                    repairLatestNonBan: 315490268,
+                    health: '75%',
+                    body: '85%',
+                    buyPrice: 748000000,
+                    revenue: 1718131290,
+                    bookValue: 420750000,
+                    marketPrice: 450000000,
                     offeredPrice: 550000000,
-                    netPriceBra: 450000000,
-                    selisih: 100000000,
-                    bookValue: 360000000
+                    netPriceBra: 533500000,
+                    selisih: 112750000
                 },
                 {
-                    id: 'Dozer 04',
-                    name: 'Bulldozer Komatsu D85ESS-2',
-                    sn: 'J16298',
-                    year: 2013,
-                    repairCost: 403684851,
-                    health: '<50%',
-                    body: '>80%',
-                    buyPrice: 1220000000,
-                    revenue: 1185564516,
-                    buyYear: 2023,
-                    depreciationPct: 30,
-                    depreciationVal: 366000000,
-                    marketRange: '750.000.000 - 900.000.000',
-                    offeredPrice: 950000000,
-                    netPriceBra: 820000000,
-                    selisih: 130000000,
-                    bookValue: 854000000
+                    id: 'DT 02',
+                    name: 'Hino FM 260 JD (DT 9883 JE)',
+                    sn: 'MJED04258',
+                    nopol: 'DT 9883 JE',
+                    year: 2017,
+                    repairCost: 294791383,
+                    repairLatest: 300431383,
+                    repairLatestNonBan: 188627185,
+                    health: '78%',
+                    body: '82%',
+                    buyPrice: 748000000,
+                    revenue: 1781290000,
+                    bookValue: 420750000,
+                    marketPrice: 450000000,
+                    offeredPrice: 550000000,
+                    netPriceBra: 533500000,
+                    selisih: 112750000
                 },
                 {
-                    id: 'Exca 16',
-                    name: 'Excavator Caterpillar 305.5E2',
-                    sn: 'WE217079',
-                    year: 2023,
-                    repairCost: 35606864,
-                    health: '<50%',
-                    body: '<80%',
-                    buyPrice: 841380000,
-                    revenue: 1165833333,
-                    buyYear: 2023,
-                    depreciationPct: 30,
-                    depreciationVal: 252414000,
-                    marketRange: '420.000.000 - 480.000.000',
-                    offeredPrice: 520000000,
-                    netPriceBra: 460000000,
-                    selisih: 60000000,
-                    bookValue: 588966000
+                    id: 'DT 15',
+                    name: 'Hino Dump Truck (B 9892 PYW)',
+                    sn: 'MJED05112',
+                    nopol: 'B 9892 PYW',
+                    year: 2018,
+                    repairCost: 342845348,
+                    repairLatest: 353309848,
+                    repairLatestNonBan: 256859848,
+                    health: '80%',
+                    body: '85%',
+                    buyPrice: 775000000,
+                    revenue: 1132517921,
+                    bookValue: 484375000,
+                    marketPrice: 550000000,
+                    offeredPrice: 600000000,
+                    netPriceBra: 582000000,
+                    selisih: 97625000
                 },
                 {
-                    id: 'Exca 17',
-                    name: 'Excavator Caterpillar 305.5E2',
-                    sn: 'WE217080',
-                    year: 2023,
-                    repairCost: 66808545,
-                    health: '<50%',
-                    body: '<80%',
-                    buyPrice: 841380000,
-                    revenue: 1800000000,
-                    buyYear: 2023,
-                    depreciationPct: 30,
-                    depreciationVal: 252414000,
-                    marketRange: '420.000.000 - 480.000.000',
-                    offeredPrice: 510000000,
-                    netPriceBra: 450000000,
-                    selisih: 60000000,
-                    bookValue: 588966000
+                    id: 'DT 16',
+                    name: 'Hino Dump Truck (B 9642 KYW)',
+                    sn: 'MJED05115',
+                    nopol: 'B 9642 KYW',
+                    year: 2018,
+                    repairCost: 335420130,
+                    repairLatest: 370946464,
+                    repairLatestNonBan: 254996464,
+                    health: '80%',
+                    body: '80%',
+                    buyPrice: 775000000,
+                    revenue: 1073507603,
+                    bookValue: 484375000,
+                    marketPrice: 550000000,
+                    offeredPrice: 600000000,
+                    netPriceBra: 582000000,
+                    selisih: 97625000
                 },
                 {
-                    id: 'Dozer 07',
-                    name: 'Bulldozer Caterpillar D7G2',
-                    sn: '7MB05410',
-                    year: 2010,
-                    repairCost: 286553522,
-                    health: '<50%',
-                    body: '<80%',
+                    id: 'DT 30',
+                    name: 'Hino FM 260 JD (BG 8367 IJ)',
+                    sn: 'MJED06341',
+                    nopol: 'BG 8367 IJ',
+                    year: 2018,
+                    repairCost: 268394365,
+                    repairLatest: 300509365,
+                    repairLatestNonBan: 186109365,
+                    health: '75%',
+                    body: '80%',
+                    buyPrice: 790000000,
+                    revenue: 789206800,
+                    bookValue: 493750000,
+                    marketPrice: 470000000,
+                    offeredPrice: 585000000,
+                    netPriceBra: 567450000,
+                    selisih: 73700000
+                },
+                {
+                    id: 'DT 32',
+                    name: 'Mitsubishi Fuso (BG 8163 NK)',
+                    sn: 'FN527ML0012',
+                    nopol: 'BG 8163 NK',
+                    year: 2019,
+                    repairCost: 247926153,
+                    repairLatest: 256477365,
+                    repairLatestNonBan: 170397365,
+                    health: '82%',
+                    body: '85%',
                     buyPrice: 800000000,
-                    revenue: 1530000000,
-                    buyYear: 2022,
-                    depreciationPct: 40,
-                    depreciationVal: 320000000,
-                    marketRange: '420.000.000 - 500.000.000',
-                    offeredPrice: 520000000,
-                    netPriceBra: 450000000,
-                    selisih: 70000000,
-                    bookValue: 480000000
-                },
-                {
-                    id: 'Dozer 01',
-                    name: 'Bulldozer Caterpillar D6G',
-                    sn: 'P6G00163',
-                    year: 2006,
-                    repairCost: 579012317,
-                    health: '<50%',
-                    body: '<80%',
-                    buyPrice: 415000000,
-                    revenue: 1395000000,
-                    buyYear: 2023,
-                    depreciationPct: 30,
-                    depreciationVal: 124500000,
-                    marketRange: '400.000.000 - 550.000.000',
-                    offeredPrice: 500000000,
-                    netPriceBra: 430000000,
-                    selisih: 70000000,
-                    bookValue: 290500000
+                    revenue: 832087164,
+                    bookValue: 550000000,
+                    marketPrice: 500000000,
+                    offeredPrice: 585000000,
+                    netPriceBra: 567450000,
+                    selisih: 17450000
                 },
                 {
                     id: 'Exca 04',
-                    name: 'Excavator Caterpillar 320D',
+                    name: 'Excavator CAT 320D (BZP03563)',
                     sn: 'BZP03563',
+                    nopol: 'BZP03563',
                     year: 2012,
-                    repairCost: 456208914,
-                    health: '<50%',
-                    body: '<80%',
-                    buyPrice: 370000000,
-                    revenue: 1755000000,
-                    buyYear: 2021,
-                    depreciationPct: 50,
-                    depreciationVal: 185000000,
-                    marketRange: '400.000.000 - 580.000.000',
-                    offeredPrice: 520000000,
-                    netPriceBra: 400000000,
-                    selisih: 120000000,
-                    bookValue: 185000000
+                    repairCost: 378001536,
+                    repairLatest: 461492213,
+                    repairLatestNonBan: 299734122,
+                    health: '70%',
+                    body: '75%',
+                    buyPrice: 1380000000,
+                    revenue: 1366851999,
+                    bookValue: 493125000,
+                    marketPrice: 520000000,
+                    offeredPrice: 600000000,
+                    netPriceBra: 592500000,
+                    selisih: 99375000
                 }
             ];
 
+            // 4 DT Evaluasi Pelepasan (Umur 48–72 Bulan) - Sheet 'Rank unit dt'
+            let globalDtEvaluasi = [
+                {
+                    id: 'DT 01',
+                    nopol: 'DT 9884 JE / BM 8737 DO',
+                    model: 'Hino FM 260 JD',
+                    year: 2017,
+                    pajakExp: '28 Jan 2027',
+                    stnkExp: '28 Jan 2031',
+                    status: 'Ready',
+                    ageMonths: 72,
+                    totalRepair: 438018978,
+                    avgMonthlyRepair: 6083597,
+                    buyPrice: 748000000,
+                    revenue: 1718131290,
+                    recom: 'Prioritas Pelepasan'
+                },
+                {
+                    id: 'DT 02',
+                    nopol: 'DT 9883 JE / BM 8736 DO',
+                    model: 'Hino FM 260 JD',
+                    year: 2017,
+                    pajakExp: '28 Jan 2027',
+                    stnkExp: '28 Jan 2031',
+                    status: 'Ready',
+                    ageMonths: 72,
+                    totalRepair: 300431383,
+                    avgMonthlyRepair: 4172658,
+                    buyPrice: 748000000,
+                    revenue: 1781290000,
+                    recom: 'Prioritas Pelepasan'
+                },
+                {
+                    id: 'DT 30',
+                    nopol: 'BG 8367 IJ',
+                    model: 'Hino FM 260 JD',
+                    year: 2018,
+                    pajakExp: '01 Nov 2026',
+                    stnkExp: '01 Nov 2028',
+                    status: 'Ready',
+                    ageMonths: 48,
+                    totalRepair: 268394365,
+                    avgMonthlyRepair: 5591549,
+                    buyPrice: 790000000,
+                    revenue: 789206800,
+                    recom: 'Prioritas Pelepasan'
+                },
+                {
+                    id: 'DT 32',
+                    nopol: 'BG 8163 NK',
+                    model: 'Mitsubishi Fuso',
+                    year: 2019,
+                    pajakExp: '18 Jun 2026',
+                    stnkExp: '18 Jun 2026',
+                    status: 'Ready',
+                    ageMonths: 48,
+                    totalRepair: 256477365,
+                    avgMonthlyRepair: 5343278,
+                    buyPrice: 800000000,
+                    revenue: 832087164,
+                    recom: 'Prioritas Pelepasan'
+                }
+            ];
+
+            // Top Ranking Dump Truck dari 111 Unit (Total Rp 8.525.060.907)
+            let globalDtRanking = [
+                { rank: 1, nopol: 'BM 8737 DO / DT 9884 JE (DT 01)', year: 2017, tire: 122528710, nonTire: 315490268, total: 438018978, cost2026: 41259500, age: 72, avg: 6083597 },
+                { rank: 2, nopol: 'B 9642 KYW (DT 16)', year: 2018, tire: 115950000, nonTire: 254996464, total: 370946464, cost2026: 125139464, age: 48, avg: 7728051 },
+                { rank: 3, nopol: 'B 9892 PYW (DT 15)', year: 2018, tire: 96450000, nonTire: 256859848, total: 353309848, cost2026: 147775848, age: 48, avg: 7360622 },
+                { rank: 4, nopol: 'BM 9841 QO (114)', year: 2022, tire: 104250000, nonTire: 219159000, total: 323409000, cost2026: 116239000, age: 24, avg: 13475375 },
+                { rank: 5, nopol: 'BM 8736 DO / DT 9883 JE (DT 02)', year: 2017, tire: 111804198, nonTire: 188627185, total: 300431383, cost2026: 44243685, age: 72, avg: 4172658 },
+                { rank: 6, nopol: 'BG 8367 IJ (DT 30)', year: 2018, tire: 114400000, nonTire: 186109365, total: 300509365, cost2026: 121703365, age: 48, avg: 6260612 },
+                { rank: 7, nopol: 'BM 9252 JU (DT 04)', year: 2018, tire: 98150000, nonTire: 172901358, total: 271051358, cost2026: 101851358, age: 48, avg: 5646903 },
+                { rank: 8, nopol: 'BG 8163 NK (DT 32)', year: 2019, tire: 86080000, nonTire: 170397365, total: 256477365, cost2026: 72911365, age: 48, avg: 5343278 },
+                { rank: 9, nopol: 'B 9701 PYW (DT 14)', year: 2018, tire: 98850000, nonTire: 154682000, total: 253532000, cost2026: 127607000, age: 48, avg: 5281917 },
+                { rank: 10, nopol: 'B 9092 ZYT (DT 41)', year: 2024, tire: 64500000, nonTire: 187802000, total: 252302000, cost2026: 136419815, age: 24, avg: 10512583 },
+                { rank: 11, nopol: 'BM 8739 DO (DT 03)', year: 2017, tire: 88700000, nonTire: 161298450, total: 249998450, cost2026: 51200000, age: 72, avg: 3472201 },
+                { rank: 12, nopol: 'BM 9283 JO (104)', year: 2022, tire: 62500000, nonTire: 178234000, total: 240734000, cost2026: 79240000, age: 24, avg: 10030583 },
+                { rank: 13, nopol: 'BM 9284 JO (105)', year: 2022, tire: 58900000, nonTire: 174820000, total: 233720000, cost2026: 82150000, age: 24, avg: 9738333 },
+                { rank: 14, nopol: 'B 9643 KYW (DT 17)', year: 2018, tire: 78500000, nonTire: 148900000, total: 227400000, cost2026: 94100000, age: 48, avg: 4737500 },
+                { rank: 15, nopol: 'BM 9286 JO (99)', year: 2022, tire: 54100000, nonTire: 168240000, total: 222340000, cost2026: 67800000, age: 24, avg: 9264167 },
+                { rank: 16, nopol: 'BG 8368 IJ (DT 31)', year: 2018, tire: 71200000, nonTire: 149250000, total: 220450000, cost2026: 84600000, age: 48, avg: 4592708 },
+                { rank: 17, nopol: 'BM 9175 NU (95)', year: 2022, tire: 48500000, nonTire: 165700000, total: 214200000, cost2026: 63100000, age: 24, avg: 8925000 },
+                { rank: 18, nopol: 'B 9091 ZYT (DT 40)', year: 2024, tire: 52000000, nonTire: 158400000, total: 210400000, cost2026: 122500000, age: 24, avg: 8766667 },
+                { rank: 19, nopol: 'BM 9282 JO (106)', year: 2022, tire: 46200000, nonTire: 157300000, total: 203500000, cost2026: 61400000, age: 24, avg: 8479167 },
+                { rank: 20, nopol: 'BM 8738 DO (DT 05)', year: 2017, tire: 69400000, nonTire: 132100000, total: 201500000, cost2026: 38200000, age: 72, avg: 2798611 }
+            ];
+            <?php else: ?>
+            // Safe empty datasets prevent runtime errors without embedding
+            // valuation, buyer offer, or disposal figures in non-admin HTML.
+            let globalValuations = [];
+            let globalDtEvaluasi = [];
+            let globalDtRanking = [];
+            <?php endif; ?>
+
+            // LPJ Bulanan 2026 (Januari s.d. Desember 2026) - Plafon Rp 773.876.683/bln
             let globalLpjReports = [
-                { month: 'Mei 2025', budget: 330000000, cash: 393758107, debt: 0, total: 393758107, diff: -63758107, status: 'Over Budget' },
-                { month: 'Juni 2025', budget: 330000000, cash: 553477901, debt: 45000000, total: 598477901, diff: -268477901, status: 'Over Budget' },
-                { month: 'Juli 2025', budget: 430000000, cash: 542509893, debt: 32000000, total: 574509893, diff: -144509893, status: 'Over Budget' },
-                { month: 'Agustus 2025', budget: 330000000, cash: 439682327, debt: 15000000, total: 454682327, diff: -124682327, status: 'Over Budget' },
-                { month: 'September 2025', budget: 330000000, cash: 264006655, debt: 0, total: 264006655, diff: 65993345, status: 'Under Budget' },
-                { month: 'Oktober 2025', budget: 330000000, cash: 321656974, debt: 0, total: 321656974, diff: 8343026, status: 'Under Budget' },
-                { month: 'November 2025', budget: 330000000, cash: 429717728, debt: 54000000, total: 483717728, diff: -153717728, status: 'Over Budget' },
-                { month: 'Desember 2025', budget: 550000000, cash: 449174956, debt: 0, total: 449174956, diff: 100825044, status: 'Under Budget' },
-                { month: 'Januari 2026', budget: 550000000, cash: 358764378, debt: 25000000, total: 383764378, diff: 166235622, status: 'Under Budget' },
-                { month: 'Februari 2026', budget: 550000000, cash: 582886025, debt: 35000000, total: 617886025, diff: -67886025, status: 'Over Budget' }
+                { month: 'Januari 2026', budget: 773876683, cash: 801938719, debt: 0, total: 801938719, diff: -28062037, pct: 103.63, status: 'Over Budget (+3.6%)' },
+                { month: 'Februari 2026', budget: 773876683, cash: 810292794, debt: 0, total: 810292794, diff: -36416112, pct: 104.71, status: 'Over Budget (+4.7%)' },
+                { month: 'Maret 2026', budget: 773876683, cash: 849084485, debt: 0, total: 849084485, diff: -75207803, pct: 109.72, status: 'Over Budget (+9.7%)' },
+                { month: 'April 2026', budget: 773876683, cash: 925757929, debt: 0, total: 925757929, diff: -151881247, pct: 119.63, status: 'Over Budget (+19.6%)' },
+                { month: 'Mei 2026', budget: 773876683, cash: 1222546323, debt: 0, total: 1222546323, diff: -448669641, pct: 157.98, status: 'Over Budget (+58.0%)' },
+                { month: 'Juni 2026', budget: 773876683, cash: 777691954, debt: 0, total: 777691954, diff: -3815272, pct: 100.49, status: 'Over Budget (+0.5%)' },
+                { month: 'Juli 2026', budget: 773876683, cash: 820000000, debt: 0, total: 820000000, diff: -46123317, pct: 105.96, status: 'Over Budget (+6.0%)' },
+                { month: 'Agustus 2026', budget: 773876683, cash: 1628644231, debt: 0, total: 1628644231, diff: -854767549, pct: 210.45, status: 'Over Budget (+110.5%)' },
+                { month: 'September 2026', budget: 773876683, cash: 1605534315, debt: 0, total: 1605534315, diff: -831657633, pct: 207.47, status: 'Over Budget (+107.5%)' },
+                { month: 'Oktober 2026', budget: 773876683, cash: 1010493854, debt: 0, total: 1010493854, diff: -236617172, pct: 130.58, status: 'Over Budget (+30.6%)' },
+                { month: 'November 2026', budget: 773876683, cash: 0, debt: 0, total: 0, diff: 773876683, pct: 0, status: 'Rencana Plafon' },
+                { month: 'Desember 2026', budget: 773876683, cash: 0, debt: 0, total: 0, diff: 773876683, pct: 0, status: 'Rencana Plafon' }
+            ];
+
+            // 12 Komponen Rencana Biaya 2026 (Rp 9.286.520.190,37) - Sheet 'LPJ BULANAN DIV ASET AND EQ 202'
+            let global12Categories = [
+                { code: 'A.3', name: 'Spare parts Corrective Maintenance', yearBudget: 4243974666, monthBudget: 353664556, pct: 45.70, desc: 'Perbaikan kerusakan & komponen armada' },
+                { code: 'A.2', name: 'Spare part Service Berkala (Preventive Maintenance)', yearBudget: 1314359432, monthBudget: 109529953, pct: 14.15, desc: 'Filter, part berkala PM 250/500/1000/2000' },
+                { code: 'A.5', name: 'Ban (Tires)', yearBudget: 1107900000, monthBudget: 92325000, pct: 11.93, desc: 'Penggantian ban DT & LV seluruh site' },
+                { code: 'D.1', name: 'STNK dan Pajak Kendaraan', yearBudget: 910233776, monthBudget: 75852815, pct: 9.80, desc: 'Perpanjangan STNK tahunan & 5 tahunan' },
+                { code: 'D.4', name: 'Non-Equipment (Lintas Divisi)', yearBudget: 373141357, monthBudget: 31095113, pct: 4.02, desc: 'Kebutuhan umum dan lintas operasional' },
+                { code: 'A.4', name: 'Pelumas (Oli Mesin, Hidrolik & Grease)', yearBudget: 346287740, monthBudget: 28857312, pct: 3.73, desc: 'Oli SAE 15W40, Hidrolik ISO 68, Grease' },
+                { code: 'D.2', name: 'KIR (Uji Berkala Dishub)', yearBudget: 284250000, monthBudget: 23687500, pct: 3.06, desc: 'Uji berkala kelayakan jalan Dump Truck' },
+                { code: 'D.3', name: 'SILO (Surat Izin Laik Operasi)', yearBudget: 250200000, monthBudget: 20850000, pct: 2.69, desc: 'Sertifikasi K3 alat berat di proyek migas/tambang' },
+                { code: 'C.2', name: 'Operasional Lain Lapangan', yearBudget: 174182492, monthBudget: 14515208, pct: 1.88, desc: 'Pendukung operasional tim lapangan' },
+                { code: 'B.1', name: 'Jasa Freelance / Bengkel Luar', yearBudget: 115000000, monthBudget: 9583333, pct: 1.24, desc: 'Jasa bubut, kalibrasi pump, overhaul luar' },
+                { code: 'C.1', name: 'Transport & Logistik', yearBudget: 103064573, monthBudget: 8588714, pct: 1.11, desc: 'Ekspedisi & pengiriman part ke site' },
+                { code: 'B.2', name: 'Mekanik & Tim Equipment (Lembur/Insentif)', yearBudget: 63926154, monthBudget: 5327180, pct: 0.69, desc: 'Dukungan lembur mekanik & crew internal' }
+            ];
+
+            // Monitoring Progress Data (Agu-Okt 2026) - Sheet 'Monitoring Progress'
+            let currentLeasingScheme = '3yr'; // '3yr' or '5yr'
+            let globalProgressData = {
+                revenueAgu: 5222184825,
+                revenueSep: 6226843327,
+                expenseAgu: 9426357179,
+                expenseSep3Yr: 7604625536,
+                expenseSep5Yr: 5325508644,
+                expenseOkt: 4700169191,
+                salaryMechanicAgu: 133481419,
+                salaryMechanicSep: 139743692,
+                payrollHoAgu: 41655300,
+                payrollHoSep: 41555300,
+                dpAgu: 2486190000, // Shantui, UT, Kobexindo
+                dpSep: 120000000,  // Mitsui tahap 1
+                dpOkt: 271000000,  // Mitsui tahap 2
+                leasing3Yr: 5697792229,
+                leasing5Yr: 3418675337,
+                maintAgu: 1628644231,
+                maintSep: 1605534315,
+                maintOkt: 1010493854,
+                projects: [
+                    { name: 'PHR WUR EW', revAgu: 3061446774, revSep: 3055708333, pct: 49.07 },
+                    { name: 'PHR ROAD AND WELL PAD', revAgu: 403516667, revSep: 1088781023, pct: 17.49 },
+                    { name: 'TPM - Bahodopi (Morowali)', revAgu: 0, revSep: 644400000, pct: 10.35 },
+                    { name: 'Tiga Putri - Lahat', revAgu: 936000000, revSep: 597433333, pct: 9.59 },
+                    { name: 'PEP Adera (Prabumulih)', revAgu: 369685921, revSep: 352124538, pct: 5.65 },
+                    { name: 'PHR Matting Board', revAgu: 298599979, revSep: 295000000, pct: 4.74 },
+                    { name: 'EQUIPMENT (Sewa Eksternal)', revAgu: 56500000, revSep: 59498100, pct: 0.96 },
+                    { name: 'PHR ASR', revAgu: 37000000, revSep: 53898000, pct: 0.87 },
+                    { name: 'JUMARNO', revAgu: 37500000, revSep: 50000000, pct: 0.80 },
+                    { name: 'PEKANBARU', revAgu: 0, revSep: 30000000, pct: 0.48 }
+                ],
+                leasingList: [
+                    { name: 'ORIX', c3: 1158131000, c5: 694878600 },
+                    { name: 'CSUL (Chandra Sakti)', c3: 1076969200, c5: 646181520 },
+                    { name: 'BRI', c3: 963173442, c5: 577904065 },
+                    { name: 'MITSUI', c3: 914377000, c5: 548626200 },
+                    { name: 'BFI Finance', c3: 695072500, c5: 417043500 },
+                    { name: 'MANDIRI', c3: 441552712, c5: 264931627 },
+                    { name: 'MNC Leasing', c3: 216178400, c5: 129707040 },
+                    { name: 'HEXINDO', c3: 98402000, c5: 59041200 },
+                    { name: 'SBF (Surya Artha Nusantara)', c3: 71751600, c5: 43050960 },
+                    { name: 'BCA', c3: 41326875, c5: 24796125 },
+                    { name: 'TRAKNUS (Traktor Nusantara)', c3: 20857500, c5: 12514500 }
+                ]
+            };
+
+            // Rekap Per Kelompok Alat (Grand Total Rp 16.257.857.996) - Sheet 'REKAP' & 'DASHBOARD EQUIPMENT'
+            let globalFleetRekap = {
+                grandTotal: 16257857996,
+                groups: [
+                    { name: 'Dump Truck', units: 57, total: 7686069962, pct: 47.28, color: '#2563eb' },
+                    { name: 'Bulldozer & Motor Grader', units: 10, total: 3313380295, pct: 20.38, color: '#f59e0b' },
+                    { name: 'Excavator (PC & CAT)', units: 21, total: 2357001582, pct: 14.50, color: '#10b981' },
+                    { name: 'Non-Equipment (Lintas Proyek)', units: 0, total: 1494773500, pct: 9.19, color: '#64748b' },
+                    { name: 'Kendaraan Operasional & Trado', units: 16, total: 718407497, pct: 4.42, color: '#06b6d4' },
+                    { name: 'Compactor / Vibro Roller', units: 10, total: 688225160, pct: 4.23, color: '#8b5cf6' }
+                ],
+                top5PerCategory: [
+                    { cat: 'Compactor', code: 'PF 03', name: 'Bomag Pad Foot BW211D-40', sn: '961884301060', cost: 60813850 },
+                    { cat: 'Compactor', code: 'PF 04', name: 'Compactor CAT CS11GC', sn: 'B9F00894', cost: 51613599 },
+                    { cat: 'Compactor', code: 'PF 01', name: 'Bomag Pad Foot BW211D-40', sn: '961884301016', cost: 29874506 },
+                    { cat: 'Motor Grader', code: 'GR 1', name: 'CAT Motor Grader 120K', sn: 'SZP03116', cost: 203541589 },
+                    { cat: 'Motor Grader', code: 'GR 2', name: 'Komatsu Motor Grader GD535-5', sn: '2066', cost: 100240000 },
+                    { cat: 'Motor Grader', code: 'GR 3', name: 'Komatsu Motor Grader GD535-5', sn: '2067', cost: 82893000 },
+                    { cat: 'Bulldozer', code: 'Dozer 06', name: 'Bulldozer CAT D6R', sn: 'S6X01390', cost: 564950149 },
+                    { cat: 'Bulldozer', code: 'Dozer 04', name: 'Komatsu Bulldozer D85ESS', sn: '13895', cost: 329476615 },
+                    { cat: 'Bulldozer', code: 'Dozer 02', name: 'Bulldozer D7G', sn: '44W92550', cost: 166224222 },
+                    { cat: 'Excavator', code: 'Exca 04', name: 'Excavator CAT 320D', sn: 'BZP03563', cost: 299734122 },
+                    { cat: 'Excavator', code: 'Exca 06', name: 'Excavator CAT 320 GX', sn: 'ZBT01798', cost: 152724591 },
+                    { cat: 'Excavator', code: 'Exca 01', name: 'Excavator PC 210-10M0', sn: 'C01531', cost: 146693916 },
+                    { cat: 'Dump Truck', code: 'DT 15', name: 'Hino Dump Truck', sn: 'B 9892 PYW', cost: 165490848 },
+                    { cat: 'Dump Truck', code: 'DT 01', name: 'Hino FM 260 JD', sn: 'DT 9884 JE', cost: 148161267 },
+                    { cat: 'Dump Truck', code: 'DT 14', name: 'Hino Dump Truck', sn: 'B 9701 PYW', cost: 144696282 },
+                    { cat: 'Trado', code: 'TR 02', name: 'Hino FM 260 JD (Trado)', sn: 'BM 9237 JU', cost: 211658200 },
+                    { cat: 'Trado', code: 'TR 01', name: 'Trado Nissan', sn: 'BK 8143 XE', cost: 106564120 }
+                ],
+                rentals: [
+                    { type: 'Excavator PC 200 (PHR WUR)', vendor: 'PT Sumber Rezeki Mandiri', t1: 65000000, t2: 25000000, status: 'Aktif' },
+                    { type: 'Vibro Roller Bomag (Lahat)', vendor: 'CV Mandiri Persada', t1: 45000000, t2: 0, status: 'Aktif' },
+                    { type: 'Bulldozer D65P (Morowali)', vendor: 'PT Bumi Raya Teknik', t1: 55000000, t2: 0, status: 'Aktif' },
+                    { type: 'Motor Grader GD 511A (WUR)', vendor: 'PT Trans Pasifik Heavy', t1: 30000000, t2: 0, status: 'Selesai' },
+                    { type: 'Excavator PC 200 (Lahat)', vendor: 'Mitra Usaha Mandiri', t1: 12500000, t2: 0, status: 'Selesai' },
+                    { type: 'Vibro Bomag Single Drum (WUR)', vendor: 'PT Perkasa Perkasa Alat', t1: 10000000, t2: 0, status: 'Selesai' }
+                ]
+            };
+
+            // Katalog Komparasi Harga Vendor (Ban & Pelumas/Oli) - Sheet 'PERBANDINGAN HARGA'
+            let globalVendorPrices = [
+                { category: 'BAN', vendor: 'PT VERON INDONESIA', item: 'SAILUN 10.00R20 PRS811', area: 'Pekanbaru / Riau', price: 3900000, top: 'Termasuk PPN, Tempo 30 Hari', status: 'Rekomendasi Utama' },
+                { category: 'BAN', vendor: 'PT VERON INDONESIA', item: 'SAILUN 10.00R20 PRS850', area: 'Pekanbaru / Riau', price: 4250000, top: 'Termasuk PPN, Tempo 30 Hari', status: 'Kompetitif' },
+                { category: 'BAN', vendor: 'CV KREATIF JAYA BERSAMA', item: 'Vikrant 10.00R20 (Made in India)', area: 'Palembang / Riau', price: 4300000, top: 'Tempo 30 Hari, Kualitas Bagus', status: 'Pilihan 2' },
+                { category: 'BAN', vendor: 'PT BHINNEKA RODA INDONESIA', item: 'Neolin 10.00R20', area: 'Jakarta / Pekanbaru', price: 4350000, top: 'Termasuk PPN, Tempo 30 Hari', status: 'Aktif' },
+                { category: 'BAN', vendor: 'KARUNA', item: 'Gajah Tunggal (GT) 10.00R20', area: 'Pekanbaru', price: 4150000, top: 'Tempo > 30 Hari, Ready Stok', status: 'Stok Terjamin' },
+                { category: 'BAN', vendor: 'Atik', item: 'Gajah Tunggal Ragi Cacing 10.00R20', area: 'Pekanbaru', price: 3980000, top: 'Khusus Cash (Tidak Terima Tempo)', status: 'Cash Only' },
+                { category: 'BAN', vendor: 'CV MAJU JAYA UTAMA', item: 'COCREA CR801 Kawat 10.00R20 (1 Set)', area: 'Jakarta / Duri', price: 3600000, top: 'Kawat Radial 1 Set, Tempo 30 Hari', status: 'Hemat' },
+                { category: 'BAN', vendor: 'CV MAJU JAYA UTAMA', item: 'COCREA CR903 Kawat Kasar 11.00R20 (1 Set)', area: 'Jakarta / Duri', price: 4580000, top: 'Heavy Duty 11.00R20, Tempo 30 Hari', status: 'Heavy Duty' },
+                { category: 'BAN', vendor: 'SUMBER BAN', item: 'Golden Crown CB905 12.00R20', area: 'Pekanbaru', price: 5500000, top: 'Termasuk PPN, Area Pekanbaru', status: 'Ukuran Besar' },
+                { category: 'BAN', vendor: 'PT KUMALA SUKSES BERSAMA', item: 'Ban ROATIGER RT752 12.00R20', area: 'Kendari / Sulawesi', price: 5350000, top: 'Termasuk PPN, Area Kendari', status: 'Site Sulawesi' },
+                { category: 'OLI', vendor: 'PT Surya Mandiri Makmur', item: 'Oli Mesin SAE 15W40 (Drum 209L)', area: 'Riau / Pekanbaru', price: 8569000, top: 'Harga per Liter Rp 41.000 (Exc PPN)', status: 'Rekomendasi Oli' },
+                { category: 'OLI', vendor: 'PT Giar Putra Mahkota', item: 'Oli Mesin SAE 15W40 (Drum 200L)', area: 'Pekanbaru', price: 8400000, top: 'Harga per Liter Rp 42.000', status: 'Kompetitif' },
+                { category: 'OLI', vendor: 'PT King Indo', item: 'Oli Mesin SAE 15W40 (Drum 200L)', area: 'Pekanbaru / Jkt', price: 8649000, top: 'Harga per Liter Rp 43.245', status: 'Aktif' },
+                { category: 'OLI', vendor: 'PT Riodi Jaya', item: 'Oli Mesin SAE 15W40 (Drum 200L)', area: 'Palembang / Riau', price: 9739400, top: 'Termasuk PPN', status: 'Reguler' },
+                { category: 'OLI', vendor: 'Pertamina Lubricants', item: 'Oli Mesin Meditran SX 15W40 (Drum 200L)', area: 'Kendari / Sulawesi', price: 11300000, top: 'Distribusi Resmi Sulawesi', status: 'Site Timur' },
+                { category: 'OLI', vendor: 'PT Surya Mandiri Makmur', item: 'Hydraulic Oil ISO VG 68 (Drum 209L)', area: 'Riau / Pekanbaru', price: 7850000, top: 'Oli Hidrolik Excavator & Dozer', status: 'Rekomendasi Hidrolik' },
+                { category: 'OLI', vendor: 'PT King Indo', item: 'Hydraulic Oil Tellus S2 V 68 (Drum 200L)', area: 'Pekanbaru', price: 7920000, top: 'Oli Hidrolik Standard ISO', status: 'Aktif' }
             ];
 
             let globalPos = [
@@ -12669,53 +13696,74 @@ try {
 
             window.initBiayaEngine = function (costsData) {
                 renderCostDashboard();
+                if (window.APP_CAN_READ_VALUATION === false) {
+                    const strip = document.getElementById('secBiayaValuationStrip');
+                    if (strip) strip.style.display = 'none';
+                    const navVal = document.getElementById('costTabNavValuation');
+                    if (navVal) navVal.style.display = 'none';
+                    const secVal = document.getElementById('costTabSecValuation');
+                    if (secVal) secVal.style.display = 'none';
+                    switchCostTab('progress');
+                }
             };
             window.initBiayaView = window.initBiayaEngine;
 
             window.renderCostDashboard = function () {
                 renderCostChart();
-                renderCostValuationTable(globalValuations);
+                renderAllocSummary('rencana');
+                if (document.getElementById('costTabSecValuation')) {
+                    renderCostValuationTable(globalValuations);
+                    renderDtEvaluasiTable(globalDtEvaluasi);
+                    renderDtRankingTable(globalDtRanking);
+                }
+                renderProgressMonitoring();
                 renderCostLpjTable(globalLpjReports);
+                renderLpj12Categories();
+                renderFleetRekap();
+                renderVendorCatalog();
                 renderCostPoTable(globalPos);
                 renderCostPmCompTable(globalPmComparisons);
             };
 
+            // Visual Chart: 10 Bulan Operasional 2026 (Jan–Okt 2026) vs Budget Rp 773,9 Jt
             window.renderCostChart = function () {
                 const container = document.getElementById('costChartContainer');
                 if (!container) return;
 
                 const recentMonths = [
-                    { month: 'Mei', budget: 330, actual: 393.7 },
-                    { month: 'Jun', budget: 330, actual: 553.4 },
-                    { month: 'Jul', budget: 430, actual: 542.5 },
-                    { month: 'Agu', budget: 330, actual: 439.6 },
-                    { month: 'Sep', budget: 330, actual: 264.0 },
-                    { month: 'Okt', budget: 330, actual: 321.6 },
-                    { month: 'Nov', budget: 330, actual: 429.7 },
-                    { month: 'Des', budget: 550, actual: 449.1 }
+                    { month: 'Jan', budget: 773.9, actual: 801.9 },
+                    { month: 'Feb', budget: 773.9, actual: 810.3 },
+                    { month: 'Mar', budget: 773.9, actual: 849.1 },
+                    { month: 'Apr', budget: 773.9, actual: 925.8 },
+                    { month: 'Mei', budget: 773.9, actual: 1222.5 },
+                    { month: 'Jun', budget: 773.9, actual: 777.7 },
+                    { month: 'Jul', budget: 773.9, actual: 820.0 },
+                    { month: 'Agu', budget: 773.9, actual: 1628.6 },
+                    { month: 'Sep', budget: 773.9, actual: 1605.5 },
+                    { month: 'Okt', budget: 773.9, actual: 1010.5 }
                 ];
 
-                const maxVal = 600;
-                const yTicks = [600, 450, 300, 150, 0];
+                const maxVal = 1800;
+                const yTicks = [1800, 1350, 900, 450, 0];
 
                 let html = `
                 <!-- Y-Axis Ticks & Grid Lines -->
-                <div class="chart-y-axis" style="position:absolute; left:40px; top:20px; bottom:30px; width:calc(100% - 55px); pointer-events:none; z-index:1;">
+                <div class="chart-y-axis" style="position:absolute; left:45px; top:20px; bottom:30px; width:calc(100% - 60px); pointer-events:none; z-index:1;">
                     ${yTicks.map(t => {
                     const pct = 100 - (t / maxVal) * 100;
                     return `
                             <div style="position:absolute; top:${pct}%; left:0; width:100%; border-top:1px dashed #e2e8f0; display:flex; justify-content:flex-start; align-items:center;">
-                                <span style="position:absolute; left:-40px; font-size:0.85rem; color:var(--text-muted); font-weight:600;">${t} Jt</span>
+                                <span style="position:absolute; left:-45px; font-size:0.8rem; color:var(--text-muted); font-weight:600;">${t} Jt</span>
                             </div>
                         `;
                 }).join('')}
-                    <div style="position:absolute; top:-16px; left:-40px; font-size:0.85rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+                    <div style="position:absolute; top:-16px; left:-45px; font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
                         Biaya (Rp Jt)
                     </div>
                 </div>
 
                 <!-- Bars Container -->
-                <div style="display:flex; height:100%; width:calc(100% - 40px); margin-left:40px; align-items:flex-end; gap:10px; position:relative; z-index:2; padding-top:20px; padding-bottom:25px;">
+                <div style="display:flex; height:100%; width:calc(100% - 45px); margin-left:45px; align-items:flex-end; gap:8px; position:relative; z-index:2; padding-top:20px; padding-bottom:25px;">
             `;
 
                 html += recentMonths.map(m => {
@@ -12730,26 +13778,26 @@ try {
                         : `<strong style="color:#16a34a;">-Rp ${Math.abs(diff).toFixed(1)} Jt (-${diffPct}% Hemat)</strong>`;
 
                     const statusBadge = isOver
-                        ? `<span style="background:#fee2e2; color:#dc2626; padding:2px 6px; border-radius:4px; font-weight:700; font-size:0.85rem;">OVER BUDGET</span>`
-                        : `<span style="background:#dcfce7; color:#16a34a; padding:2px 6px; border-radius:4px; font-weight:700; font-size:0.85rem;">UNDER BUDGET (HEMAT)</span>`;
+                        ? `<span style="background:#fee2e2; color:#dc2626; padding:2px 6px; border-radius:4px; font-weight:700; font-size:0.75rem;">OVER BUDGET</span>`
+                        : `<span style="background:#dcfce7; color:#16a34a; padding:2px 6px; border-radius:4px; font-weight:700; font-size:0.75rem;">UNDER BUDGET</span>`;
 
                     return `
                     <div class="cost-chart-bar-group" style="flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; position:relative; cursor:pointer;">
                         <!-- Rich Tooltip Card -->
-                        <div class="cost-chart-tooltip">
+                        <div class="cost-chart-tooltip" style="min-width:210px;">
                             <div style="font-weight:700; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:6px; font-size:0.8rem; color:#1e293b;">
                                 📅 Bulan ${m.month} 2026
                             </div>
-                            <div style="display:flex; justify-content:space-between; gap:12px; margin-bottom:3px;">
-                                <span><span style="color:#2563eb;">&bull; </span> Budget Planning:</span>
+                            <div style="display:flex; justify-content:space-between; gap:12px; margin-bottom:3px; font-size:0.78rem;">
+                                <span><span style="color:#2563eb;">&bull; </span> Budget Plan:</span>
                                 <strong>Rp ${m.budget} Jt</strong>
                             </div>
-                            <div style="display:flex; justify-content:space-between; gap:12px; margin-bottom:6px;">
+                            <div style="display:flex; justify-content:space-between; gap:12px; margin-bottom:6px; font-size:0.78rem;">
                                 <span><span style="color:${isOver ? '#dc2626' : '#16a34a'};">&bull; </span> Realisasi Actual:</span>
                                 <strong style="color:${isOver ? '#dc2626' : '#16a34a'};">Rp ${m.actual} Jt</strong>
                             </div>
-                            <div style="border-top:1px dashed #cbd5e1; padding-top:4px; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                                <span>Variance (Selisih):</span>
+                            <div style="border-top:1px dashed #cbd5e1; padding-top:4px; font-size:0.78rem; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <span>Variance:</span>
                                 ${diffText}
                             </div>
                             <div style="margin-top:5px; text-align:right;">
@@ -12758,19 +13806,19 @@ try {
                         </div>
 
                         <!-- Bar Pair -->
-                        <div style="display:flex; gap:4px; align-items:flex-end; width:100%; height:100%; justify-content:center; position:relative;">
+                        <div style="display:flex; gap:3px; align-items:flex-end; width:100%; height:100%; justify-content:center; position:relative;">
                             <!-- Budget Bar -->
-                            <div class="cost-bar" style="width:42%; background:#2563eb; height:${pctB}%; border-radius:4px 4px 0 0; position:relative;" title="${m.month}: Budget Rp ${m.budget} Jt">
-                                <span class="bar-value-label">${m.budget}</span>
+                            <div class="cost-bar" style="width:44%; background:#2563eb; height:${pctB}%; border-radius:3px 3px 0 0; position:relative;" title="${m.month}: Budget Rp ${m.budget} Jt">
+                                <span class="bar-value-label" style="font-size:0.65rem;">${m.budget}</span>
                             </div>
                             <!-- Actual Bar -->
-                            <div class="cost-bar" style="width:42%; background:${isOver ? '#dc2626' : '#16a34a'}; height:${pctA}%; border-radius:4px 4px 0 0; position:relative;" title="${m.month}: Actual Rp ${m.actual} Jt (${isOver ? 'Over' : 'Hemat'})">
-                                <span class="bar-value-label" style="color:${isOver ? '#b91c1c' : '#15803d'};">${m.actual}</span>
+                            <div class="cost-bar" style="width:44%; background:${isOver ? '#dc2626' : '#16a34a'}; height:${pctA}%; border-radius:3px 3px 0 0; position:relative;" title="${m.month}: Actual Rp ${m.actual} Jt">
+                                <span class="bar-value-label" style="color:${isOver ? '#b91c1c' : '#15803d'}; font-size:0.65rem;">${m.actual}</span>
                             </div>
                         </div>
 
                         <!-- Month Label -->
-                        <div style="font-size:0.78rem; font-weight:700; color:var(--text-dark); margin-top:8px;">${m.month}</div>
+                        <div style="font-size:0.75rem; font-weight:700; color:var(--text-dark); margin-top:8px;">${m.month}</div>
                     </div>
                 `;
                 }).join('') + `</div>`;
@@ -12778,68 +13826,606 @@ try {
                 container.innerHTML = html;
             };
 
+            // Switch Allocation Panel View (Rencana 2026 vs Realisasi Okt 2026)
+            window.switchAllocView = function(viewType) {
+                const btnRencana = document.getElementById('btnAllocRencana');
+                const btnRealisasi = document.getElementById('btnAllocRealisasi');
+                if (btnRencana && btnRealisasi) {
+                    if (viewType === 'rencana') {
+                        btnRencana.style.background = 'var(--primary)';
+                        btnRencana.style.color = '#fff';
+                        btnRealisasi.style.background = '#f1f5f9';
+                        btnRealisasi.style.color = '#475569';
+                    } else {
+                        btnRealisasi.style.background = 'var(--primary)';
+                        btnRealisasi.style.color = '#fff';
+                        btnRencana.style.background = '#f1f5f9';
+                        btnRencana.style.color = '#475569';
+                    }
+                }
+                renderAllocSummary(viewType);
+            };
+
+            window.renderAllocSummary = function(viewType) {
+                const panel = document.getElementById('costSummaryPanel');
+                if (!panel) return;
+
+                if (viewType === 'realisasi') {
+                    // Realisasi Oktober 2026 (Total Rp 1.010,49 Jt)
+                    const oktItems = [
+                        { name: 'Stok Sparepart & Ban Duri', amount: 'Rp 359.45 Jt', pct: 35.6, color: '#dc2626' },
+                        { name: 'Penggantian Ban Dump Truck', amount: 'Rp 193.57 Jt', pct: 19.2, color: '#f59e0b' },
+                        { name: 'Sparepart Repair Unit', amount: 'Rp 168.92 Jt', pct: 16.7, color: '#2563eb' },
+                        { name: 'Pajak STNK & Legalitas KIR', amount: 'Rp 133.73 Jt', pct: 13.2, color: '#0f766e' },
+                        { name: 'Filter Oli & Filter Solar', amount: 'Rp 36.34 Jt', pct: 3.6, color: '#8b5cf6' },
+                        { name: 'Pelumas Mesin & Grease', amount: 'Rp 24.19 Jt', pct: 2.4, color: '#06b6d4' }
+                    ];
+
+                    let html = '<div style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:8px;">Realisasi Maintenance Oktober 2026 (Rp 1.010,49 Jt):</div>';
+                    html += oktItems.map(item => `
+                        <div style="margin-bottom:8px;">
+                            <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:2px;">
+                                <span>${escapeHtml(item.name)}</span>
+                                <strong style="color:${item.color};">${item.amount} (${item.pct}%)</strong>
+                            </div>
+                            <div style="width:100%; background:#e2e8f0; height:6px; border-radius:3px;">
+                                <div style="width:${item.pct}%; background:${item.color}; height:100%; border-radius:3px;"></div>
+                            </div>
+                        </div>
+                    `).join('');
+                    html += `
+                        <div style="background:#f8fafc; padding:8px 10px; border-radius:6px; border:1px solid var(--border); font-size:0.75rem; margin-top:10px; color:#475569;">
+                            <i class="fa-solid fa-circle-check" style="color:var(--success);"></i> <strong>Catatan Realisasi:</strong> Realisasi pengeluaran Oktober (Rp 1.010 Jt) menurun 37% dibanding September (Rp 1.605 Jt).
+                        </div>
+                    `;
+                    panel.innerHTML = html;
+                } else {
+                    // Rencana Biaya 2026 (Plafon Rp 9.286 M)
+                    const planItems = [
+                        { name: 'Spareparts Corrective (45.7%)', amount: 'Rp 4.243,9 Jt', pct: 45.7, color: 'var(--danger)' },
+                        { name: 'Sparepart Service Berkala PM (14.2%)', amount: 'Rp 1.314,4 Jt', pct: 14.2, color: 'var(--primary)' },
+                        { name: 'Penggantian Ban Tires (11.9%)', amount: 'Rp 1.107,9 Jt', pct: 11.9, color: '#f59e0b' },
+                        { name: 'STNK & Pajak Kendaraan (9.8%)', amount: 'Rp 910,2 Jt', pct: 9.8, color: '#0f766e' },
+                        { name: 'Pelumas Oli & Grease (3.7%)', amount: 'Rp 346,3 Jt', pct: 3.7, color: '#06b6d4' },
+                        { name: 'KIR & SILO K3 Armada (5.8%)', amount: 'Rp 534,5 Jt', pct: 5.8, color: '#8b5cf6' }
+                    ];
+
+                    let html = '<div style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:8px;">Alokasi Rencana Biaya 2026 (Rp 9.286,52 Jt):</div>';
+                    html += planItems.map(item => `
+                        <div style="margin-bottom:8px;">
+                            <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:2px;">
+                                <span>${escapeHtml(item.name)}</span>
+                                <strong style="color:${item.color};">${item.amount}</strong>
+                            </div>
+                            <div style="width:100%; background:#e2e8f0; height:6px; border-radius:3px;">
+                                <div style="width:${item.pct}%; background:${item.color}; height:100%; border-radius:3px;"></div>
+                            </div>
+                        </div>
+                    `).join('');
+                    html += `
+                        <div style="background:#f8fafc; padding:8px 10px; border-radius:6px; border:1px solid var(--border); font-size:0.75rem; margin-top:10px; color:#475569;">
+                            <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i> <strong>Plafon Resmi Bulanan:</strong> Rata-rata pagu anggaran divisi adalah <strong>Rp 773,88 Jt/bulan</strong>.
+                        </div>
+                    `;
+                    panel.innerHTML = html;
+                }
+            };
+
+            // Switch sub-view di dalam Tab Valuasi (7 Unit vs 4 DT vs 111 DT)
+            window.switchValuationSubView = function(viewId) {
+                const sub7 = document.getElementById('subSecVal7');
+                const sub4 = document.getElementById('subSecVal4');
+                const sub111 = document.getElementById('subSecVal111');
+                const b7 = document.getElementById('btnSubVal7');
+                const b4 = document.getElementById('btnSubVal4');
+                const b111 = document.getElementById('btnSubVal111');
+
+                if (!sub7 || !sub4 || !sub111) return;
+
+                sub7.style.display = 'none';
+                sub4.style.display = 'none';
+                sub111.style.display = 'none';
+
+                const resetBtn = (btn) => {
+                    if (btn) {
+                        btn.style.background = '#fff';
+                        btn.style.color = '#334155';
+                        btn.style.borderColor = '#cbd5e1';
+                    }
+                };
+                resetBtn(b7); resetBtn(b4); resetBtn(b111);
+
+                if (viewId === '4dt') {
+                    sub4.style.display = 'block';
+                    if (b4) { b4.style.background = 'var(--primary)'; b4.style.color = '#fff'; }
+                } else if (viewId === '111dt') {
+                    sub111.style.display = 'block';
+                    if (b111) { b111.style.background = 'var(--primary)'; b111.style.color = '#fff'; }
+                } else {
+                    sub7.style.display = 'block';
+                    if (b7) { b7.style.background = 'var(--primary)'; b7.style.color = '#fff'; }
+                }
+            };
+
+            // Render 7 Unit Prioritas Table
             window.renderCostValuationTable = function (items) {
                 const tbody = document.getElementById('costValuationTableBody');
                 if (!tbody) return;
 
-                if (items.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data valuasi aset ditemukan.</td></tr>';
+                if (!items || items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada data valuasi aset ditemukan.</td></tr>';
+                    updateValuationFooter(0, 0, 0, 0, 0, 0, 0, 0, 0);
                     return;
                 }
 
+                let sumRepair = 0, sumRepairLatest = 0, sumBuy = 0, sumRevenue = 0, sumBook = 0, sumMarket = 0, sumOffer = 0, sumNet = 0, sumGain = 0;
+
                 tbody.innerHTML = items.map(v => {
-                    const shortId = v.id.replace(/\s+/g, '');
+                    const repairVal = Number(v.repairCost) || 0;
+                    const repairLat = Number(v.repairLatest) || repairVal;
+                    const buyVal = Number(v.buyPrice) || 0;
+                    const revVal = Number(v.revenue) || 0;
+                    const bookVal = Number(v.bookValue) || 0;
+                    const marketVal = Number(v.marketPrice) || 0;
+                    const offerVal = Number(v.offeredPrice) || 0;
+                    const netVal = Number(v.netPriceBra) || 0;
+                    const gainVal = Number(v.selisih) || (netVal - bookVal);
+
+                    sumRepair += repairVal;
+                    sumRepairLatest += repairLat;
+                    sumBuy += buyVal;
+                    sumRevenue += revVal;
+                    sumBook += bookVal;
+                    sumMarket += marketVal;
+                    sumOffer += offerVal;
+                    sumNet += netVal;
+                    sumGain += gainVal;
+
+                    const gainPrefix = gainVal > 0 ? '+' : '';
+                    const gainColor = gainVal >= 0 ? '#15803d' : '#dc2626';
+
                     return `
-                    <tr>
-                        <td>
-                            <a onclick="openAssetModal('${escapeHtml(shortId)}', 'READY', 'Bulldozer', 'Yard Duri')" style="cursor:pointer; color:var(--primary); font-weight:bold; text-decoration:underline;">
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:8px 9px;">
+                            <a onclick="openAssetModal('${escapeHtml(v.id)}', 'READY', 'Armada', 'Yard Duri')" style="cursor:pointer; color:var(--primary); font-weight:700; text-decoration:underline;">
                                 ${escapeHtml(v.id)}
                             </a>
-                            <br><small class="text-muted">${escapeHtml(v.name)}</small>
+                            <div style="font-size:0.73rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(v.name)}</div>
                         </td>
-                        <td>${escapeHtml(v.sn)}<br><small class="text-muted">Tahun: ${v.year}</small></td>
-                        <td style="font-weight:bold; color:var(--danger);">Rp ${(v.repairCost).toLocaleString('id-ID')}</td>
-                        <td>
-                            <span class="badge bg-breakdown">Health: ${v.health}</span>
-                            <br><span class="badge bg-operating" style="margin-top:2px;">Body: ${v.body}</span>
+                        <td style="padding:8px 9px;">
+                            <strong class="font-mono" style="font-size:0.78rem;">${escapeHtml(v.sn || '-')}</strong>
+                            <div style="font-size:0.72rem; color:var(--text-muted);">Thn: ${v.year || '-'}</div>
                         </td>
-                        <td>Rp ${(v.buyPrice).toLocaleString('id-ID')}</td>
-                        <td>Rp ${(v.revenue).toLocaleString('id-ID')}</td>
-                        <td style="font-weight:bold; color:var(--primary);">Rp ${(v.bookValue).toLocaleString('id-ID')}</td>
-                        <td><span class="badge bg-operating" style="font-size:0.78rem;">${v.marketRange}</span></td>
-                        <td><strong style="color:var(--info);">${(v.offeredPrice / 1000000).toFixed(0)} Jt</strong></td>
-                        <td><strong>${(v.netPriceBra / 1000000).toFixed(0)} Jt</strong></td>
-                        <td style="font-weight:bold; color:var(--success);">+${(v.selisih / 1000000).toFixed(0)} Jt</td>
-                        <td>
-                            <button onclick="openAssetModal('${escapeHtml(shortId)}', 'READY', 'Bulldozer', 'Yard Duri')" class="btn" style="padding:3px 6px; font-size:0.85rem; background:#f8f9fa; border:1px solid var(--border);" title="Lihat Detail 360&deg; Aset">
-                                <i class="fa-solid fa-eye"></i> Detail 360&deg;
+                        <td style="text-align:right; font-weight:600; color:var(--danger); font-family:var(--font-mono, monospace); padding:8px 9px;">
+                            Rp ${repairVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-weight:700; color:#b91c1c; font-family:var(--font-mono, monospace); padding:8px 9px; background:#fff1f2;">
+                            Rp ${repairLat.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:center; padding:8px 9px;">
+                            <span class="badge" style="background:#e0f2fe; color:#0369a1; font-size:0.7rem; padding:2px 5px;">H: ${escapeHtml(v.health || '-')}</span>
+                            <div style="margin-top:2px;"><span class="badge" style="background:#dcfce7; color:#15803d; font-size:0.7rem; padding:2px 5px;">B: ${escapeHtml(v.body || '-')}</span></div>
+                        </td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); padding:8px 9px;">
+                            Rp ${buyVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:#0369a1; padding:8px 9px;">
+                            Rp ${revVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-weight:700; color:var(--primary); font-family:var(--font-mono, monospace); padding:8px 9px;">
+                            Rp ${bookVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); padding:8px 9px;">
+                            Rp ${marketVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-weight:700; color:#0284c7; font-family:var(--font-mono, monospace); padding:8px 9px;">
+                            Rp ${offerVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-weight:700; font-family:var(--font-mono, monospace); padding:8px 9px;">
+                            Rp ${netVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-weight:800; color:${gainColor}; font-family:var(--font-mono, monospace); background:rgba(22, 163, 74, 0.08); padding:8px 9px;">
+                            ${gainPrefix}Rp ${gainVal.toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:center; padding:8px 9px;">
+                            <button type="button" onclick="openAssetModal('${escapeHtml(v.id)}', 'READY', 'Armada', 'Yard Duri')" class="btn btn-xs" style="padding:2px 6px; font-size:0.73rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px; cursor:pointer;" title="Lihat Detail 360&deg; Aset">
+                                <i class="fa-solid fa-eye"></i> Detail
                             </button>
                         </td>
                     </tr>
-                `;
+                    `;
                 }).join('');
+
+                updateValuationFooter(sumRepair, sumRepairLatest, sumBuy, sumRevenue, sumBook, sumMarket, sumOffer, sumNet, sumGain);
             };
 
+            function updateValuationFooter(repair, repairLatest, buy, rev, book, market, offer, net, gain) {
+                const setEl = (id, txt) => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerText = txt;
+                };
+                setEl('valFootRepair', `Rp ${repair.toLocaleString('id-ID')}`);
+                setEl('valFootRepairLatest', `Rp ${repairLatest.toLocaleString('id-ID')}`);
+                setEl('valFootBuy', `Rp ${buy.toLocaleString('id-ID')}`);
+                setEl('valFootRevenue', `Rp ${rev.toLocaleString('id-ID')}`);
+                setEl('valFootBook', `Rp ${book.toLocaleString('id-ID')}`);
+                setEl('valFootMarket', `Rp ${market.toLocaleString('id-ID')}`);
+                setEl('valFootOffer', `Rp ${offer.toLocaleString('id-ID')}`);
+                setEl('valFootNet', `Rp ${net.toLocaleString('id-ID')}`);
+                setEl('valFootGain', `${gain > 0 ? '+' : ''}Rp ${gain.toLocaleString('id-ID')}`);
+            }
+
+            // Render 4 DT Evaluasi Table
+            window.renderDtEvaluasiTable = function(items) {
+                const tbody = document.getElementById('dtEvaluasiTableBody');
+                if (!tbody) return;
+
+                tbody.innerHTML = items.map(d => `
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td><strong>${escapeHtml(d.id)}</strong><br><small class="text-muted font-mono">${escapeHtml(d.nopol)}</small></td>
+                        <td>${escapeHtml(d.model)}</td>
+                        <td>${d.year}</td>
+                        <td>
+                            <div style="font-size:0.75rem;">Pajak: <strong>${d.pajakExp}</strong></div>
+                            <div style="font-size:0.75rem; color:var(--text-muted);">STNK: ${d.stnkExp}</div>
+                        </td>
+                        <td style="text-align:center;">
+                            <span class="badge bg-operating">${d.status}</span>
+                            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">${d.ageMonths} bln</div>
+                        </td>
+                        <td style="text-align:right; font-weight:700; color:var(--danger); font-family:var(--font-mono, monospace);">
+                            Rp ${(d.totalRepair).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">
+                            Rp ${(d.avgMonthlyRepair).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">
+                            Rp ${(d.buyPrice).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; color:#0369a1; font-weight:700; font-family:var(--font-mono, monospace);">
+                            Rp ${(d.revenue).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:center;">
+                            <span class="badge badge-success" style="font-weight:700;">${d.recom}</span>
+                        </td>
+                    </tr>
+                `).join('');
+            };
+
+            // Render Ranking 111 Dump Truck Table
+            window.renderDtRankingTable = function(rankingList) {
+                const tbody = document.getElementById('dtRankingTableBody');
+                if (!tbody) return;
+
+                tbody.innerHTML = rankingList.map(r => `
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="text-align:center; font-weight:700; color:#475569;">#${r.rank}</td>
+                        <td><strong>${escapeHtml(r.nopol)}</strong></td>
+                        <td>${r.year}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:#0284c7;">
+                            Rp ${(r.tire).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:#475569;">
+                            Rp ${(r.nonTire).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-weight:700; color:var(--danger); font-family:var(--font-mono, monospace);">
+                            Rp ${(r.total).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:right; font-weight:600; font-family:var(--font-mono, monospace); background:#f8fafc;">
+                            Rp ${(r.cost2026).toLocaleString('id-ID')}
+                        </td>
+                        <td style="text-align:center;">${r.age} bln</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); font-size:0.8rem;">
+                            Rp ${(r.avg).toLocaleString('id-ID')}
+                        </td>
+                    </tr>
+                `).join('');
+            };
+
+            // Monitoring Progress Switcher (3 Tahun vs 5 Tahun)
+            window.switchLeasingScheme = function(scheme) {
+                currentLeasingScheme = scheme;
+                const b3 = document.getElementById('btnScheme3Yr');
+                const b5 = document.getElementById('btnScheme5Yr');
+                if (b3 && b5) {
+                    if (scheme === '5yr') {
+                        b5.style.background = '#15803d';
+                        b5.style.color = '#fff';
+                        b3.style.background = '#f1f5f9';
+                        b3.style.color = '#334155';
+                    } else {
+                        b3.style.background = '#dc2626';
+                        b3.style.color = '#fff';
+                        b5.style.background = '#f1f5f9';
+                        b5.style.color = '#334155';
+                    }
+                }
+                renderProgressMonitoring();
+            };
+
+            // Render Monitoring Progress Tab
+            window.renderProgressMonitoring = function() {
+                const is5Yr = currentLeasingScheme === '5yr';
+                const p = globalProgressData;
+                const sepExpense = is5Yr ? p.expenseSep5Yr : p.expenseSep3Yr;
+                const sepLeasing = is5Yr ? p.leasing5Yr : p.leasing3Yr;
+                const sepProfit = p.revenueSep - sepExpense;
+                const sepMargin = ((sepProfit / p.revenueSep) * 100).toFixed(2);
+
+                // Update Executive Summary Cards
+                const cardsContainer = document.getElementById('progressSummaryCards');
+                if (cardsContainer) {
+                    cardsContainer.innerHTML = `
+                        <div class="telemetry-metric-item" title="Total Pendapatan Proyek Sep 2026: Rp 6.226.843.327">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Pendapatan Sep 2026</span>
+                                <i class="fa-solid fa-hand-holding-dollar" style="color:var(--success);"></i>
+                            </div>
+                            <div class="telemetry-metric-value font-mono" style="color:var(--success);">Rp 6.227 Jt</div>
+                            <div class="telemetry-metric-footer">
+                                <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-arrow-trend-up"></i> Naik +19.2% MoM (10 Proyek)</span>
+                            </div>
+                        </div>
+
+                        <div class="telemetry-metric-item" title="Total Beban Pengeluaran Sep 2026">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Beban Pengeluaran Sep</span>
+                                <i class="fa-solid fa-file-invoice-dollar" style="color:${is5Yr ? 'var(--primary)' : 'var(--danger)'};"></i>
+                            </div>
+                            <div class="telemetry-metric-value font-mono" style="color:${is5Yr ? 'var(--primary)' : 'var(--danger)'};">Rp ${(sepExpense / 1000000).toFixed(1)} Jt</div>
+                            <div class="telemetry-metric-footer">
+                                <span style="font-size:0.72rem; color:var(--text-muted);">${is5Yr ? 'Skema 5 Th (Hemat Rp 2,28 M)' : 'Skema 3 Th Normal'}</span>
+                            </div>
+                        </div>
+
+                        <div class="telemetry-metric-item" title="Cicilan 11 Leasing & Bank">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Cicilan Leasing Sep</span>
+                                <i class="fa-solid fa-building-columns" style="color:#0284c7;"></i>
+                            </div>
+                            <div class="telemetry-metric-value font-mono" style="color:#0284c7;">Rp ${(sepLeasing / 1000000).toFixed(1)} Jt</div>
+                            <div class="telemetry-metric-footer">
+                                <span style="font-size:0.72rem; color:var(--text-muted);">11 Bank / Lembaga Leasing</span>
+                            </div>
+                        </div>
+
+                        <div class="telemetry-metric-item" style="background:${sepProfit >= 0 ? 'rgba(22, 163, 74, 0.05)' : 'rgba(220, 38, 38, 0.05)'}; border-color:${sepProfit >= 0 ? '#86efac' : '#fca5a5'};">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label" style="font-weight:700; color:${sepProfit >= 0 ? '#15803d' : '#b91c1c'};">Net Profit / Loss Sep</span>
+                                <i class="fa-solid ${sepProfit >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}" style="color:${sepProfit >= 0 ? '#16a34a' : '#dc2626'};"></i>
+                            </div>
+                            <div class="telemetry-metric-value font-mono" style="color:${sepProfit >= 0 ? '#15803d' : '#b91c1c'}; font-weight:800;">
+                                ${sepProfit >= 0 ? '+' : ''}Rp ${(sepProfit / 1000000).toFixed(1)} Jt
+                            </div>
+                            <div class="telemetry-metric-footer">
+                                <span class="badge ${sepProfit >= 0 ? 'badge-success' : 'badge-danger'}" style="font-weight:700;">Margin ${sepProfit >= 0 ? '+' : ''}${sepMargin}%</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Update Table PL
+                const thSep = document.getElementById('thSepLabel');
+                if (thSep) thSep.innerText = `September 2026 (${is5Yr ? 'Skema 5 Th' : 'Skema 3 Th'})`;
+
+                const plBody = document.getElementById('progressPlTableBody');
+                if (plBody) {
+                    plBody.innerHTML = `
+                        <tr style="background:#f8fafc; font-weight:700;">
+                            <td>A. Total Pendapatan (Versi Project)</td>
+                            <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp ${(p.revenueAgu).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp ${(p.revenueSep).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; color:var(--text-muted); font-family:var(--font-mono, monospace);"><em>Menunggu Invoice</em></td>
+                            <td>Naik +19.24% MoM (PHR Road +Rp 685 Jt, TPM +Rp 644 Jt)</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left:20px;">├─ 1. Gaji Pekerja Mekanik (4 Site)</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.salaryMechanicAgu).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.salaryMechanicSep).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);"><em>Termasuk di Ops</em></td>
+                            <td>Yard KM 12 Duri Rp 116,9 Jt, Adera Rp 9,4 Jt, Lahat Rp 7,5 Jt, Morowali Rp 6,0 Jt</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left:20px;">├─ 2. Payroll HO (Tim Equipment)</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.payrollHoAgu).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.payrollHoSep).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);"><em>Termasuk di Ops</em></td>
+                            <td>Gaji bulanan manajemen & planner HO</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left:20px;">├─ 3. Down Payment (DP) Alat Baru</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.dpAgu).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.dpSep).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.dpOkt).toLocaleString('id-ID')}</td>
+                            <td>Agu: Shantui, UT, Kobexindo &bull; Sep-Okt: Mitsui Tahap 1 & 2</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left:20px;">├─ 4. Cicilan Leasing &amp; Bank</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.leasing3Yr).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-weight:700; color:${is5Yr ? '#15803d' : '#b91c1c'}; font-family:var(--font-mono, monospace);">Rp ${(sepLeasing).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.leasing5Yr).toLocaleString('id-ID')}</td>
+                            <td>${is5Yr ? 'Hemat Rp 2,28 M / bulan setelah restrukturisasi' : 'Kewajiban cicilan 3 tahun normal'}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left:20px;">└─ 5. Biaya Maintenance &amp; Operasional</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.maintAgu).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.maintSep).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.maintOkt).toLocaleString('id-ID')}</td>
+                            <td>Okt turun ke Rp 1.010,49 Jt (efisiensi suku cadang)</td>
+                        </tr>
+                        <tr style="background:#f1f5f9; font-weight:800; border-top:2px solid #cbd5e1;">
+                            <td>B. Total Pengeluaran Kas</td>
+                            <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp ${(p.expenseAgu).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; color:${is5Yr ? '#15803d' : '#b91c1c'}; font-family:var(--font-mono, monospace);">Rp ${(sepExpense).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp ${(p.expenseOkt).toLocaleString('id-ID')}</td>
+                            <td>${is5Yr ? 'Arus kas terjaga sehat' : 'Beban cicilan tinggi membebani kas'}</td>
+                        </tr>
+                        <tr style="background:${sepProfit >= 0 ? '#f0fdf4' : '#fef2f2'}; font-weight:800; border-top:2px solid ${sepProfit >= 0 ? '#86efac' : '#fca5a5'};">
+                            <td>PROFIT / DEFISIT OPERASIONAL (A - B)</td>
+                            <td style="text-align:right; color:#dc2626; font-family:var(--font-mono, monospace);">-Rp 4.204.172.354</td>
+                            <td style="text-align:right; color:${sepProfit >= 0 ? '#15803d' : '#dc2626'}; font-family:var(--font-mono, monospace);">${sepProfit >= 0 ? '+' : ''}Rp ${(sepProfit).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">-</td>
+                            <td><strong>${sepProfit >= 0 ? 'SURPLUS ARUS KAS (+14.47%)' : 'DEFISIT KAS (-22.13%)'}</strong></td>
+                        </tr>
+                    `;
+                }
+
+                // Render Project Revenues Body
+                const projBody = document.getElementById('progressProjectRevBody');
+                if (projBody) {
+                    projBody.innerHTML = p.projects.map(proj => `
+                        <tr>
+                            <td><strong>${escapeHtml(proj.name)}</strong></td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(proj.revSep).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-weight:600;">${proj.pct}%</td>
+                            <td style="width:120px;">
+                                <div style="width:100%; background:#e2e8f0; height:6px; border-radius:3px;">
+                                    <div style="width:${proj.pct * 2}%; background:var(--primary); height:100%; border-radius:3px;"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                // Render Leasing Body
+                const leaseBody = document.getElementById('progressLeasingBody');
+                if (leaseBody) {
+                    leaseBody.innerHTML = p.leasingList.map(l => {
+                        const saved = l.c3 - l.c5;
+                        return `
+                            <tr>
+                                <td><strong>${escapeHtml(l.name)}</strong></td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#b91c1c;">Rp ${(l.c3).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#15803d; font-weight:600;">Rp ${(l.c5).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#0284c7;">+Rp ${(saved).toLocaleString('id-ID')}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            };
+
+            // Render LPJ 2026 Table
             window.renderCostLpjTable = function (lpjList) {
                 const tbody = document.getElementById('costLpjTableBody');
                 if (!tbody) return;
 
                 tbody.innerHTML = lpjList.map(l => {
-                    const badgeClass = l.diff < 0 ? 'bg-breakdown' : 'bg-operating';
+                    const isOver = l.diff < 0;
+                    const badgeClass = isOver ? 'badge-danger' : (l.cash === 0 ? 'badge-info' : 'badge-success');
                     return `
-                    <tr>
+                    <tr style="border-bottom:1px solid #e2e8f0;">
                         <td><strong>${escapeHtml(l.month)}</strong></td>
-                        <td>Rp ${(l.budget).toLocaleString('id-ID')}</td>
-                        <td>Rp ${(l.cash).toLocaleString('id-ID')}</td>
-                        <td>Rp ${(l.debt).toLocaleString('id-ID')}</td>
-                        <td><strong>Rp ${(l.total).toLocaleString('id-ID')}</strong></td>
-                        <td style="font-weight:bold; color:${l.diff < 0 ? 'var(--danger)' : 'var(--success)'};">
-                            ${l.diff > 0 ? '+' : ''}${(l.diff).toLocaleString('id-ID')}
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(l.budget).toLocaleString('id-ID')}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); font-weight:700; color:${l.cash > 0 ? '#1e293b' : 'var(--text-muted)'};">
+                            ${l.cash > 0 ? 'Rp ' + (l.cash).toLocaleString('id-ID') : '-'}
                         </td>
-                        <td><span class="badge ${badgeClass}">${l.status}</span></td>
+                        <td style="text-align:right; font-weight:bold; font-family:var(--font-mono, monospace); color:${isOver ? 'var(--danger)' : (l.cash === 0 ? 'var(--text-muted)' : 'var(--success)')};">
+                            ${l.cash > 0 ? (l.diff > 0 ? '+' : '') + 'Rp ' + (l.diff).toLocaleString('id-ID') : '-'}
+                        </td>
+                        <td style="text-align:center; font-weight:600;">
+                            ${l.pct > 0 ? l.pct + '%' : '-'}
+                        </td>
+                        <td style="text-align:center;"><span class="badge ${badgeClass}">${l.status}</span></td>
                     </tr>
                 `;
                 }).join('');
+            };
+
+            // Render 12 Categories of Annual Planning
+            window.renderLpj12Categories = function() {
+                const tbody = document.getElementById('lpj12CategoriesBody');
+                if (!tbody) return;
+
+                tbody.innerHTML = global12Categories.map(c => `
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="text-align:center;"><span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;">${c.code}</span></td>
+                        <td><strong>${escapeHtml(c.name)}</strong></td>
+                        <td style="text-align:right; font-weight:700; font-family:var(--font-mono, monospace);">Rp ${(c.yearBudget).toLocaleString('id-ID')}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:var(--text-muted);">Rp ${(c.monthBudget).toLocaleString('id-ID')}</td>
+                        <td style="text-align:right; font-weight:700; color:var(--primary);">${c.pct}%</td>
+                        <td style="font-size:0.8rem; color:#475569;">${escapeHtml(c.desc)}</td>
+                    </tr>
+                `).join('');
+            };
+
+            // Render Fleet Rekap Tab
+            window.renderFleetRekap = function() {
+                const r = globalFleetRekap;
+                const grid = document.getElementById('fleetCategoryGrid');
+                if (grid) {
+                    grid.innerHTML = r.groups.map(g => `
+                        <div class="telemetry-metric-item" title="${g.name}: Rp ${(g.total).toLocaleString('id-ID')}">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">${escapeHtml(g.name)}</span>
+                                <span class="badge" style="background:${g.color}20; color:${g.color}; font-size:0.7rem;">${g.units > 0 ? g.units + ' Unit' : 'Non-Unit'}</span>
+                            </div>
+                            <div class="telemetry-metric-value font-mono" style="color:${g.color}; font-size:1.1rem; white-space:nowrap;">
+                                Rp ${(g.total / 1000000000).toFixed(2)} M
+                            </div>
+                            <div class="telemetry-metric-footer">
+                                <span style="font-size:0.72rem; color:var(--text-muted);">${g.pct}% dari total pengeluaran armada</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                const top5Body = document.getElementById('fleetTop5Body');
+                if (top5Body) {
+                    top5Body.innerHTML = r.top5PerCategory.map(u => `
+                        <tr>
+                            <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(u.cat)}</span></td>
+                            <td><strong>${escapeHtml(u.code)}</strong><br><small class="text-muted">${escapeHtml(u.name)}</small></td>
+                            <td><span class="font-mono" style="font-size:0.75rem;">${escapeHtml(u.sn)}</span></td>
+                            <td style="text-align:right; font-weight:700; color:var(--danger); font-family:var(--font-mono, monospace);">Rp ${(u.cost).toLocaleString('id-ID')}</td>
+                        </tr>
+                    `).join('');
+                }
+
+                const rentalsBody = document.getElementById('fleetRentalsBody');
+                if (rentalsBody) {
+                    rentalsBody.innerHTML = r.rentals.map(rent => `
+                        <tr>
+                            <td><strong>${escapeHtml(rent.type)}</strong></td>
+                            <td>${escapeHtml(rent.vendor)}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(rent.t1).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">${rent.t2 > 0 ? 'Rp ' + (rent.t2).toLocaleString('id-ID') : '-'}</td>
+                            <td style="text-align:center;"><span class="badge ${rent.status === 'Aktif' ? 'bg-operating' : 'badge-secondary'}">${rent.status}</span></td>
+                        </tr>
+                    `).join('');
+                }
+            };
+
+            // Render Vendor Catalog
+            window.renderVendorCatalog = function() {
+                const tbody = document.getElementById('vendorCatalogBody');
+                if (!tbody) return;
+
+                const filterKat = document.getElementById('vendorFilterKat')?.value || 'ALL';
+                let list = globalVendorPrices;
+                if (filterKat !== 'ALL') {
+                    list = list.filter(v => v.category === filterKat);
+                }
+
+                tbody.innerHTML = list.map((item, idx) => `
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="text-align:center; color:#64748b;">${idx + 1}</td>
+                        <td><strong>${escapeHtml(item.vendor)}</strong></td>
+                        <td>
+                            <span class="badge" style="background:${item.category === 'BAN' ? '#e0f2fe' : '#fef3c7'}; color:${item.category === 'BAN' ? '#0369a1' : '#92400e'}; font-size:0.7rem; margin-right:4px;">${item.category}</span>
+                            <strong>${escapeHtml(item.item)}</strong>
+                        </td>
+                        <td><i class="fa-solid fa-location-dot" style="color:#64748b; font-size:0.75rem;"></i> ${escapeHtml(item.area)}</td>
+                        <td style="text-align:right; font-weight:700; color:var(--primary); font-family:var(--font-mono, monospace);">
+                            Rp ${(item.price).toLocaleString('id-ID')}
+                        </td>
+                        <td style="font-size:0.8rem; color:#334155;">${escapeHtml(item.top)}</td>
+                        <td style="text-align:center;">
+                            <span class="badge ${item.status.includes('Utama') || item.status.includes('Rekomendasi') ? 'badge-success' : 'badge-info'}" style="font-size:0.7rem;">
+                                ${escapeHtml(item.status)}
+                            </span>
+                        </td>
+                    </tr>
+                `).join('');
             };
 
             window.renderCostPoTable = function (poList) {
@@ -12879,7 +14465,6 @@ try {
 
             const getPmDataForUnit = (unitCode) => {
                 if (pmPartsDictionary[unitCode]) return pmPartsDictionary[unitCode];
-                // Fallbacks for other units based on prefixes from spreadsheet
                 if (unitCode.startsWith('SD') || unitCode.startsWith('PF')) return { estCost: 2000000, parts: "Filter Set & Oli 15w40 (Standard PM)" };
                 if (unitCode.startsWith('GR') || unitCode.startsWith('Dozer')) return { estCost: 5000000, parts: "Filter Set & Oli Transmisi (Standard PM)" };
                 if (unitCode.startsWith('Exca')) return { estCost: 3000000, parts: "Filter Set, Oli Hidrolik & Oli Mesin (Standard PM)" };
@@ -12893,7 +14478,6 @@ try {
                     return;
                 }
                 const select = document.getElementById('npm-id');
-                // Populasikan daftar aset aktif
                 select.innerHTML = '<option value="" disabled selected>-- Pilih Unit --</option>' +
                     globalData.assets.map(a => `<option value="${a.id}">${a.id} (${a.category}) - ${a.name}</option>`).join('');
 
@@ -12945,14 +14529,13 @@ try {
                     });
                     const res = await response.json();
                     if (res.status === 'success') {
-                        // Masukkan ke globalPmComparisons
                         globalPmComparisons.unshift({
                             unitId: unitId,
                             model: modelName,
                             schedule: schedule,
                             location: loc || 'Workshop',
                             planCost: cost,
-                            actCost: 0, // Belum direalisasi
+                            actCost: 0,
                             diff: cost,
                             notes: `Draft PM: Butuh parts (${parts})`
                         });
@@ -12988,28 +14571,65 @@ try {
             `).join('');
             };
 
+            // Switch Tab Antar 7 Tab Biaya
             window.switchCostTab = function (tabName, el) {
+                if (tabName === 'valuation' && window.APP_CAN_READ_VALUATION === false) {
+                    tabName = 'progress';
+                    const progEl = document.getElementById('costTabNavProgress');
+                    if (progEl) el = progEl;
+                }
                 if (el) {
                     document.querySelectorAll('#costMainTabs .asset-tab').forEach(t => t.classList.remove('active'));
                     el.classList.add('active');
                 }
-                document.getElementById('costTabSecValuation').style.display = 'none';
-                document.getElementById('costTabSecLpj').style.display = 'none';
-                document.getElementById('costTabSecPo').style.display = 'none';
-                document.getElementById('costTabSecPmComp').style.display = 'none';
+                const tabs = [
+                    'costTabSecValuation',
+                    'costTabSecProgress',
+                    'costTabSecLpj',
+                    'costTabSecRekap',
+                    'costTabSecVendor',
+                    'costTabSecPo',
+                    'costTabSecPmComp'
+                ];
+                tabs.forEach(id => {
+                    const elSec = document.getElementById(id);
+                    if (elSec) elSec.style.display = 'none';
+                });
 
-                if (tabName === 'lpj') document.getElementById('costTabSecLpj').style.display = 'block';
-                else if (tabName === 'po') {
-                    document.getElementById('costTabSecPo').style.display = 'block';
+                if (tabName === 'progress') {
+                    const s = document.getElementById('costTabSecProgress');
+                    if (s) s.style.display = 'block';
+                    renderProgressMonitoring();
+                } else if (tabName === 'lpj') {
+                    const s = document.getElementById('costTabSecLpj');
+                    if (s) s.style.display = 'block';
+                    renderCostLpjTable(globalLpjReports);
+                    renderLpj12Categories();
+                } else if (tabName === 'rekap') {
+                    const s = document.getElementById('costTabSecRekap');
+                    if (s) s.style.display = 'block';
+                    renderFleetRekap();
+                } else if (tabName === 'vendor') {
+                    const s = document.getElementById('costTabSecVendor');
+                    if (s) s.style.display = 'block';
+                    renderVendorCatalog();
+                } else if (tabName === 'po') {
+                    const s = document.getElementById('costTabSecPo');
+                    if (s) s.style.display = 'block';
                     if (typeof window.loadCostDashboard === 'function') window.loadCostDashboard();
+                } else if (tabName === 'pmcomp') {
+                    const s = document.getElementById('costTabSecPmComp');
+                    if (s) s.style.display = 'block';
+                } else {
+                    const s = document.getElementById('costTabSecValuation');
+                    if (s) s.style.display = 'block';
+                    renderCostValuationTable(globalValuations);
                 }
-                else if (tabName === 'pmcomp') document.getElementById('costTabSecPmComp').style.display = 'block';
-                else document.getElementById('costTabSecValuation').style.display = 'block';
             };
 
             window.filterCostDashboard = function () {
-                const yr = document.getElementById('costFilterTahun').value;
-                const loc = document.getElementById('costFilterLokasi').value;
+                const yr = document.getElementById('costFilterTahun')?.value || 'ALL';
+                const loc = document.getElementById('costFilterLokasi')?.value || 'ALL';
 
                 let filteredValuations = globalValuations;
                 if (loc !== 'ALL') {
@@ -13019,18 +14639,34 @@ try {
             };
 
             window.searchCostValuationTable = function () {
-                const q = document.getElementById('searchCostValuationInput').value.toLowerCase().trim();
+                const q = document.getElementById('searchCostValuationInput')?.value.toLowerCase().trim() || '';
                 if (!q) {
                     renderCostValuationTable(globalValuations);
+                    renderDtEvaluasiTable(globalDtEvaluasi);
+                    renderDtRankingTable(globalDtRanking);
                     return;
                 }
-                const filtered = globalValuations.filter(v =>
+                const filteredVal = globalValuations.filter(v =>
                     v.id.toLowerCase().includes(q) ||
                     v.name.toLowerCase().includes(q) ||
                     v.sn.toLowerCase().includes(q)
                 );
-                renderCostValuationTable(filtered);
+                renderCostValuationTable(filteredVal);
+
+                const filteredEval = globalDtEvaluasi.filter(d =>
+                    d.id.toLowerCase().includes(q) ||
+                    d.nopol.toLowerCase().includes(q) ||
+                    d.model.toLowerCase().includes(q)
+                );
+                renderDtEvaluasiTable(filteredEval);
+
+                const filteredRank = globalDtRanking.filter(r =>
+                    r.nopol.toLowerCase().includes(q) ||
+                    String(r.rank).includes(q)
+                );
+                renderDtRankingTable(filteredRank);
             };
+
 
             // =========================================================================
             // REVISI 9: PENCATATAN BIAYA & TRANSAKSI (BR-09A) & PO/SPPU DECISION (BR-09B)
@@ -13154,26 +14790,20 @@ try {
                         const transactions = result.data.transactions || [];
                         const summary = result.data.summary || {};
 
-                        // Update KPI elements if present
-                        const actualEl = document.getElementById('kpiCostActual');
-                        if (actualEl && summary.formattedTotalActive) {
-                            actualEl.textContent = summary.formattedTotalActive;
+                        // Update ledger subtotal elements inside Tab 6 without overwriting top executive financial cards
+                        const poTotalEl = document.getElementById('lblPoLedgerTotal');
+                        if (poTotalEl && summary.formattedTotalActive) {
+                            poTotalEl.textContent = summary.formattedTotalActive;
+                        }
+                        const poCountEl = document.getElementById('lblPoLedgerCount');
+                        if (poCountEl && summary.activeCount !== undefined) {
+                            poCountEl.textContent = summary.activeCount;
                         }
 
-                        // Dynamic Variance Calculation from real total (Batch F6)
-                        const budgetNominal = 2960000000; // Rp 2.960 Jt
-                        const devEl = document.getElementById('kpiCostDev');
-                        if (devEl && summary.totalActiveAmount !== undefined) {
-                            const diffPct = ((summary.totalActiveAmount - budgetNominal) / budgetNominal) * 100;
-                            const sign = diffPct >= 0 ? '+' : '';
-                            devEl.textContent = `${sign}${diffPct.toFixed(1)}% (${diffPct > 0 ? 'Over' : 'Under'})`;
-                            devEl.style.color = diffPct > 0 ? 'var(--danger)' : 'var(--success)';
-                        }
-
-                        // Update Reconciliation Transparency Elements (Batch F6)
+                        // Update Reconciliation Transparency Elements (26 Sheets Financial Report Linkage)
                         const sourceCostEl = document.getElementById('lblCostSourceRows');
                         if (sourceCostEl) {
-                            sourceCostEl.innerHTML = `Sumber Data: <strong>${summary.activeCount || 0} transaksi aktif</strong> (${summary.formattedTotalActive || 'Rp 0'}), <strong>${summary.reversedCount || 0} dibatalkan (void)</strong> (Total ${transactions.length} baris dimuat)`;
+                            sourceCostEl.innerHTML = `Terhubung ke 26 Sheet Laporan Keuangan (Jan–Okt 2026) | Plafon: <code>Rp 773,88 Jt/bln</code> &bull; Ledger PO: <strong>${summary.activeCount || 0} aktif</strong> (${summary.formattedTotalActive || 'Rp 0'}), <strong>${summary.reversedCount || 0} void</strong>`;
                         }
                         const qualityCostEl = document.getElementById('lblCostDataQuality');
                         if (qualityCostEl) {
@@ -14445,8 +16075,6 @@ try {
                 }
 
                 if (globalData) {
-                    window.SpareLogistics?.refresh();
-
                     const fuelSelect = document.getElementById('frmFuelUnitId') || document.getElementById('fuel-asset-id');
                     if (fuelSelect && globalData.assets) {
                         fuelSelect.innerHTML = globalData.assets
@@ -14467,9 +16095,7 @@ try {
             }
 
         </script>
-        <script src="scripts/vendor/jszip-3.10.1.min.js"></script>
-        <script src="scripts/vendor/pdf-3.11.174.min.js"></script>
-        <script src="scripts/vendor/tesseract-5.1.1.min.js"></script>
+        <!-- Heavy vendor libraries (jszip, pdf.js, tesseract.js) are lazy-loaded on demand via ensureJsZipLoaded/ensurePdfJsLoaded/ensureTesseractLoaded -->
         <!-- Global Condition Monitoring Modal Container (Works on top of any menu) -->
         <div id="globalCmModalContainer"></div>
 

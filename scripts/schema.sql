@@ -118,6 +118,11 @@ CREATE TABLE IF NOT EXISTS `notification_recipients` (
 DROP TABLE IF EXISTS `assets`;
 CREATE TABLE `assets` (
     `asset_id` VARCHAR(100) PRIMARY KEY, -- Full ID string e.g. 'DZ-00002 SN P6G01656', 'CS-41001'
+    `created_by` INT NULL,
+    `input_state` VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED',
+    `input_revision_no` INT UNSIGNED NOT NULL DEFAULT 0,
+    `input_last_edited_at` DATETIME NULL,
+    `input_last_edited_by` INT NULL,
     `asset_code` VARCHAR(50) NOT NULL,    -- Cleaned Code e.g. 'DZ-00002', 'CS-41001'
     `serial_number` VARCHAR(100) NULL,
     `license_plate` VARCHAR(50) NULL,
@@ -269,6 +274,11 @@ DROP TABLE IF EXISTS `work_order_service_requests`;
 DROP TABLE IF EXISTS `work_orders`;
 CREATE TABLE `work_orders` (
     `wo_id` VARCHAR(50) PRIMARY KEY, -- e.g. 'WO-26-347'
+    `created_by` INT NULL,
+    `input_state` VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED',
+    `input_revision_no` INT UNSIGNED NOT NULL DEFAULT 0,
+    `input_last_edited_at` DATETIME NULL,
+    `input_last_edited_by` INT NULL,
     `asset_id` VARCHAR(100) NOT NULL,
     `hull_number` VARCHAR(100) NULL,
     `equipment_type` VARCHAR(100) NULL,
@@ -376,11 +386,35 @@ CREATE TABLE `pm_plans` (
     `last_service_hm` DECIMAL(10,2) DEFAULT 0.00,
     `last_service_date` DATE NULL,
     `target_due_hm` DECIMAL(10,2) NOT NULL,
+    `original_estimated_date` DATE NULL,
+    `revised_estimated_date` DATE NULL,
+    `forecast_revision_no` INT UNSIGNED NOT NULL DEFAULT 0,
+    `generation_key` VARCHAR(100) NULL,
     `variance_hm` DECIMAL(10,2) DEFAULT 0.00,
     `status` ENUM('PLANNED', 'DUE_SOON', 'OVERDUE', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'PLANNED',
     `warranty_status` VARCHAR(100) DEFAULT 'No Warranty',
     `planner_note` TEXT NULL,
     FOREIGN KEY (`asset_id`) REFERENCES `assets`(`asset_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `pm_forecast_adjustments` (
+    `adjustment_id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `pm_plan_id` INT NOT NULL,
+    `asset_id` VARCHAR(100) NOT NULL,
+    `adjustment_type` ENUM('METER_CORRECTION','LONG_STANDBY','BREAKDOWN','OPERATION_CHANGE','OTHER') NOT NULL,
+    `original_estimated_date` DATE NULL,
+    `revised_estimated_date` DATE NOT NULL,
+    `target_meter` DECIMAL(12,2) NOT NULL,
+    `current_meter` DECIMAL(12,2) NOT NULL,
+    `usage_rate` DECIMAL(12,4) NULL,
+    `effective_from` DATE NULL,
+    `effective_to` DATE NULL,
+    `status_source` VARCHAR(100) NULL,
+    `reason` VARCHAR(500) NOT NULL,
+    `created_by` INT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY `idx_pm_adjustment_plan` (`pm_plan_id`,`created_at`),
+    KEY `idx_pm_adjustment_asset` (`asset_id`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
@@ -391,12 +425,39 @@ CREATE TABLE `parts` (
     `part_id` INT AUTO_INCREMENT PRIMARY KEY,
     `part_number` VARCHAR(100) NOT NULL UNIQUE,
     `part_name` VARCHAR(150) NOT NULL,
+    `technical_name` VARCHAR(180) NULL,
+    `authenticity` ENUM('GENUINE','NON_GENUINE','UNVERIFIED') NOT NULL DEFAULT 'UNVERIFIED',
+    `part_group` VARCHAR(100) NULL,
     `category` ENUM('Filter', 'Hose', 'Cutting Bit', 'Tire', 'Battery', 'Fast Moving', 'Engine Part', 'Hydraulic', 'Other') DEFAULT 'Other',
     `unit_measure` VARCHAR(20) DEFAULT 'Pcs',
+    `base_uom` VARCHAR(30) NULL,
+    `transaction_uom` VARCHAR(30) NULL,
+    `conversion_factor` DECIMAL(18,6) NOT NULL DEFAULT 1,
     `stock_qty` INT DEFAULT 0,
     `min_stock_qty` INT DEFAULT 2,
     `unit_cost` DECIMAL(15,2) DEFAULT 0.00,
     `location_warehouse` VARCHAR(100) DEFAULT 'Gudang Yard KM 12'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `part_import_staging` (
+    `staging_id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `batch_key` VARCHAR(80) NOT NULL,
+    `row_number` INT NOT NULL,
+    `sku` VARCHAR(100) NULL,
+    `technical_name` VARCHAR(180) NULL,
+    `authenticity` VARCHAR(30) NULL,
+    `part_group` VARCHAR(100) NULL,
+    `base_uom` VARCHAR(30) NULL,
+    `transaction_uom` VARCHAR(30) NULL,
+    `conversion_factor` DECIMAL(18,6) NULL,
+    `warehouse_location` VARCHAR(100) NULL,
+    `opening_balance` DECIMAL(18,6) NULL,
+    `validation_status` ENUM('VALID','INVALID','DUPLICATE') NOT NULL,
+    `validation_errors` TEXT NULL,
+    `imported_by` INT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_part_stage_batch_row` (`batch_key`,`row_number`),
+    KEY `idx_part_stage_status` (`batch_key`,`validation_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `purchase_order_items`;
@@ -405,11 +466,16 @@ DROP TABLE IF EXISTS `purchase_request_items`;
 DROP TABLE IF EXISTS `purchase_requests`;
 CREATE TABLE `purchase_requests` (
     `spb_id` VARCHAR(50) PRIMARY KEY,
+    `parent_spb_id` VARCHAR(50) NULL,
+    `revision_no` INT UNSIGNED NOT NULL DEFAULT 0,
     `wo_id` VARCHAR(50) NOT NULL,
     `asset_id` VARCHAR(100) NULL,
     `requested_by` INT NOT NULL,
     `urgency` ENUM('Normal', 'Emergency') DEFAULT 'Normal',
-    `status` ENUM('Draft', 'Submitted', 'Approved', 'Ordered', 'Issued', 'Closed') DEFAULT 'Submitted',
+    `status` ENUM('Draft', 'Submitted', 'Revision Required', 'Rejected', 'Approved', 'Ordered', 'Issued', 'Closed', 'Cancelled') DEFAULT 'Submitted',
+    `input_revision_no` INT UNSIGNED NOT NULL DEFAULT 0,
+    `input_last_edited_at` DATETIME NULL,
+    `input_last_edited_by` INT NULL,
     `notes` TEXT NULL,
     `requested_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`wo_id`) REFERENCES `work_orders`(`wo_id`) ON DELETE CASCADE,
@@ -420,8 +486,16 @@ CREATE TABLE `purchase_request_items` (
     `id` VARCHAR(100) PRIMARY KEY,
     `spb_id` VARCHAR(50) NOT NULL,
     `part_number` VARCHAR(100) NOT NULL,
+    `part_id` INT NULL,
+    `pm_plan_id` INT NULL,
     `description` VARCHAR(255) NULL,
     `qty_requested` INT NOT NULL DEFAULT 1,
+    `transaction_uom` VARCHAR(30) NULL,
+    `conversion_factor_snapshot` DECIMAL(18,6) NOT NULL DEFAULT 1,
+    `base_quantity` DECIMAL(18,6) NULL,
+    `fulfilled_quantity` DECIMAL(18,6) NOT NULL DEFAULT 0,
+    `fulfilment_pic_user_id` INT NULL,
+    `fulfilled_at` DATETIME NULL,
     `status` VARCHAR(50) NOT NULL DEFAULT 'Menunggu Approval',
     KEY `idx_purchase_request_items_spb` (`spb_id`),
     CONSTRAINT `fk_purchase_request_items_header` FOREIGN KEY (`spb_id`) REFERENCES `purchase_requests` (`spb_id`) ON DELETE CASCADE
@@ -616,6 +690,26 @@ CREATE TABLE `cost_financial_monthly` (
     `variance_amount` DECIMAL(15,2) GENERATED ALWAYS AS (`budget_amount` - `actual_amount`) STORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Lossless source archive for every Markdown file under material/.
+DROP TABLE IF EXISTS `material_documents`;
+CREATE TABLE `material_documents` (
+    `document_id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `relative_path` VARCHAR(512) NOT NULL,
+    `category` VARCHAR(190) NOT NULL,
+    `file_name` VARCHAR(255) NOT NULL,
+    `title` VARCHAR(500) NOT NULL,
+    `content_markdown` LONGTEXT NOT NULL,
+    `content_sha256` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `content_bytes` BIGINT UNSIGNED NOT NULL,
+    `source_modified_at` DATETIME NOT NULL,
+    `mapping_target` VARCHAR(190) NOT NULL DEFAULT 'document_archive',
+    `source_exists` TINYINT(1) NOT NULL DEFAULT 1,
+    `synced_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_material_documents_path` (`relative_path`),
+    KEY `idx_material_documents_category` (`category`,`source_exists`),
+    KEY `idx_material_documents_hash` (`content_sha256`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS `unit_valuations`;
 CREATE TABLE `unit_valuations` (
     `valuation_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -625,9 +719,20 @@ CREATE TABLE `unit_valuations` (
     `total_repair_cost` DECIMAL(15,2) DEFAULT 0.00,
     `purchase_price` DECIMAL(15,2) DEFAULT 0.00,
     `book_value` DECIMAL(15,2) DEFAULT 0.00,
+    `monthly_rental_rate` DECIMAL(15,2) DEFAULT 0.00,
+    `monthly_leasing_installment` DECIMAL(15,2) DEFAULT 0.00,
     `market_price_min` DECIMAL(15,2) DEFAULT 0.00,
     `market_price_max` DECIMAL(15,2) DEFAULT 0.00,
     `raw_market_price_str` VARCHAR(100) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `valuation_access_audit` (
+    `audit_id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `actor_user_id` INT NOT NULL,
+    `action` VARCHAR(30) NOT NULL,
+    `filter_json` JSON NULL,
+    `accessed_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY `idx_valuation_audit_actor_time` (`actor_user_id`, `accessed_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `asset_cost_transactions`;
@@ -1255,7 +1360,7 @@ INSERT INTO `locations` (`location_id`, `location_name`, `location_type`, `regio
 INSERT INTO `users` (`user_id`, `username`, `password_hash`, `full_name`, `role_id`, `assigned_location_id`) VALUES
 (1, 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Administrator Utama', 1, 4),
 (2, 'dany_agung', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dany Agung (Head of Equipment)', 2, 4),
-(3, 'martin_planner', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'P. Martin (Maintenance Planner)', 3, 4),
+(3, 'maintenance_planner', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Maintenance Planner', 3, 4),
 (4, 'rahmad_k', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rahmad K (Mekanik Senior)', 4, 4),
 (5, 'mekanik', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Mekanik Junior / Helper', 5, 4),
 (6, 'joni_septian', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Joni Septian (Mekanik)', 4, 3),
@@ -1276,7 +1381,7 @@ INSERT INTO `user_roles` (`user_id`, `role_id`, `is_primary`) VALUES
 (1, 2, FALSE), -- Admin -> Equipment Manager (Secondary)
 (2, 2, TRUE),  -- Dany Agung -> Equipment Manager
 (2, 3, FALSE), -- Dany Agung -> Maintenance Planner (Secondary)
-(3, 3, TRUE),  -- P. Martin -> Maintenance Planner
+(3, 3, TRUE),  -- Maintenance Planner
 (4, 4, TRUE),  -- Rahmad K -> Mekanik Senior
 (5, 5, TRUE),  -- Urwatul Uska -> Helper Mekanik
 (6, 4, TRUE),  -- Joni -> Mekanik Senior
@@ -1310,7 +1415,7 @@ INSERT INTO `assets` (`asset_id`, `asset_code`, `serial_number`, `license_plate`
 INSERT INTO `work_orders` (`wo_id`, `asset_id`, `location_id`, `issue_description`, `downtime_formatted`, `downtime_minutes`, `status`, `priority`, `assigned_mechanic`) VALUES
 ('WO-26-101', 'DT-00049 - B 9104 ZYT', 4, 'DISMANTLE DISC CLUTCH LIMIT & REPAIR TRANSMISSION', '8 jam 55 menit', 535, 'In Progress', 'High', 'Rahmad K, Suwardi'),
 ('WO-26-102', 'CS-41001', 6, 'OVERLOAD PENGISIAN CEMENT - SYSTEM ERROR MONITOR', '#########################', 0, 'Open', 'Emergency', 'Teknisi XCMG & M. Fajar DC'),
-('WO-26-103', 'PF-00001', 1, 'INSPEKSI PM 500 HM & GANTI FILTER OLI', '2 jam 30 menit', 150, 'Closed', 'Normal', 'P. Martin');
+('WO-26-103', 'PF-00001', 1, 'INSPEKSI PM 500 HM & GANTI FILTER OLI', '2 jam 30 menit', 150, 'Closed', 'Normal', 'Maintenance Planner');
 
 -- 6. SEED PREVENTIVE MAINTENANCE PLANS (Plan Service Juli 2026)
 INSERT INTO `pm_plans` (`asset_id`, `interval_hm`, `current_smr`, `last_service_hm`, `last_service_date`, `target_due_hm`, `variance_hm`, `status`, `warranty_status`, `planner_note`) VALUES
@@ -1346,13 +1451,13 @@ INSERT INTO `head_kpi_assessments` (`period_month`, `period_year`, `indicator_no
 ('Januari', 2026, 9, 'Kepemimpinan', 'Monitoring & Pelaporan Unit', 'Konsisten', 1, 5.00, 'Disiplin update JO mekanik, target RTW, & report harian'),
 ('Januari', 2026, 10, 'Kepemimpinan', 'Inisiatif Percepatan Perbaikan', 'Aktif', 1, 5.00, 'Solusi percepatan (shift tambahan, vendor, prioritas)');
 
--- 10. SEED MAINTENANCE PLANNER COMPETENCY EVALUATION (P. Martin Matrix)
+-- 10. SEED MAINTENANCE PLANNER COMPETENCY EVALUATION
 INSERT INTO `planner_evaluations` (`planner_user_id`, `competency_name`, `job_standard`, `actual_evaluation`, `target_level`, `actual_level`, `action_plan`) VALUES
-(3, 'Dasar Maintenance Alat Berat', 'D3/S1 Teknik Mesin', 'D3 Akuntansi', 4, 2, 'Pelatihan Dasar Teknik Mesin Alat Berat & System Diagnosis'),
+(3, 'Dasar Maintenance Alat Berat', 'D3/S1 Teknik Mesin', 'Perlu verifikasi kompetensi teknis', 4, 2, 'Pelatihan Dasar Teknik Mesin Alat Berat & System Diagnosis'),
 (3, 'PM Scheduling & Meter Reading', 'Update Real-Time Status KM/HM', 'Jadwal terbuat, Update KM tertinggal', 4, 3, 'Standardisasi Audit Meter Reading Harian Operator'),
 (3, 'Estimasi Durasi Repair', 'Akurat per Komponen', 'Belum menguasai estimasi waktu', 4, 2, 'Praktik & Benchmark Standard Job Time per Kategori Breakdown'),
 (3, 'Spare Parts Control & Kitting', 'Parts Ready sebelum Job Start', 'Memahami Logistik, Parts Kitting belum terikat JO', 4, 3, 'Integrasi Form SPB dengan Nomor WO/PM secara Wajib'),
-(3, 'Administrasi & Keuangan KESDMAN', 'Tertib Administrasi', 'Menguasai Administrasi & Akuntansi', 4, 5, 'Dipertahankan sebagai keunggulan kontrol dokumen');
+(3, 'Administrasi & Keuangan KESDMAN', 'Tertib Administrasi', 'Menguasai Administrasi & Pembukuan', 4, 5, 'Dipertahankan sebagai keunggulan kontrol dokumen');
 
 -- 11. SEED HSE ACCIDENTS
 INSERT INTO `accidents` (`accident_id`, `asset_id`, `report_date`, `incident_datetime`, `location_id`, `operator_name`, `operator_tenure`, `chronology`, `weather`, `road_condition`, `lighting_condition`, `severity`, `physical_damage`, `estimated_repair_cost`, `estimated_downtime_days`, `total_financial_loss`, `corrective_action`, `preventive_action`, `is_unit_locked`, `status`) VALUES

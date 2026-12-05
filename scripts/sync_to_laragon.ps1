@@ -58,7 +58,17 @@ $migrationPaths = @(
     (Join-Path $srcDir "scripts\migrate_rbac_matrix_20261026.sql"),
     (Join-Path $srcDir "scripts\migrate_telematics_asset_mappings_26102026.sql"),
     (Join-Path $srcDir "scripts\migrate_fuel_price_setting_26102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_location_relocation_20261029.sql")
+    (Join-Path $srcDir "scripts\migrate_asset_location_relocation_20261029.sql"),
+    (Join-Path $srcDir "scripts\migrate_material_documents.sql"),
+    (Join-Path $srcDir "scripts\migrate_batch16_fleet_governance_views.sql"),
+    (Join-Path $srcDir "scripts\migrate_laporan_keuangan_lpj_2026.sql"),
+    (Join-Path $srcDir "scripts\migrate_employee_attendance_monthly.sql"),
+    (Join-Path $srcDir "scripts\migrate_owner_editable_inputs_20261101.sql"),
+    (Join-Path $srcDir "scripts\migrate_epic42_remove_personal_info.sql"),
+    (Join-Path $srcDir "scripts\migrate_client_feedback_privacy_20261101.sql"),
+    (Join-Path $srcDir "scripts\migrate_client_feedback_operations_20261101.sql"),
+    (Join-Path $srcDir "scripts\migrate_dumptruck_update_20261109.sql"),
+    (Join-Path $srcDir "scripts\migrate_fix_wo_downtime_and_pa_20261204.sql")
 )
 
 if (-not (Test-Path -LiteralPath $laragonRootPath -PathType Container) -or
@@ -189,6 +199,16 @@ foreach ($sub in $uploadSubdirs) {
     }
 }
 
+# Additively sync tracked unit asset files (e.g. photos/docs) without deleting target files
+$sourceUnitsDir = Join-Path $sourceUploads 'assets\units'
+$targetUnitsDir = Join-Path $targetUploads 'assets\units'
+if (Test-Path $sourceUnitsDir) {
+    if (-not (Test-Path $targetUnitsDir)) {
+        New-Item -Path $targetUnitsDir -ItemType Directory -Force | Out-Null
+    }
+    & robocopy $sourceUnitsDir $targetUnitsDir /E /XO /R:2 /W:1 | Out-Null
+}
+
 
 # Database writes require explicit -ImportDatabase. When database is preserved,
 # we still apply idempotent additive migrations so missing columns do not break the APIs.
@@ -231,7 +251,14 @@ if (-not $ImportDatabase) {
             (Join-Path $srcDir 'scripts\migrate_batch7_lho_operations.php'),
             (Join-Path $srcDir 'scripts\migrate_batch8_pm_plan_july2026.php'),
             (Join-Path $srcDir 'scripts\migrate_batch9_pm_plan_september2026.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php')
+            (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php'),
+            (Join-Path $srcDir 'scripts\migrate_batch11_komtrax_jul_sep_2026.php'),
+            (Join-Path $srcDir 'scripts\merge_live_host_data_20261029.php'),
+            (Join-Path $srcDir 'scripts\migrate_batch12_sold_assets_archive.php'),
+            (Join-Path $srcDir 'scripts\migrate_batch13_legacy_offhire_demobilization.php'),
+            (Join-Path $srcDir 'scripts\migrate_batch14_alias_consolidation_placeholder_cleanup.php'),
+            (Join-Path $srcDir 'scripts\migrate_batch15_project_location_alignment.php'),
+            (Join-Path $srcDir 'scripts\migrate_batch16_fleet_governance_views.php')
         )
         foreach ($bScript in $equipmentBatchScripts) {
             if ($phpExe -and (Test-Path $bScript)) {
@@ -240,6 +267,54 @@ if (-not $ImportDatabase) {
             }
         }
         Write-Host "Equipment Report January 2026 Batch 1-7 verified." -ForegroundColor Green
+
+        $clientFeedbackPhpScripts = @(
+            (Join-Path $srcDir 'scripts\migrate_master_parts_dany_fadly.php'),
+            (Join-Path $srcDir 'scripts\migrate_normalize_assets_samsul.php')
+        )
+        foreach ($cfScript in $clientFeedbackPhpScripts) {
+            if ($phpExe -and (Test-Path $cfScript)) {
+                $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+                & $phpExe $cfScript | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "Client feedback migration failed: $(Split-Path $cfScript -Leaf)" }
+            }
+        }
+        Write-Host "Client feedback Master Parts (Dany/Fadly) & Asset Normalization (Samsul) verified." -ForegroundColor Green
+
+        # Legacy batch scripts can restore superseded placeholder identities.
+        # Re-run the scoped reconciliations last so the newest operational sources win.
+        $dumptruckReconciliation = Join-Path $srcDir 'scripts\migrate_dumptruck_update_20261109.sql'
+        if (Test-Path $dumptruckReconciliation) {
+            $mysqlDumptruckPath = $dumptruckReconciliation.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlDumptruckPath"
+            if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final UPDATE DUMPTRUCK gagal.' }
+            Write-Host "Dump truck operational reconciliation verified last." -ForegroundColor Green
+        }
+
+        $woDowntimeFix = Join-Path $srcDir 'scripts\migrate_fix_wo_downtime_and_pa_20261204.sql'
+        if (Test-Path $woDowntimeFix) {
+            $mysqlWoFixPath = $woDowntimeFix.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlWoFixPath"
+            if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final downtime WO & PA gagal.' }
+            Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
+        }
+
+        $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
+        if ($phpExe -and (Test-Path $materialSyncScript)) {
+            $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+            & $phpExe $materialSyncScript --apply
+            if ($LASTEXITCODE -ne 0) {
+                throw 'Sinkronisasi Markdown material ke database gagal.'
+            }
+            Write-Host "Material Markdown archive synchronized and hash-verified." -ForegroundColor Green
+        }
+
+        $notifRbacScript = Join-Path $srcDir 'scripts\migrate_notification_recipients_rbac_20261027.php'
+        if ($phpExe -and (Test-Path $notifRbacScript)) {
+            $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+            & $phpExe $notifRbacScript | Out-Null
+            Write-Host "Notification recipients aligned with RBAC matrix." -ForegroundColor Green
+        }
     }
 } elseif ($mysqlExe -and (Test-Path $mysqlExe)) {
     Write-Host "`n[2/4] Importing explicitly selected local MySQL database '$DbName'..." -ForegroundColor Cyan
@@ -353,7 +428,14 @@ if (-not $ImportDatabase) {
         (Join-Path $srcDir 'scripts\migrate_batch7_lho_operations.php'),
         (Join-Path $srcDir 'scripts\migrate_batch8_pm_plan_july2026.php'),
         (Join-Path $srcDir 'scripts\migrate_batch9_pm_plan_september2026.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php')
+        (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php'),
+        (Join-Path $srcDir 'scripts\migrate_batch11_komtrax_jul_sep_2026.php'),
+        (Join-Path $srcDir 'scripts\merge_live_host_data_20261029.php'),
+        (Join-Path $srcDir 'scripts\migrate_batch12_sold_assets_archive.php'),
+        (Join-Path $srcDir 'scripts\migrate_batch13_legacy_offhire_demobilization.php'),
+        (Join-Path $srcDir 'scripts\migrate_batch14_alias_consolidation_placeholder_cleanup.php'),
+        (Join-Path $srcDir 'scripts\migrate_batch15_project_location_alignment.php'),
+        (Join-Path $srcDir 'scripts\migrate_batch16_fleet_governance_views.php')
     )
     foreach ($bScript in $equipmentBatchScripts) {
         if ($phpExe -and (Test-Path $bScript)) {
@@ -362,6 +444,47 @@ if (-not $ImportDatabase) {
         }
     }
     Write-Host "Equipment Report January 2026 Batch 1-7 verified." -ForegroundColor Green
+
+    $clientFeedbackPhpScripts = @(
+        (Join-Path $srcDir 'scripts\migrate_master_parts_dany_fadly.php'),
+        (Join-Path $srcDir 'scripts\migrate_normalize_assets_samsul.php')
+    )
+    foreach ($cfScript in $clientFeedbackPhpScripts) {
+        if ($phpExe -and (Test-Path $cfScript)) {
+            $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+            & $phpExe $cfScript | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Client feedback migration failed: $(Split-Path $cfScript -Leaf)" }
+        }
+    }
+    Write-Host "Client feedback Master Parts (Dany/Fadly) & Asset Normalization (Samsul) verified." -ForegroundColor Green
+
+    # Legacy batch scripts can restore superseded placeholder identities.
+    # Re-run the scoped reconciliations last so the newest operational sources win.
+    $dumptruckReconciliation = Join-Path $srcDir 'scripts\migrate_dumptruck_update_20261109.sql'
+    if (Test-Path $dumptruckReconciliation) {
+        $mysqlDumptruckPath = $dumptruckReconciliation.Replace('\', '/')
+        & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlDumptruckPath"
+        if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final UPDATE DUMPTRUCK gagal.' }
+        Write-Host "Dump truck operational reconciliation verified last." -ForegroundColor Green
+    }
+
+    $woDowntimeFix = Join-Path $srcDir 'scripts\migrate_fix_wo_downtime_and_pa_20261204.sql'
+    if (Test-Path $woDowntimeFix) {
+        $mysqlWoFixPath = $woDowntimeFix.Replace('\', '/')
+        & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlWoFixPath"
+        if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final downtime WO & PA gagal.' }
+        Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
+    }
+
+    $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
+    if ($phpExe -and (Test-Path $materialSyncScript)) {
+        $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+        & $phpExe $materialSyncScript --apply
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Sinkronisasi Markdown material ke database gagal.'
+        }
+        Write-Host "Material Markdown archive synchronized and hash-verified." -ForegroundColor Green
+    }
 
     $notifRbacScript = Join-Path $srcDir 'scripts\migrate_notification_recipients_rbac_20261027.php'
     if ($phpExe -and (Test-Path $notifRbacScript)) {

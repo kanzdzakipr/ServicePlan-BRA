@@ -649,6 +649,9 @@
     }
 
     async function build(options = {}) {
+        if (!global.JSZip && typeof global.ensureJsZipLoaded === 'function') {
+            await global.ensureJsZipLoaded();
+        }
         if (!global.JSZip) throw new Error('Pustaka pembentuk XLSX belum siap.');
         const zip = new global.JSZip();
         zip.file('[Content_Types].xml', contentTypesXml());
