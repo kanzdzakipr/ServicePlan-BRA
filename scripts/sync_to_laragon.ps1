@@ -70,7 +70,14 @@ $migrationPaths = @(
     (Join-Path $srcDir "scripts\migrate_dumptruck_update_20261109.sql"),
     (Join-Path $srcDir "scripts\migrate_fix_wo_downtime_and_pa_20261204.sql"),
     (Join-Path $srcDir "scripts\migrate_fix_7_technical_bugs_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_gelombang1_20261205.sql")
+    (Join-Path $srcDir "scripts\migrate_gelombang1_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_b2_gps_cartrack_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_b3_daily_status_warnings_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_b4_wo_mechanic_offline_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_b5_warehouse_procurement_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_b6_notifications_escalation_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_b7_finance_fuel_history_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_b9_trial_golive_20261205.sql")
 )
 
 if (-not (Test-Path -LiteralPath $laragonRootPath -PathType Container) -or
@@ -526,6 +533,14 @@ if (-not $ImportDatabase) {
         & $phpExe $productivityAuditScript 'September 2026' | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Productivity/KOMTRAX synchronization audit failed.' }
         Write-Host "Productivity/KOMTRAX September 2026 synchronization verified." -ForegroundColor Green
+    }
+
+    $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_fix_7_technical_bugs_20261205.sql'
+    if (Test-Path $sevenBugsFix) {
+        $mysqlSevenBugsPath = $sevenBugsFix.Replace('\', '/')
+        & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlSevenBugsPath"
+        if ($LASTEXITCODE -ne 0) { throw 'Migrasi perbaikan 7 bug teknis (2026-12-05) gagal.' }
+        Write-Host "7 technical bugs SQL migration verified." -ForegroundColor Green
     }
 
     $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
