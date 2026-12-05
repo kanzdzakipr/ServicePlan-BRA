@@ -567,6 +567,53 @@ switch ($method) {
                 ]);
                 $movementId = (int) $db->lastInsertId();
 
+                // Dispatch system notification for asset relocation
+                try {
+                    require_once dirname(__DIR__) . '/core/NotificationAudience.php';
+                    $fromLocName = 'Lokasi Awal';
+                    if ($fromLocationId !== null) {
+                        $stOrig = $db->prepare('SELECT location_name FROM locations WHERE location_id = ?');
+                        $stOrig->execute([$fromLocationId]);
+                        $fromLocName = (string) ($stOrig->fetchColumn() ?: 'Lokasi Awal');
+                    }
+                    $actorName = trim((string) ($actor['full_name'] ?? $actor['username'] ?? 'Petugas'));
+                    $actorRole = trim((string) ($actor['primary_role'] ?? 'Staff'));
+                    $notifTitle = "Mutasi Unit {$id} ke {$targetLoc['location_name']}";
+                    $notifMsg = "Unit {$id} berhasil dimutasi dari {$fromLocName} ke {$targetLoc['location_name']}. Keperluan: {$fullNotes}";
+                    $notifRelated = [
+                        'table' => 'asset_movements',
+                        'movement_id' => $movementId,
+                        'asset_id' => $id,
+                        'from_location_id' => $fromLocationId,
+                        'to_location_id' => $toLocationId,
+                        'location_id' => $toLocationId,
+                    ];
+                    $stNotif = $db->prepare('
+                        INSERT INTO system_notifications
+                        (menu_name, user_name, user_role, action_type, title, message, involved_parties_json, related_tables_json, is_read, created_at)
+                        VALUES (:menu, :user_name, :user_role, :action_type, :title, :message, :parties, :related, 0, NOW())
+                    ');
+                    $stNotif->execute([
+                        ':menu' => 'Asset Management',
+                        ':user_name' => $actorName,
+                        ':user_role' => $actorRole,
+                        ':action_type' => 'RELOCATE_ASSET',
+                        ':title' => $notifTitle,
+                        ':message' => $notifMsg,
+                        ':parties' => json_encode([], JSON_UNESCAPED_UNICODE),
+                        ':related' => json_encode($notifRelated, JSON_UNESCAPED_UNICODE),
+                    ]);
+                    $notifId = (int) $db->lastInsertId();
+                    if ($notifId > 0) {
+                        NotificationAudience::deliverNotification($db, $notifId, $toLocationId, $actorId, 'Asset Management', 'RELOCATE_ASSET');
+                        if ($actorId !== null) {
+                            NotificationAudience::deliverSelf($db, $notifId, $actorId, $toLocationId);
+                        }
+                    }
+                } catch (Throwable $eNotif) {
+                    error_log('Notification for asset relocation failed: ' . $eNotif->getMessage());
+                }
+
                 $db->commit();
                 api_json_response(200, [
                     'status' => 'success',
@@ -577,8 +624,10 @@ switch ($method) {
                         'from_location_id' => $fromLocationId,
                         'to_location_id' => $toLocationId,
                         'to_location_name' => $targetLoc['location_name'],
+                        'bast_number' => $bastNumber,
                         'movement_date' => $movementDate,
                         'notes' => $fullNotes,
+                        'document_url' => "api/asset_movement_document.php?movement_id={$movementId}",
                     ],
                 ]);
             } catch (Throwable $e) {

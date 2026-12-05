@@ -9344,7 +9344,11 @@
                     }
                 }
 
-                alert(`Berhasil! Unit ${assetId} telah dimutasi ke ${targetLocName}.`);
+                const docUrl = json.data?.document_url || (json.data?.movement_id ? `api/asset_movement_document.php?movement_id=${json.data.movement_id}` : null);
+                const openDoc = confirm(`Berhasil! Unit ${assetId} telah dimutasi ke ${targetLocName}.\n\nApakah Anda ingin membuka/mencetak Surat Jalan BAST Mutasi sekarang?`);
+                if (openDoc && docUrl) {
+                    window.open(docUrl, '_blank');
+                }
             } catch (err) {
                 console.error(err);
                 if (alertEl) {
@@ -9481,9 +9485,12 @@
                                     </span>
                                 </div>
                                 ${row.notes ? `<div style="font-size:0.82rem; color:#334155; margin-bottom:6px;"><strong>Keperluan:</strong> ${escapeHtml(row.notes)}</div>` : ''}
-                                <div style="font-size:0.73rem; color:#64748b; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                                    ${row.bast_number ? `<span><i class="fa-solid fa-file-contract"></i> <strong>BAST:</strong> ${escapeHtml(row.bast_number)}</span><span>&bull;</span>` : ''}
-                                    <span><i class="fa-solid fa-user-check"></i> ${escapeHtml(row.requested_by_name || 'Petugas')}</span>
+                                <div style="font-size:0.73rem; color:#64748b; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px; border-top:1px dashed #e2e8f0; padding-top:6px;">
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        ${row.bast_number ? `<span><i class="fa-solid fa-file-contract"></i> <strong>BAST:</strong> ${escapeHtml(row.bast_number)}</span><span>&bull;</span>` : ''}
+                                        <span><i class="fa-solid fa-user-check"></i> ${escapeHtml(row.requested_by_name || 'Petugas')}</span>
+                                    </div>
+                                    <a href="api/asset_movement_document.php?movement_id=${encodeURIComponent(row.movement_id)}" target="_blank" class="btn btn-sm" style="font-size:0.72rem; padding:2px 8px; background:#eff6ff; color:#0284c7; border:1px solid #bfdbfe; border-radius:4px; text-decoration:none; display:inline-flex; align-items:center; gap:4px; font-weight:600;" title="Cetak Surat Jalan / BAST Mutasi"><i class="fa-solid fa-print"></i> Cetak BAST</a>
                                 </div>
                             </div>
                         `).join('');

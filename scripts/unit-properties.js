@@ -1170,9 +1170,12 @@
                     const dest = m.to_location || asset.location || 'Yard Duri';
                     const orig = m.from_location || 'Lokasi Awal';
                     const noteText = m.notes ? escapeHtml(m.notes) : 'Mobilisasi unit untuk operasional site.';
+                    const printBtn = m.movement_id
+                        ? `<a href="api/asset_movement_document.php?movement_id=${encodeURIComponent(m.movement_id)}" target="_blank" class="btn btn-sm btn-outline-secondary" style="font-size:0.7rem; padding:2px 7px; margin-left:6px; border-radius:4px; text-decoration:none; display:inline-flex; align-items:center; gap:4px;" title="Cetak Surat Jalan / BAST Mutasi"><i class="fa-solid fa-print"></i> BAST</a>`
+                        : '';
                     return `
                         <tr>
-                            <td><strong>${escapeHtml(m.bast_number || '-')}</strong></td>
+                            <td><strong>${escapeHtml(m.bast_number || '-')}</strong>${printBtn}</td>
                             <td>${escapeHtml(formatDisplayDate(m.movement_date))}</td>
                             <td>${escapeHtml(orig)} &rarr; <a href="javascript:void(0)" class="site-prop-hover-link" onclick="window.openSiteProperties('${escapeHtml(dest)}', 'unit-properties'); return false;" title="Buka Detail Lembar Site ${escapeHtml(dest)}"><span class="site-name-text">${escapeHtml(dest)}</span> <i class="fa-solid fa-arrow-up-right-from-square site-prop-hover-icon"></i></a></td>
                             <td>${noteText}</td>

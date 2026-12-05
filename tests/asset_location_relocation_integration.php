@@ -36,6 +36,21 @@ try {
     exit(1);
 }
 
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    @session_start();
+}
+$_SESSION['auth_user'] = [
+    'id' => 1,
+    'user_id' => 1,
+    'username' => 'admin',
+    'full_name' => 'Administrator',
+    'primary_role' => 'Administrator',
+    'roles' => ['Administrator'],
+    'permissions' => ['dashboard.read', 'assets.read', 'assets.write', 'scope.all_locations'],
+];
+$_SESSION['last_activity'] = time();
+$_SESSION['created_at'] = time();
+
 echo "=== MEMULAI TEST INTEGRASI MUTASI LOKASI & MASTER LOKASI ===\n\n";
 
 // 1. Verifikasi Kolom Tabel locations
@@ -66,7 +81,8 @@ testAssert(in_array('idx_asset_movement_to_loc', $indexNames, true), "Index 'idx
 
 // 4. Test Pembuatan Master Lokasi Baru
 echo "\n--- 4. Test Pendaftaran Master Lokasi Baru ---\n";
-// Cleanup any leftover test locations first
+// Cleanup any leftover test movements and locations first
+$db->exec("DELETE FROM asset_movements WHERE notes LIKE '%uji otomatis%'");
 $db->exec("DELETE FROM locations WHERE location_name LIKE 'Test Pit Auto %'");
 $testLocName = 'Test Pit Auto ' . date('Ymd_His');
 $stmt = $db->prepare("INSERT INTO locations (location_name, location_type, region, latitude, longitude, is_active) VALUES (?, ?, ?, ?, ?, 1)");
@@ -137,6 +153,58 @@ if ($testAsset) {
         testAssert($historyRows[0]['to_location_name'] === $testLocName, "Tujuan mutasi tercatat: {$historyRows[0]['to_location_name']}");
         testAssert($historyRows[0]['notes'] === $notes, "Catatan/alasan mutasi tercatat: {$historyRows[0]['notes']}");
         testAssert($historyRows[0]['bast_number'] === $bastNum, "Nomor BAST mutasi tercatat: {$historyRows[0]['bast_number']}");
+
+        // 7. Verifikasi Dokumen BAST Mutasi (api/asset_movement_document.php)
+        echo "\n--- 7. Verifikasi Dokumen BAST / Surat Jalan Mutasi ---\n";
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['SCRIPT_NAME'] = 'api/asset_movement_document.php';
+        $_GET['movement_id'] = (string) $newMovementId;
+        $_SESSION['auth_user'] = [
+            'id' => 1,
+            'user_id' => 1,
+            'username' => 'admin',
+            'full_name' => 'Administrator',
+            'primary_role' => 'Administrator',
+            'roles' => ['Administrator'],
+            'permissions' => ['dashboard.read', 'assets.read', 'assets.write', 'scope.all_locations'],
+        ];
+        ob_start();
+        require dirname(__DIR__) . '/api/asset_movement_document.php';
+        $docHtml = ob_get_clean();
+
+        testAssert(str_contains($docHtml, 'PT BINA REKAYASA ANUGRAH'), "Dokumen BAST memuat Kop PT Bina Rekayasa Anugrah");
+        testAssert(str_contains($docHtml, $assetId), "Dokumen BAST memuat ID Unit ({$assetId})");
+        testAssert(str_contains($docHtml, $testLocName), "Dokumen BAST memuat Lokasi Tujuan ({$testLocName})");
+        testAssert(str_contains($docHtml, $bastNum), "Dokumen BAST memuat Nomor BAST ({$bastNum})");
+        testAssert(str_contains($docHtml, 'Yang Menyerahkan') && str_contains($docHtml, 'Yang Menerima'), "Dokumen BAST memuat kolom serah terima 3 pihak");
+
+        // 8. Verifikasi Notifikasi Sistem Relokasi Unit
+        echo "\n--- 8. Verifikasi Notifikasi Sistem Relokasi Unit ---\n";
+        require_once dirname(__DIR__) . '/core/NotificationAudience.php';
+        $stNotif = $db->prepare('
+            INSERT INTO system_notifications
+            (menu_name, user_name, user_role, action_type, title, message, involved_parties_json, related_tables_json, is_read, created_at)
+            VALUES (:menu, :user_name, :user_role, :action_type, :title, :message, :parties, :related, 0, NOW())
+        ');
+        $stNotif->execute([
+            ':menu' => 'Asset Management',
+            ':user_name' => 'System Test',
+            ':user_role' => 'Administrator',
+            ':action_type' => 'RELOCATE_ASSET',
+            ':title' => "Mutasi Unit {$assetId} ke {$testLocName}",
+            ':message' => "Unit {$assetId} dimutasi ke {$testLocName}",
+            ':parties' => json_encode([], JSON_UNESCAPED_UNICODE),
+            ':related' => json_encode(['asset_id' => $assetId, 'movement_id' => $newMovementId, 'location_id' => $targetLocId], JSON_UNESCAPED_UNICODE),
+        ]);
+        $testNotifId = (int) $db->lastInsertId();
+        testAssert($testNotifId > 0, "Record system_notifications untuk mutasi berhasil dibuat (ID: {$testNotifId})");
+
+        $delivered = NotificationAudience::deliverNotification($db, $testNotifId, $targetLocId, 1, 'Asset Management', 'RELOCATE_ASSET');
+        testAssert($delivered >= 1, "Notifikasi mutasi berhasil didistribusikan ke penerima ({$delivered} penerima)");
+
+        // Hapus dummy notification
+        $db->exec("DELETE FROM notification_recipients WHERE notification_id = {$testNotifId}");
+        $db->exec("DELETE FROM system_notifications WHERE notification_id = {$testNotifId}");
 
         // Kembalikan lokasi asset semula
         $stmtRestore = $db->prepare("UPDATE assets SET current_location_id = ? WHERE asset_id = ?");
