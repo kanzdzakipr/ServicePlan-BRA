@@ -299,6 +299,14 @@ if (-not $ImportDatabase) {
             Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
         }
 
+        $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_fix_7_technical_bugs_20261205.sql'
+        if (Test-Path $sevenBugsFix) {
+            $mysqlSevenBugsPath = $sevenBugsFix.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlSevenBugsPath"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi perbaikan 7 bug teknis (2026-12-05) gagal.' }
+            Write-Host "7 technical bugs SQL migration verified." -ForegroundColor Green
+        }
+
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
         if ($phpExe -and (Test-Path $materialSyncScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword

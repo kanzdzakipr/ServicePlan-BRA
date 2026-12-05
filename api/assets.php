@@ -49,6 +49,43 @@ function nullable_asset_text(array $data, string $key, int $maxLength): ?string
     return $value;
 }
 
+function assets_latest_snapshot_join_sql(PDO $db): string
+{
+    static $cachedJoin = null;
+    if ($cachedJoin !== null) {
+        return $cachedJoin;
+    }
+    try {
+        $viewCheck = $db->query("SHOW FULL TABLES WHERE Table_type = 'VIEW' AND Tables_in_" . preg_replace('/[^a-zA-Z0-9_]/', '', (string) $db->query('SELECT DATABASE()')->fetchColumn()) . " = 'v_asset_latest_operational_snapshot'");
+        if ($viewCheck && $viewCheck->fetch()) {
+            $cachedJoin = 'LEFT JOIN v_asset_latest_operational_snapshot ops ON ops.asset_id = a.asset_id';
+            return $cachedJoin;
+        }
+    } catch (Throwable $e) {
+        // Fallback below if SHOW FULL TABLES fails
+    }
+
+    // Inline subquery fallback equivalent to v_asset_latest_operational_snapshot
+    $cachedJoin = "LEFT JOIN (
+        SELECT s.resolved_asset_id AS asset_id,
+               s.report_date AS operational_report_date,
+               GROUP_CONCAT(DISTINCT s.source_unit_code ORDER BY s.source_unit_code ASC SEPARATOR ', ') AS operational_source_unit_codes,
+               MAX(s.source_file) AS operational_source_file,
+               MAX(s.location_label) AS operational_source_location,
+               MAX(s.condition_text) AS operational_source_condition,
+               MAX(s.resolution_state) AS operational_resolution_state
+        FROM asset_operational_snapshots s
+        INNER JOIN (
+            SELECT resolved_asset_id, MAX(report_date) AS report_date
+            FROM asset_operational_snapshots
+            WHERE resolved_asset_id IS NOT NULL
+            GROUP BY resolved_asset_id
+        ) latest ON latest.resolved_asset_id = s.resolved_asset_id AND latest.report_date = s.report_date
+        GROUP BY s.resolved_asset_id, s.report_date
+    ) ops ON ops.asset_id = a.asset_id";
+    return $cachedJoin;
+}
+
 switch ($method) {
     case 'GET':
         AuthMiddleware::checkAccess('asset', 'R');
@@ -75,6 +112,50 @@ switch ($method) {
         }
         $scope = api_location_scope_clause('a', 'asset_list_location_id');
 
+        if (($_GET['operational_snapshots'] ?? '') === '1') {
+            $snapSql = "SELECT s.snapshot_id, s.report_date, s.source_file, s.source_section,
+                               s.source_row_no, s.source_unit_code, s.license_plate,
+                               s.location_label, s.condition_text, s.normalized_status,
+                               s.resolved_asset_id, s.resolution_state, s.created_at,
+                               a.asset_code, a.hull_number, a.category, l.location_name
+                        FROM asset_operational_snapshots s
+                        INNER JOIN assets a ON a.asset_id = s.resolved_asset_id
+                        LEFT JOIN locations l ON l.location_id = a.current_location_id
+                        WHERE 1 = 1";
+            $snapParams = $scope['params'];
+            if ($scope['sql'] !== '') {
+                $snapSql .= ' AND (' . $scope['sql'] . ')';
+            }
+            $filterAssetId = trim((string) ($_GET['asset_id'] ?? ''));
+            if ($filterAssetId !== '') {
+                api_require_asset_access($db, $filterAssetId);
+                $snapSql .= ' AND s.resolved_asset_id = :snap_asset_id';
+                $snapParams[':snap_asset_id'] = $filterAssetId;
+            }
+            $dateFrom = trim((string) ($_GET['date_from'] ?? ''));
+            if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                $snapSql .= ' AND s.report_date >= :snap_date_from';
+                $snapParams[':snap_date_from'] = $dateFrom;
+            }
+            $dateTo = trim((string) ($_GET['date_to'] ?? ''));
+            if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                $snapSql .= ' AND s.report_date <= :snap_date_to';
+                $snapParams[':snap_date_to'] = $dateTo;
+            }
+            $limit = max(1, min(500, (int) ($_GET['limit'] ?? 200)));
+            $snapSql .= " ORDER BY s.report_date DESC, s.snapshot_id DESC LIMIT {$limit}";
+            $snapStmt = $db->prepare($snapSql);
+            $snapStmt->execute($snapParams);
+            $snapRows = $snapStmt->fetchAll(PDO::FETCH_ASSOC);
+            api_json_response(200, [
+                'status' => 'success',
+                'count' => count($snapRows),
+                'data' => $snapRows,
+            ]);
+        }
+
+        $opsJoin = assets_latest_snapshot_join_sql($db);
+
         if (isset($_GET['id'])) {
             $sql = "SELECT a.*, l.location_name as location_name,
                            ops.operational_report_date, ops.operational_source_unit_codes,
@@ -84,7 +165,7 @@ switch ($method) {
                            EXISTS(SELECT 1 FROM asset_movements am WHERE am.asset_id = a.asset_id) AS has_movement
                     FROM assets a 
                     LEFT JOIN locations l ON a.current_location_id = l.location_id
-                    LEFT JOIN v_asset_latest_operational_snapshot ops ON ops.asset_id = a.asset_id
+                    {$opsJoin}
                     WHERE a.asset_id = :id
                       AND NOT EXISTS (
                           SELECT 1 FROM archived_items arc 
@@ -140,7 +221,7 @@ switch ($method) {
                            EXISTS(SELECT 1 FROM asset_movements am WHERE am.asset_id = a.asset_id) AS has_movement
                     FROM assets a 
                     LEFT JOIN locations l ON a.current_location_id = l.location_id
-                    LEFT JOIN v_asset_latest_operational_snapshot ops ON ops.asset_id = a.asset_id
+                    {$opsJoin}
                     WHERE NOT EXISTS (
                         SELECT 1 FROM archived_items arc 
                         WHERE arc.item_type = 'asset' AND arc.item_id = a.asset_id

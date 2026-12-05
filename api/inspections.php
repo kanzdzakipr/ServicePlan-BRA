@@ -84,6 +84,7 @@ switch ($method) {
                     ':summary' => $summary,
                     ':payload' => json_encode($ins)
                 ]);
+                $insId = (int) $db->lastInsertId();
 
                 // Auto-create notification entry in system_notifications
                 try {
@@ -91,7 +92,7 @@ switch ($method) {
                     $titleStr = ($result === 'FAIL') ? "Inspeksi P2H Ditolak - {$assetId} (BREAKDOWN)" : "Form P2H #{$insId} Disetujui ({$assetId})";
                     $msgStr = "Inspector memasukkan data inspeksi P2H untuk unit {$assetId}. Hasil: {$result}. " . ($summary ? "Catatan: {$summary}" : "");
                     
-                    $assetLocStmt = $db->prepare("SELECT location_id FROM assets WHERE asset_id = :aid LIMIT 1");
+                    $assetLocStmt = $db->prepare("SELECT current_location_id FROM assets WHERE asset_id = :aid LIMIT 1");
                     $assetLocStmt->execute([':aid' => $assetId]);
                     $locId = $assetLocStmt->fetchColumn();
                     $locId = ($locId !== false && $locId !== null) ? (int)$locId : null;

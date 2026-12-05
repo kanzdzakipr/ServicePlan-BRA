@@ -546,6 +546,54 @@ if ($method === 'GET') {
         ]);
     }
 
+    if ($action === 'attendance_daily') {
+        $location = people_kpi_require_location($db, $_GET['location_id'] ?? api_current_location_id());
+        $locationId = (int) $location['location_id'];
+        $filterUserId = isset($_GET['user_id']) && $_GET['user_id'] !== '' ? (int) $_GET['user_id'] : null;
+
+        $sql = "
+            SELECT
+                d.daily_log_id,
+                d.attendance_month_id,
+                d.user_id,
+                COALESCE(u.full_name, m.employee_name, m.role_snapshot) AS employee_name,
+                m.role_snapshot,
+                m.department,
+                m.period_key,
+                d.log_date,
+                d.status_code,
+                d.clock_in,
+                d.clock_out,
+                d.overtime_hours,
+                d.notes,
+                l.location_name
+            FROM employee_attendance_daily d
+            INNER JOIN employee_attendance_monthly m ON m.attendance_month_id = d.attendance_month_id
+            LEFT JOIN users u ON u.user_id = d.user_id
+            LEFT JOIN locations l ON l.location_id = m.location_id
+            WHERE m.period_key = :period
+              AND m.location_id = :location_id
+        ";
+        $params = [':period' => $period, ':location_id' => $locationId];
+        if ($filterUserId !== null && $filterUserId > 0) {
+            $sql .= ' AND d.user_id = :user_id';
+            $params[':user_id'] = $filterUserId;
+        }
+        $sql .= ' ORDER BY d.log_date DESC, employee_name ASC LIMIT 1000';
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        api_json_response(200, [
+            'status' => 'success',
+            'period' => $period,
+            'location' => $location,
+            'total' => count($rows),
+            'data' => $rows
+        ]);
+    }
+
     if ($action === 'spl_reviews') {
         $location = people_kpi_require_location($db, $_GET['location_id'] ?? api_current_location_id());
         $locationId = (int) $location['location_id'];
