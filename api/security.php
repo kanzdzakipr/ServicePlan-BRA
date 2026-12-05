@@ -653,6 +653,7 @@ function api_route_permission(): ?string
         'init.php' => 'dashboard.read',
         'assets.php' => $readWrite('assets.read', 'assets.write'),
         'gps.php' => $readWrite('assets.read', 'assets.write'),
+        'daily_monitor.php' => $readWrite('dashboard.read', 'assets.write'),
         'unit_properties.php' => 'assets.read',
         'asset_files.php' => $readWrite('assets.read', 'assets.write'),
         'asset_movement_document.php' => 'assets.read',

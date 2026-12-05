@@ -572,9 +572,61 @@ try {
 
             <!-- VIEW: MONITORING UNIT (Sesuai Permintaan User) -->
             <div id="view-monitoring" class="view-section">
-                <div class="monitoring-title-row" style="margin-bottom:12px;">
+                <div class="monitoring-title-row" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div>
-                        <h1 class="page-title" style="margin:0;">Monitoring Unit</h1>
+                        <h1 class="page-title" style="margin:0;">View Monitor &amp; Status Harian</h1>
+                        <small style="color:#64748b;">Rekap pagi per proyek, missing report, unit PA &lt; 90%, warning operasional, dan tindak lanjut PIC.</small>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <input type="date" id="b3MonitorDate" class="form-control" style="padding:5px 10px; font-size:0.82rem; border-radius:6px; border:1px solid #cbd5e1;" onchange="loadB3ViewMonitor()">
+                        <button type="button" onclick="openB3DailyStatusModal()" class="btn btn-sm btn-primary" style="font-size:0.82rem; padding:6px 12px;"><i class="fa-solid fa-clipboard-check"></i> Catat Status Harian</button>
+                        <button type="button" onclick="evaluateB3Warnings()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;"><i class="fa-solid fa-triangle-exclamation"></i> Evaluasi Warning</button>
+                        <button type="button" onclick="loadB3ViewMonitor()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;"><i class="fa-solid fa-rotate"></i></button>
+                    </div>
+                </div>
+
+                <!-- B3 View Monitor KPI & Status Strip -->
+                <div id="b3MonitorKpiStrip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:14px;">
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:0.74rem; color:#64748b; font-weight:600;">Aktif / Nonaktif</div>
+                        <div id="b3KpiActiveInactive" style="font-size:1.15rem; font-weight:800; color:#0f172a;">- / -</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #fecaca; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('pa90')">
+                        <div style="font-size:0.74rem; color:#b91c1c; font-weight:600;">Unit PA &lt; 90%</div>
+                        <div id="b3KpiBelowPa90" style="font-size:1.15rem; font-weight:800; color:#b91c1c;">-</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('recap')">
+                        <div style="font-size:0.74rem; color:#b45309; font-weight:600;">Missing Report Harian</div>
+                        <div id="b3KpiMissingReport" style="font-size:1.15rem; font-weight:800; color:#b45309;">-</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #fed7aa; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('warnings')">
+                        <div style="font-size:0.74rem; color:#9a3412; font-weight:600;">Warning Terbuka</div>
+                        <div id="b3KpiOpenWarnings" style="font-size:1.15rem; font-weight:800; color:#9a3412;">-</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:0.74rem; color:#64748b; font-weight:600;">WO / Pengadaan Terlambat</div>
+                        <div id="b3KpiOverdueOps" style="font-size:1.05rem; font-weight:800; color:#334155;">- / -</div>
+                        <div id="b3KpiCostRevStatus" style="font-size:0.68rem; color:#64748b; margin-top:2px;">Biaya-Pendapatan: Menunggu B7</div>
+                    </div>
+                </div>
+
+                <!-- B3 View Monitor Tabs Panel -->
+                <div class="panel" style="margin-bottom:14px;">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" id="b3TabBtnRecap" onclick="switchB3Tab('recap')" class="btn btn-sm btn-primary" style="font-size:0.8rem; padding:5px 10px;">Rekap Pagi &amp; Missing Report</button>
+                            <button type="button" id="b3TabBtnPa90" onclick="switchB3Tab('pa90')" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;">Unit PA &lt; 90%</button>
+                            <button type="button" id="b3TabBtnWarnings" onclick="switchB3Tab('warnings')" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;">Warning &amp; Tindak Lanjut</button>
+                        </div>
+                        <span id="b3MonitorPeriodLabel" style="font-size:0.78rem; color:#64748b;">Periode: -</span>
+                    </div>
+                    <div class="panel-body" style="padding:12px;">
+                        <div id="b3TabRecap" style="display:block;">
+                            <div id="b3ProjectRecapTableWrap" class="table-responsive" style="margin-bottom:12px;"></div>
+                            <div id="b3MissingReportWrap"></div>
+                        </div>
+                        <div id="b3TabPa90" style="display:none;"></div>
+                        <div id="b3TabWarnings" style="display:none;"></div>
                     </div>
                 </div>
                 <div class="panel">
@@ -11610,6 +11662,9 @@ try {
                     window.loadCostDashboard();
                 }
                 if (viewName === 'monitoring') {
+                    if (typeof window.loadB3ViewMonitor === 'function') {
+                        window.loadB3ViewMonitor();
+                    }
                     if (typeof initMonitoringView === 'function') {
                         initMonitoringView();
                     } else if (typeof renderMonitoringTable === 'function') {
@@ -16483,6 +16538,290 @@ try {
                     await gpsPostJson({ action: 'retry_queue', force: true });
                     await loadGpsFollowUpData();
                 } catch (err) { alert(err.message); }
+            }
+        </script>
+        <!-- Modal Catat Status Harian (B3) -->
+        <div id="b3DailyStatusModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10060; align-items:center; justify-content:center; padding:16px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:540px; box-shadow:0 20px 50px rgba(0,0,0,0.25); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <h3 style="margin:0; font-size:1rem; color:#0f172a;"><i class="fa-solid fa-clipboard-check" style="color:#0284c7;"></i> Catat Status Harian Unit</h3>
+                    <button type="button" onclick="closeB3DailyStatusModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <form onsubmit="submitB3DailyStatus(event)" style="padding:16px 18px; display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">ID Unit</label>
+                            <input type="text" id="b3StatusAssetId" required placeholder="mis. MG-00004" class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">Tanggal</label>
+                            <input type="date" id="b3StatusDate" required class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">Status Operasional</label>
+                            <select id="b3StatusOp" class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <option value="OPERATING">OPERATING</option>
+                                <option value="READY">READY</option>
+                                <option value="STANDBY">STANDBY</option>
+                                <option value="NO_JOB">NO_JOB</option>
+                                <option value="BREAKDOWN">BREAKDOWN</option>
+                                <option value="MAINTENANCE">MAINTENANCE</option>
+                                <option value="WAITING_PART">WAITING_PART</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:600; color:#334155;">Alasan Nonaktif (jika nonaktif)</label>
+                            <select id="b3StatusReason" class="form-control" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <option value="">- Otomatis / Tidak Perlu -</option>
+                                <option value="NO_JOB">No-Job</option>
+                                <option value="STANDBY_PLANNED">Standby Terencana</option>
+                                <option value="BREAKDOWN">Breakdown</option>
+                                <option value="MAINTENANCE">Maintenance / PM</option>
+                                <option value="WAITING_PART">Menunggu Part</option>
+                                <option value="OTHER">Alasan Lainnya</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                        <div>
+                            <label style="font-size:0.75rem; font-weight:600; color:#334155;">Jam Efektif</label>
+                            <input type="number" step="0.1" min="0" max="24" id="b3StatusEffHours" placeholder="0.0" class="form-control" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.75rem; font-weight:600; color:#334155;">Jam Standby</label>
+                            <input type="number" step="0.1" min="0" max="24" id="b3StatusStbyHours" placeholder="0.0" class="form-control" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.75rem; font-weight:600; color:#334155;">Jam Downtime</label>
+                            <input type="number" step="0.1" min="0" max="24" id="b3StatusDownHours" placeholder="0.0" class="form-control" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#334155;">Catatan Lapangan</label>
+                        <textarea id="b3StatusNotes" rows="2" placeholder="Keterangan tambahan..." style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;"></textarea>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                        <button type="button" onclick="closeB3DailyStatusModal()" class="btn btn-sm" style="background:#fff; border:1px solid #cbd5e1; color:#334155;">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-primary">Simpan Status Harian</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            (function () {
+                const dateEl = document.getElementById('b3MonitorDate');
+                if (dateEl && !dateEl.value) {
+                    dateEl.value = new Date().toISOString().slice(0, 10);
+                }
+            })();
+
+            function switchB3Tab(tab) {
+                ['recap', 'pa90', 'warnings'].forEach(t => {
+                    const panel = document.getElementById('b3Tab' + t.charAt(0).toUpperCase() + t.slice(1));
+                    const btn = document.getElementById('b3TabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+                    if (panel) panel.style.display = t === tab ? 'block' : 'none';
+                    if (btn) {
+                        btn.className = t === tab ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+                        if (t !== tab) {
+                            btn.style.background = '#fff';
+                            btn.style.border = '1px solid #cbd5e1';
+                            btn.style.color = '#334155';
+                        } else {
+                            btn.style.background = '';
+                            btn.style.border = '';
+                            btn.style.color = '';
+                        }
+                    }
+                });
+            }
+
+            async function b3PostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = window.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || '';
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/daily_monitor.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal memproses permintaan');
+                return json;
+            }
+
+            window.loadB3ViewMonitor = async function () {
+                const dateVal = document.getElementById('b3MonitorDate')?.value || new Date().toISOString().slice(0, 10);
+                const projectSel = document.getElementById('globalProjectFilter')?.value || 'ALL';
+                const qs = `action=view_monitor&date=${encodeURIComponent(dateVal)}${projectSel && projectSel !== 'ALL' ? `&project=${encodeURIComponent(projectSel)}` : ''}`;
+                try {
+                    const res = await fetch(`api/daily_monitor.php?${qs}`, { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (data.status !== 'success') throw new Error(data.message || 'Gagal memuat View Monitor');
+                    const s = data.summary || {};
+                    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                    setText('b3KpiActiveInactive', `${s.active_units ?? 0} / ${s.inactive_units ?? 0}`);
+                    setText('b3KpiBelowPa90', `${s.below_pa_90_count ?? 0} Unit`);
+                    setText('b3KpiMissingReport', `${s.missing_report_count ?? 0} Unit`);
+                    const openW = (data.warnings || []).filter(w => w.status === 'OPEN').length;
+                    setText('b3KpiOpenWarnings', `${openW} Open`);
+                    setText('b3KpiOverdueOps', `${s.overdue_maintenance_count ?? 0} WO / ${s.stagnant_procurement_count ?? 0} SPB`);
+                    setText('b3KpiCostRevStatus', `Biaya-Pendapatan: ${s.cost_revenue_status || 'Menunggu B7'}`);
+                    setText('b3MonitorPeriodLabel', `Tanggal: ${data.date} · Periode PA: ${data.period}`);
+
+                    renderB3Recap(data.recap_by_project || [], data.missing_reports || []);
+                    renderB3BelowPa90(data.below_pa_90_units || [], data.period);
+                    renderB3Warnings(data.warnings || []);
+                } catch (err) {
+                    console.warn('View Monitor B3 error:', err);
+                }
+            };
+
+            function renderB3Recap(recaps, missing) {
+                const wrap = document.getElementById('b3ProjectRecapTableWrap');
+                const missWrap = document.getElementById('b3MissingReportWrap');
+                if (wrap) {
+                    wrap.innerHTML = `<table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                        <thead style="background:#f8fafc;"><tr>
+                            <th style="padding:6px 8px; text-align:left;">Proyek</th>
+                            <th style="padding:6px 8px; text-align:right;">Total</th>
+                            <th style="padding:6px 8px; text-align:right;">Lapor</th>
+                            <th style="padding:6px 8px; text-align:right;">Missing</th>
+                            <th style="padding:6px 8px; text-align:right;">Operating</th>
+                            <th style="padding:6px 8px; text-align:right;">Standby/No-Job</th>
+                            <th style="padding:6px 8px; text-align:right;">BDown/Maint/Part</th>
+                        </tr></thead>
+                        <tbody>${recaps.map(r => `<tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:6px 8px; font-weight:600;">${escapeHtml(r.project_name)}</td>
+                            <td style="padding:6px 8px; text-align:right;">${r.total_units}</td>
+                            <td style="padding:6px 8px; text-align:right; color:#15803d; font-weight:600;">${r.reported_count}</td>
+                            <td style="padding:6px 8px; text-align:right; color:${r.missing_report_count ? '#b45309' : '#64748b'}; font-weight:700;">${r.missing_report_count}</td>
+                            <td style="padding:6px 8px; text-align:right;">${r.operating}</td>
+                            <td style="padding:6px 8px; text-align:right;">${(r.standby || 0) + (r.no_job || 0)}</td>
+                            <td style="padding:6px 8px; text-align:right;">${(r.breakdown || 0) + (r.maintenance || 0) + (r.waiting_part || 0)}</td>
+                        </tr>`).join('') || '<tr><td colspan="7" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data proyek.</td></tr>'}</tbody>
+                    </table>`;
+                }
+                if (missWrap) {
+                    missWrap.innerHTML = `<div style="font-size:0.82rem; font-weight:700; color:#9a3412; margin-bottom:6px;">Daftar Missing Report (${missing.length} unit)</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; max-height:140px; overflow-y:auto;">
+                            ${missing.slice(0, 40).map(m => `<button type="button" onclick="openB3DailyStatusModal('${escapeHtml(m.asset_id)}')" style="font-size:11px; padding:3px 8px; border-radius:6px; border:1px solid #fde68a; background:#fffbeb; color:#92400e; cursor:pointer;">${escapeHtml(m.asset_id)} (${escapeHtml(m.project_name)})</button>`).join('') || '<span style="color:#15803d; font-size:0.8rem;">Seluruh unit sudah melaporkan status harian.</span>'}
+                        </div>`;
+                }
+            }
+
+            function renderB3BelowPa90(units, period) {
+                const el = document.getElementById('b3TabPa90');
+                if (!el) return;
+                if (units.length === 0) {
+                    el.innerHTML = `<div style="padding:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; color:#475569; font-size:0.84rem;">Tidak ada unit dengan PA &lt; 90% pada periode <strong>${escapeHtml(period)}</strong> (atau penyebut jam terjadwal periode belum tersedia).</div>`;
+                    return;
+                }
+                el.innerHTML = `<div class="table-responsive"><table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                    <thead style="background:#fef2f2;"><tr>
+                        <th style="padding:6px 8px; text-align:left;">Unit</th>
+                        <th style="padding:6px 8px; text-align:left;">Proyek / Lokasi</th>
+                        <th style="padding:6px 8px; text-align:right;">PA (%)</th>
+                        <th style="padding:6px 8px; text-align:left;">Rumus &amp; Penelusuran Sumber</th>
+                    </tr></thead>
+                    <tbody>${units.map(u => `<tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:6px 8px; font-weight:700; color:#b91c1c;">${escapeHtml(u.asset_id)}</td>
+                        <td style="padding:6px 8px;">${escapeHtml(u.project_name)}<br><small style="color:#64748b;">${escapeHtml(u.location_name || '-')}</small></td>
+                        <td style="padding:6px 8px; text-align:right; font-weight:800; color:#b91c1c;">${Number(u.pa_percent).toFixed(2)}%</td>
+                        <td style="padding:6px 8px;"><small>${escapeHtml(u.formula)}<br><span style="color:#64748b;">Sumber: ${escapeHtml((u.sources || []).join(', '))}</span></small></td>
+                    </tr>`).join('')}</tbody>
+                </table></div>`;
+            }
+
+            function renderB3Warnings(warnings) {
+                const el = document.getElementById('b3TabWarnings');
+                if (!el) return;
+                if (warnings.length === 0) {
+                    el.innerHTML = `<div style="padding:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; color:#475569; font-size:0.84rem;">Belum ada warning yang dievaluasi pada tanggal ini. Klik <strong>Evaluasi Warning</strong> untuk memindai kondisi unit.</div>`;
+                    return;
+                }
+                el.innerHTML = `<div class="table-responsive" style="max-height:300px; overflow-y:auto;"><table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                    <thead style="background:#f8fafc; position:sticky; top:0;"><tr>
+                        <th style="padding:6px 8px; text-align:left;">Unit &amp; Tipe</th>
+                        <th style="padding:6px 8px; text-align:left;">Detail</th>
+                        <th style="padding:6px 8px; text-align:left;">Status &amp; Jejak PIC</th>
+                        <th style="padding:6px 8px; text-align:right;">Aksi</th>
+                    </tr></thead>
+                    <tbody>${warnings.map(w => {
+                        const audits = Array.isArray(w.audits) ? w.audits : [];
+                        const latestAudit = audits[0] ? `<br><small style="color:#475569;">${escapeHtml(audits[0].actor_name || 'PIC')}: ${escapeHtml(audits[0].reason || '-')}</small>` : '';
+                        return `<tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:6px 8px;"><strong>${escapeHtml(w.asset_id)}</strong><br><small>${escapeHtml(w.warning_type)} (${escapeHtml(w.severity)})</small></td>
+                            <td style="padding:6px 8px;"><strong>${escapeHtml(w.title)}</strong><br><small style="color:#64748b;">${escapeHtml(w.detail || '')}</small></td>
+                            <td style="padding:6px 8px;"><span class="badge">${escapeHtml(w.status)}</span>${latestAudit}</td>
+                            <td style="padding:6px 8px; text-align:right; white-space:nowrap;">
+                                ${w.status === 'OPEN' ? `<button type="button" onclick="promptB3WarningAction(${w.warning_id}, 'confirm_warning')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bae6fd; background:#e0f2fe; color:#0369a1; border-radius:4px; cursor:pointer;">Konfirmasi</button> ` : ''}
+                                ${w.status !== 'CLOSED' ? `<button type="button" onclick="promptB3WarningAction(${w.warning_id}, 'close_warning')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bbf7d0; background:#dcfce7; color:#15803d; border-radius:4px; cursor:pointer;">Tutup</button>` : ''}
+                            </td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table></div>`;
+            }
+
+            function openB3DailyStatusModal(assetId = '') {
+                const modal = document.getElementById('b3DailyStatusModal');
+                if (assetId) document.getElementById('b3StatusAssetId').value = assetId;
+                document.getElementById('b3StatusDate').value = document.getElementById('b3MonitorDate')?.value || new Date().toISOString().slice(0, 10);
+                if (modal) modal.style.display = 'flex';
+            }
+            function closeB3DailyStatusModal() {
+                const modal = document.getElementById('b3DailyStatusModal');
+                if (modal) modal.style.display = 'none';
+            }
+            async function submitB3DailyStatus(e) {
+                e.preventDefault();
+                try {
+                    await b3PostJson({
+                        action: 'record_status',
+                        asset_id: document.getElementById('b3StatusAssetId').value.trim(),
+                        status_date: document.getElementById('b3StatusDate').value,
+                        operational_status: document.getElementById('b3StatusOp').value,
+                        inactive_reason: document.getElementById('b3StatusReason').value,
+                        effective_hours: document.getElementById('b3StatusEffHours').value,
+                        standby_hours: document.getElementById('b3StatusStbyHours').value,
+                        downtime_hours: document.getElementById('b3StatusDownHours').value,
+                        notes: document.getElementById('b3StatusNotes').value
+                    });
+                    closeB3DailyStatusModal();
+                    await window.loadB3ViewMonitor();
+                } catch (err) {
+                    alert(err.message);
+                }
+            }
+            async function evaluateB3Warnings() {
+                try {
+                    const dateVal = document.getElementById('b3MonitorDate')?.value || new Date().toISOString().slice(0, 10);
+                    const projectSel = document.getElementById('globalProjectFilter')?.value || 'ALL';
+                    await b3PostJson({
+                        action: 'evaluate_warnings',
+                        date: dateVal,
+                        project_name: projectSel !== 'ALL' ? projectSel : ''
+                    });
+                    await window.loadB3ViewMonitor();
+                    switchB3Tab('warnings');
+                } catch (err) {
+                    alert(err.message);
+                }
+            }
+            async function promptB3WarningAction(warningId, action) {
+                const label = action === 'close_warning' ? 'penutupan' : 'konfirmasi';
+                const reason = prompt(`Masukkan alasan ${label} warning #${warningId}:`);
+                if (!reason || !reason.trim()) return;
+                const notes = prompt('Catatan tindak lanjut (opsional):', '') || '';
+                try {
+                    await b3PostJson({ action, warning_id: warningId, reason: reason.trim(), notes });
+                    await window.loadB3ViewMonitor();
+                } catch (err) {
+                    alert(err.message);
+                }
             }
         </script>
 <script src="scripts/mobile-responsive.js?v=20260929-2"></script>
