@@ -212,8 +212,11 @@ try {
                         <div class="notification-panel-list" id="notificationPanelList">
                             <!-- Populated dynamically via JS -->
                         </div>
-                        <div class="notification-panel-footer">
-                            <small><i class="fa-solid fa-shield-halved"></i> Audit Trail & Activity Log Terintegrasi</small>
+                        <div class="notification-panel-footer" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <small><i class="fa-solid fa-shield-halved"></i> Audit Trail &amp; Activity Log</small>
+                            <button type="button" onclick="openB6EscalationModal()" class="btn btn-sm" style="font-size:0.75rem; padding:3px 8px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412; border-radius:6px; font-weight:700; cursor:pointer;">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Reminder &amp; Eskalasi
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -17479,6 +17482,164 @@ try {
                     await b5PostJson({ action: 'reconcile_spb_item', spb_item_id: spbItemId, part_id: pid });
                     await loadB5WarehouseProcurement();
                     alert('Item SPB berhasil ditautkan ke master part.');
+                } catch (err) { alert(err.message); }
+            }
+        </script>
+        <!-- Modal Pusat Reminder, Deadline & Eskalasi (B6) -->
+        <div id="b6EscalationModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10080; align-items:center; justify-content:center; padding:14px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:1020px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0f172a;"><i class="fa-solid fa-bell-concierge" style="color:#ea580c;"></i> Pusat Notifikasi, Reminder Service &amp; Eskalasi (B6)</h3>
+                        <small style="color:#64748b;">Reminder PM H-3/H-1/H/Overdue, target WO, pengadaan stagnan, dokumen kedaluwarsa, GPS/BBM/PA, dan eskalasi berjenjang.</small>
+                    </div>
+                    <button type="button" onclick="closeB6EscalationModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; background:#f1f5f9; padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1;">
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                            <select id="b6CategoryFilter" onchange="loadB6Notifications()" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                                <option value="ALL">Semua Kategori</option>
+                                <option value="PM">PM / Service</option>
+                                <option value="MAINTENANCE">Maintenance / WO</option>
+                                <option value="PROCUREMENT">Pengadaan (SPB/PO)</option>
+                                <option value="DOCUMENT">Dokumen Aset</option>
+                                <option value="AVAILABILITY">Availability (PA &lt; 90%)</option>
+                                <option value="GPS">GPS / Telematika</option>
+                                <option value="PRODUCTIVITY">Produktivitas</option>
+                                <option value="FUEL">BBM / Fuel</option>
+                            </select>
+                            <select id="b6StatusFilter" onchange="loadB6Notifications()" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                                <option value="ALL">Semua Status</option>
+                                <option value="ACTIVE">Aktif</option>
+                                <option value="ESCALATED">Dieskalasi</option>
+                                <option value="RESOLVED">Selesai / Ditutup</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                            <input type="datetime-local" id="b6ControlledClock" title="Jam terkontrol opsional untuk simulasi" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem;">
+                            <button type="button" onclick="runB6SchedulerNow()" class="btn btn-sm btn-primary" style="font-size:0.8rem;"><i class="fa-solid fa-play"></i> Jalankan Scheduler</button>
+                        </div>
+                    </div>
+                    <div id="b6CountsStrip" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                    <div class="table-responsive" style="max-height:340px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                        <table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                            <thead style="background:#f8fafc; position:sticky; top:0;">
+                                <tr>
+                                    <th style="padding:7px 10px; text-align:left;">Kategori &amp; Jendela</th>
+                                    <th style="padding:7px 10px; text-align:left;">Peringatan &amp; Sumber</th>
+                                    <th style="padding:7px 10px; text-align:left;">Kanal &amp; Status</th>
+                                    <th style="padding:7px 10px; text-align:right;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="b6EventsTableBody">
+                                <tr><td colspan="4" style="padding:14px; text-align:center; color:#64748b;">Memuat notifikasi terjadwal...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <details style="border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; background:#f8fafc;">
+                        <summary style="cursor:pointer; font-weight:700; font-size:0.82rem; color:#334155;">Matriks Aturan Penerima, Kanal &amp; Jenjang Eskalasi</summary>
+                        <div id="b6RulesMatrixWrap" style="margin-top:8px; font-size:0.76rem;"></div>
+                    </details>
+                </div>
+            </div>
+        </div>
+        <script>
+            async function openB6EscalationModal() {
+                const modal = document.getElementById('b6EscalationModal');
+                if (modal) modal.style.display = 'flex';
+                await loadB6Notifications();
+            }
+            function closeB6EscalationModal() {
+                const modal = document.getElementById('b6EscalationModal');
+                if (modal) modal.style.display = 'none';
+            }
+            async function b6PostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/notification_scheduler.php', {
+                    method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal memproses notifikasi');
+                return json;
+            }
+            async function loadB6Notifications() {
+                const cat = document.getElementById('b6CategoryFilter')?.value || 'ALL';
+                const st = document.getElementById('b6StatusFilter')?.value || 'ALL';
+                const tbody = document.getElementById('b6EventsTableBody');
+                const strip = document.getElementById('b6CountsStrip');
+                const rulesWrap = document.getElementById('b6RulesMatrixWrap');
+                try {
+                    const res = await fetch(`api/notification_scheduler.php?action=summary&category=${encodeURIComponent(cat)}&status=${encodeURIComponent(st)}`, { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (data.status !== 'success') throw new Error(data.message || 'Gagal memuat');
+                    const c = data.counts || {};
+                    if (strip) {
+                        strip.innerHTML = [
+                            `<span class="badge" style="background:#fef3c7; color:#b45309; padding:4px 8px;">Aktif: ${c.ACTIVE || 0}</span>`,
+                            `<span class="badge" style="background:#fee2e2; color:#b91c1c; padding:4px 8px;">Dieskalasi: ${c.ESCALATED || 0}</span>`,
+                            `<span class="badge" style="background:#991b1b; color:#fff; padding:4px 8px;">Alarm Kritis: ${c.CRITICAL || 0}</span>`,
+                            `<span class="badge" style="background:#dcfce7; color:#15803d; padding:4px 8px;">Selesai: ${c.RESOLVED || 0}</span>`
+                        ].join('');
+                    }
+                    const events = data.events || [];
+                    if (tbody) {
+                        if (!events.length) {
+                            tbody.innerHTML = '<tr><td colspan="4" style="padding:14px; text-align:center; color:#64748b;">Tidak ada event notifikasi sesuai filter. Klik Jalankan Scheduler untuk mengevaluasi kondisi terbaru.</td></tr>';
+                        } else {
+                            tbody.innerHTML = events.map(ev => {
+                                const sevBg = ev.severity === 'CRITICAL' ? '#fee2e2' : (ev.severity === 'WARNING' ? '#fef3c7' : '#e0f2fe');
+                                const sevClr = ev.severity === 'CRITICAL' ? '#b91c1c' : (ev.severity === 'WARNING' ? '#b45309' : '#0369a1');
+                                const chStr = Array.isArray(ev.channels) ? ev.channels.join(', ') : '';
+                                return `<tr style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:7px 10px;"><span class="badge" style="background:${sevBg}; color:${sevClr};">${escapeHtml(ev.category)} &middot; ${escapeHtml(ev.window_label)}</span><br><small style="color:#64748b;">${escapeHtml(ev.severity)}</small></td>
+                                    <td style="padding:7px 10px;"><strong>${escapeHtml(ev.title)}</strong><br><small style="color:#475569;">${escapeHtml(ev.message)}</small><br><small style="color:#94a3b8;">Pemicu: ${escapeHtml(ev.triggered_at)}</small></td>
+                                    <td style="padding:7px 10px;"><span class="badge">${escapeHtml(ev.status)}${Number(ev.escalation_level) > 0 ? ` (L${ev.escalation_level})` : ''}</span><br><small style="color:#64748b;">${escapeHtml(chStr)}</small></td>
+                                    <td style="padding:7px 10px; text-align:right; white-space:nowrap;">
+                                        <button type="button" onclick="openB6Target(${ev.event_id})" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bae6fd; background:#e0f2fe; color:#0369a1; border-radius:4px; cursor:pointer;">Buka Objek</button>
+                                        ${ev.status !== 'RESOLVED' ? `<button type="button" onclick="resolveB6Event(${ev.event_id})" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bbf7d0; background:#dcfce7; color:#15803d; border-radius:4px; cursor:pointer;">Tutup</button>` : ''}
+                                    </td>
+                                </tr>`;
+                            }).join('');
+                        }
+                    }
+                    if (rulesWrap) {
+                        const rules = data.rules || [];
+                        rulesWrap.innerHTML = `<table style="width:100%; border-collapse:collapse;">
+                            <thead><tr><th style="text-align:left; padding:4px;">Kode</th><th style="text-align:left; padding:4px;">Kategori</th><th style="text-align:left; padding:4px;">Penerima</th><th style="text-align:left; padding:4px;">Kanal</th><th style="text-align:left; padding:4px;">Eskalasi</th></tr></thead>
+                            <tbody>${rules.map(r => `<tr style="border-top:1px solid #e2e8f0;"><td style="padding:4px;"><code>${escapeHtml(r.rule_code)}</code></td><td style="padding:4px;">${escapeHtml(r.category)}</td><td style="padding:4px;">${escapeHtml((r.target_roles || []).join(', '))}</td><td style="padding:4px;">${escapeHtml((r.channels || []).join(', '))}</td><td style="padding:4px;">${escapeHtml(r.escalation_role || '-')} (${r.escalation_after_hours}j)</td></tr>`).join('')}</tbody>
+                        </table>`;
+                    }
+                } catch (err) {
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="padding:14px; text-align:center; color:#b91c1c;">${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+            async function runB6SchedulerNow() {
+                const rawClk = document.getElementById('b6ControlledClock')?.value || '';
+                const nowStr = rawClk ? rawClk.replace('T', ' ') + ':00' : null;
+                try {
+                    const res = await b6PostJson({ action: 'run_scheduler', now: nowStr });
+                    const s = res.scheduler || {};
+                    await loadB6Notifications();
+                    alert(`Scheduler selesai: ${s.created || 0} baru, ${s.deduplicated || 0} duplikat diabaikan, ${s.escalated || 0} dieskalasi, ${s.resolved || 0} ditutup otomatis.`);
+                } catch (err) { alert(err.message); }
+            }
+            async function openB6Target(eventId) {
+                try {
+                    const res = await fetch(`api/notification_scheduler.php?action=open_target&event_id=${encodeURIComponent(eventId)}`, { credentials: 'same-origin' });
+                    const json = await res.json();
+                    if (!res.ok || json.status === 'error') throw new Error(json.message || 'Akses ditolak');
+                    if (json.target_url) window.location.href = json.target_url;
+                } catch (err) { alert(err.message); }
+            }
+            async function resolveB6Event(eventId) {
+                const reason = prompt('Catatan penutupan notifikasi:', 'Ditindaklanjuti oleh PIC');
+                if (reason === null) return;
+                try {
+                    await b6PostJson({ action: 'resolve_event', event_id: eventId, reason });
+                    await loadB6Notifications();
                 } catch (err) { alert(err.message); }
             }
         </script>

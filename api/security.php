@@ -681,6 +681,7 @@ function api_route_permission(): ?string
         'people_kpi.php' => $readWrite('dashboard.read', 'reports.write'),
         'contracts.php' => $readWrite('dashboard.read', 'assets.write'),
         'notifications.php' => 'dashboard.read',
+        'notification_scheduler.php' => $readWrite('dashboard.read', 'assets.write'),
         'reports.php' => $readWrite('reports.read', 'reports.write'),
         'report_references.php' => 'reports.read',
         'administration_recap.php' => 'reports.read',
