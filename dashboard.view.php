@@ -849,6 +849,10 @@ try {
                             <button type="button" data-wo-mode="table" onclick="switchWorkOrderMode('table')"><i
                                     class="fa-solid fa-table-list"></i> Tabel</button>
                         </div>
+                        <button type="button" class="btn btn-sm" id="btnMechanicMyTasks" onclick="openMechanicMyTasksModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;" title="Tugas Saya Mekanik &amp; Antrean Offline">
+                            <i class="fa-solid fa-wrench"></i> Tugas Saya (Offline)
+                            <span id="offlineQueueHeaderBadge" style="background:#dc2626; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; display:none;">0</span>
+                        </button>
                         <button type="button" class="btn btn-sm" id="btnWoDailyRecap" onclick="openWoDailyRecapModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; cursor:pointer;" title="Lihat Rekapitulasi Harian Work Order">
                             <i class="fa-solid fa-calendar-day" style="color:#2563eb;"></i> Rekap Harian WO
                         </button>
@@ -16822,6 +16826,313 @@ try {
                 } catch (err) {
                     alert(err.message);
                 }
+            }
+        </script>
+        <!-- Modal Tugas Saya Mekanik & Antrean Offline (B4) -->
+        <div id="mechanicMyTasksModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10070; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:980px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0f172a;"><i class="fa-solid fa-screwdriver-wrench" style="color:#0284c7;"></i> Tugas Saya (Mekanik Mobile &amp; Draf Offline)</h3>
+                        <small id="mtBundleStatus" style="color:#64748b;">Paket unit/QR offline siap dimuat.</small>
+                    </div>
+                    <button type="button" onclick="closeMechanicMyTasksModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:14px;">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; background:#f1f5f9; border-radius:8px; border:1px solid #cbd5e1;">
+                        <div style="font-size:0.84rem; color:#334155;">
+                            Antrean Pending Offline: <strong id="mtPendingCount">0</strong>
+                            <span id="mtSyncFeedback" style="margin-left:8px; color:#0369a1;"></span>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" onclick="loadMechanicMyTasks()" class="btn btn-sm" style="background:#fff; border:1px solid #cbd5e1; color:#334155; font-size:0.8rem;"><i class="fa-solid fa-download"></i> Muat Ulang Paket</button>
+                            <button type="button" onclick="syncMechanicOfflineQueue()" class="btn btn-sm btn-primary" style="font-size:0.8rem;"><i class="fa-solid fa-cloud-arrow-up"></i> Sinkronkan Antrean</button>
+                        </div>
+                    </div>
+
+                    <div id="mtConflictBanner" style="display:none; padding:10px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:0.82rem; color:#991b1b;"></div>
+
+                    <div style="display:grid; grid-template-columns:1.1fr 1fr; gap:14px;">
+                        <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+                            <div style="padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-weight:700; font-size:0.84rem;">Daftar WO / Tugas Aktif</div>
+                            <div id="mtTasksList" style="max-height:360px; overflow-y:auto;"></div>
+                        </div>
+
+                        <form onsubmit="queueMechanicUpdate(event)" style="border:1px solid #e2e8f0; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+                            <div style="font-weight:700; font-size:0.86rem; color:#0f172a;">Update Progres / Draf Offline</div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">WO ID</label>
+                                    <input type="text" id="mtWoId" required readonly style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; background:#f8fafc;">
+                                    <input type="hidden" id="mtExpectedVersion" value="0">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Status &amp; Progres (%)</label>
+                                    <div style="display:flex; gap:4px;">
+                                        <select id="mtStatus" style="flex:1; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;">
+                                            <option value="Open">Open</option>
+                                            <option value="In Progress">In Progress</option>
+                                            <option value="Waiting Part">Waiting Part</option>
+                                            <option value="Testing">Testing</option>
+                                        </select>
+                                        <input type="number" id="mtProgress" min="0" max="100" value="0" style="width:62px; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Lead Mekanik</label>
+                                    <input type="text" id="mtLeadMechanic" placeholder="Nama Lead" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Tim Mekanik (koma)</label>
+                                    <input type="text" id="mtMechanics" placeholder="Mekanik 1, Mekanik 2" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Penyebab</label>
+                                    <select id="mtCauseCategory" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;"></select>
+                                </div>
+                                <div>
+                                    <label style="font-size:0.74rem; font-weight:600;">Tindakan</label>
+                                    <select id="mtActionCategory" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;"></select>
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <input type="text" id="mtRootCause" placeholder="Detail penyebab / Lainnya" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <input type="text" id="mtRepairAction" placeholder="Detail tindakan / Lainnya" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+                                <input type="text" id="mtBeforePhoto" placeholder="URL Foto Sebelum" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                <input type="text" id="mtDuringPhoto" placeholder="URL Foto Selama" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                <input type="text" id="mtAfterPhoto" placeholder="URL Foto Sesudah" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                            </div>
+                            <div style="display:grid; grid-template-columns:100px 1fr; gap:8px;">
+                                <input type="number" step="0.25" min="0" id="mtWorkHours" placeholder="Jam kerja" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                <input type="text" id="mtNotes" placeholder="Catatan progres harian..." style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; margin-top:4px;">
+                                <div style="display:flex; gap:6px;">
+                                    <button type="button" onclick="promptReviseWoTarget()" class="btn btn-sm" style="font-size:0.75rem; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;">Revisi Target</button>
+                                    <button type="button" onclick="promptVerifyCloseWo()" class="btn btn-sm" style="font-size:0.75rem; background:#dcfce7; border:1px solid #86efac; color:#15803d;">Verifikasi Tutup</button>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary" style="font-size:0.78rem;"><i class="fa-solid fa-floppy-disk"></i> Simpan ke Antrean Offline</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            const MT_QUEUE_KEY = 'spbra_mechanic_offline_queue_v1';
+            const MT_BUNDLE_KEY = 'spbra_offline_unit_bundle_v1';
+            let mtTasksCache = [];
+
+            function getMtQueue() {
+                try { return JSON.parse(localStorage.getItem(MT_QUEUE_KEY) || '[]') || []; } catch { return []; }
+            }
+            function saveMtQueue(q) {
+                localStorage.setItem(MT_QUEUE_KEY, JSON.stringify(q));
+                updateMtQueueBadge();
+            }
+            function updateMtQueueBadge() {
+                const q = getMtQueue();
+                const badge = document.getElementById('offlineQueueHeaderBadge');
+                const cnt = document.getElementById('mtPendingCount');
+                if (badge) { badge.textContent = String(q.length); badge.style.display = q.length ? 'inline-block' : 'none'; }
+                if (cnt) cnt.textContent = String(q.length);
+            }
+            updateMtQueueBadge();
+
+            async function openMechanicMyTasksModal() {
+                const modal = document.getElementById('mechanicMyTasksModal');
+                if (modal) modal.style.display = 'flex';
+                await loadMechanicMyTasks();
+            }
+            function closeMechanicMyTasksModal() {
+                const modal = document.getElementById('mechanicMyTasksModal');
+                if (modal) modal.style.display = 'none';
+            }
+
+            async function loadMechanicMyTasks() {
+                updateMtQueueBadge();
+                try {
+                    const res = await fetch('api/mechanic_tasks.php?action=my_tasks', { credentials: 'same-origin' });
+                    const json = await res.json();
+                    if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat tugas');
+                    mtTasksCache = json.tasks || [];
+                    localStorage.setItem(MT_BUNDLE_KEY, JSON.stringify({
+                        saved_at: new Date().toISOString(),
+                        units: json.offline_unit_bundle || [],
+                        tasks: mtTasksCache,
+                        cause_options: json.cause_options || {},
+                        action_options: json.action_options || {}
+                    }));
+                    renderMtOptions(json.cause_options || {}, json.action_options || {});
+                    renderMtTasksList(mtTasksCache);
+                    const bEl = document.getElementById('mtBundleStatus');
+                    if (bEl) bEl.textContent = `Paket offline tersimpan (${(json.offline_unit_bundle || []).length} unit/QR, ${mtTasksCache.length} WO).`;
+                } catch (err) {
+                    const cached = (() => { try { return JSON.parse(localStorage.getItem(MT_BUNDLE_KEY) || 'null'); } catch { return null; } })();
+                    if (cached) {
+                        mtTasksCache = cached.tasks || [];
+                        renderMtOptions(cached.cause_options || {}, cached.action_options || {});
+                        renderMtTasksList(mtTasksCache);
+                        const bEl = document.getElementById('mtBundleStatus');
+                        if (bEl) bEl.textContent = `Mode Offline: memakai paket tersimpan (${cached.saved_at}).`;
+                    }
+                }
+            }
+
+            function renderMtOptions(causes, actions) {
+                const cEl = document.getElementById('mtCauseCategory');
+                const aEl = document.getElementById('mtActionCategory');
+                if (cEl) cEl.innerHTML = '<option value="">-- Pilih Penyebab --</option>' + Object.entries(causes).map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v)}</option>`).join('');
+                if (aEl) aEl.innerHTML = '<option value="">-- Pilih Tindakan --</option>' + Object.entries(actions).map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v)}</option>`).join('');
+            }
+
+            function renderMtTasksList(tasks) {
+                const el = document.getElementById('mtTasksList');
+                if (!el) return;
+                if (!tasks.length) {
+                    el.innerHTML = '<div style="padding:14px; color:#64748b; font-size:0.82rem;">Tidak ada tugas WO aktif.</div>';
+                    return;
+                }
+                el.innerHTML = tasks.slice(0, 60).map(t => `<button type="button" onclick="selectMtTask('${escapeHtml(t.wo_id)}')" style="display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:0; border-bottom:1px solid #f1f5f9; background:#fff; text-align:left; cursor:pointer;">
+                    <span><strong>${escapeHtml(t.wo_id)}</strong> &middot; ${escapeHtml(t.asset_id)}<br><small style="color:#64748b;">Lead: ${escapeHtml(t.lead_mechanic || t.assigned_mechanic || '-')} &middot; v${Number(t.input_revision_no || 0)}${t.target_locked ? ' &middot; Target Terkunci' : ''}</small></span>
+                    <span class="badge" style="font-size:10px;">${escapeHtml(t.status)} (${Number(t.progress_percent || 0)}%)</span>
+                </button>`).join('');
+            }
+
+            function selectMtTask(woId) {
+                const t = mtTasksCache.find(x => String(x.wo_id) === String(woId));
+                if (!t) return;
+                document.getElementById('mtWoId').value = t.wo_id;
+                document.getElementById('mtExpectedVersion').value = String(t.input_revision_no || 0);
+                document.getElementById('mtStatus').value = ['Open', 'In Progress', 'Waiting Part', 'Testing'].includes(t.status) ? t.status : 'In Progress';
+                document.getElementById('mtProgress').value = String(t.progress_percent || 0);
+                document.getElementById('mtLeadMechanic').value = t.lead_mechanic || '';
+                document.getElementById('mtMechanics').value = t.assigned_mechanic && t.assigned_mechanic !== 'Belum ada PIC' ? t.assigned_mechanic : '';
+                document.getElementById('mtCauseCategory').value = t.cause_category || '';
+                document.getElementById('mtActionCategory').value = t.action_category || '';
+                document.getElementById('mtRootCause').value = t.root_cause || '';
+                document.getElementById('mtRepairAction').value = t.repair_action || '';
+                document.getElementById('mtBeforePhoto').value = t.before_photo_url || '';
+                document.getElementById('mtDuringPhoto').value = t.during_photo_url || '';
+                document.getElementById('mtAfterPhoto').value = t.after_photo_url || '';
+            }
+
+            function queueMechanicUpdate(e) {
+                e.preventDefault();
+                const woId = document.getElementById('mtWoId').value.trim();
+                if (!woId) return;
+                const q = getMtQueue();
+                q.push({
+                    client_mutation_id: 'MT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+                    wo_id: woId,
+                    expected_version: Number(document.getElementById('mtExpectedVersion').value || 0),
+                    status: document.getElementById('mtStatus').value,
+                    progress_percent: Number(document.getElementById('mtProgress').value || 0),
+                    lead_mechanic: document.getElementById('mtLeadMechanic').value.trim(),
+                    assigned_mechanics: document.getElementById('mtMechanics').value.split(',').map(s => s.trim()).filter(Boolean),
+                    cause_category: document.getElementById('mtCauseCategory').value,
+                    action_category: document.getElementById('mtActionCategory').value,
+                    root_cause: document.getElementById('mtRootCause').value.trim(),
+                    repair_action: document.getElementById('mtRepairAction').value.trim(),
+                    before_photo_url: document.getElementById('mtBeforePhoto').value.trim(),
+                    during_photo_url: document.getElementById('mtDuringPhoto').value.trim(),
+                    after_photo_url: document.getElementById('mtAfterPhoto').value.trim(),
+                    work_hours: document.getElementById('mtWorkHours').value,
+                    notes: document.getElementById('mtNotes').value.trim()
+                });
+                saveMtQueue(q);
+                const fb = document.getElementById('mtSyncFeedback');
+                if (fb) fb.textContent = `Disimpan ke antrean offline (${q.length} item).`;
+            }
+
+            async function mtPostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = window.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || '';
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/mechanic_tasks.php', {
+                    method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal memproses');
+                return json;
+            }
+
+            async function syncMechanicOfflineQueue(forceCid = null) {
+                const q = getMtQueue();
+                if (!q.length) return;
+                const payloadMut = q.map(item => forceCid && item.client_mutation_id === forceCid ? { ...item, force_resolve: true } : item);
+                try {
+                    const res = await mtPostJson({ action: 'sync_offline_batch', mutations: payloadMut });
+                    const syncRes = res.sync || {};
+                    const results = syncRes.results || [];
+                    const remaining = [];
+                    const conflicts = [];
+                    results.forEach((r, idx) => {
+                        if (r.status === 'CONFLICT') {
+                            remaining.push(q[idx]);
+                            conflicts.push({ mutation: q[idx], conflict: r });
+                        }
+                    });
+                    saveMtQueue(remaining);
+                    const cBanner = document.getElementById('mtConflictBanner');
+                    if (cBanner) {
+                        if (conflicts.length) {
+                            cBanner.style.display = 'block';
+                            cBanner.innerHTML = conflicts.map(c => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                                <span><strong>Konflik ${escapeHtml(c.mutation.wo_id)}:</strong> ${escapeHtml(c.conflict.message)}</span>
+                                <span style="display:flex; gap:6px;">
+                                    <button type="button" onclick="syncMechanicOfflineQueue('${escapeHtml(c.mutation.client_mutation_id)}')" class="btn btn-sm" style="font-size:11px; background:#b91c1c; color:#fff; border:none; padding:3px 8px; border-radius:4px;">Timpa Server</button>
+                                    <button type="button" onclick="discardMtConflict('${escapeHtml(c.mutation.client_mutation_id)}')" class="btn btn-sm" style="font-size:11px; background:#fff; border:1px solid #cbd5e1; padding:3px 8px; border-radius:4px;">Pakai Versi Server</button>
+                                </span>
+                            </div>`).join('');
+                        } else {
+                            cBanner.style.display = 'none';
+                        }
+                    }
+                    const fb = document.getElementById('mtSyncFeedback');
+                    if (fb) fb.textContent = `Sync selesai: ${syncRes.applied || 0} diterapkan, ${syncRes.deduplicated || 0} duplikat diabaikan, ${syncRes.conflicts || 0} konflik.`;
+                    await loadMechanicMyTasks();
+                } catch (err) {
+                    alert('Gagal sinkronisasi: ' + err.message);
+                }
+            }
+
+            function discardMtConflict(cid) {
+                saveMtQueue(getMtQueue().filter(x => x.client_mutation_id !== cid));
+                document.getElementById('mtConflictBanner').style.display = 'none';
+                loadMechanicMyTasks();
+            }
+
+            async function promptReviseWoTarget() {
+                const woId = document.getElementById('mtWoId').value.trim();
+                if (!woId) return alert('Pilih WO terlebih dahulu.');
+                const newTarget = prompt(`Target selesai baru untuk ${woId} (YYYY-MM-DD HH:MM):`, new Date(Date.now() + 86400000).toISOString().slice(0, 16).replace('T', ' '));
+                if (!newTarget) return;
+                const reason = prompt('Alasan revisi target selesai (wajib):');
+                if (!reason || !reason.trim()) return;
+                try {
+                    await mtPostJson({ action: 'revise_target', wo_id: woId, new_target_at: newTarget, reason: reason.trim() });
+                    await loadMechanicMyTasks();
+                    alert('Target selesai berhasil direvisi dan dicatat.');
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptVerifyCloseWo() {
+                const woId = document.getElementById('mtWoId').value.trim();
+                if (!woId) return alert('Pilih WO terlebih dahulu.');
+                const notes = prompt(`Catatan verifikasi penutupan atasan untuk ${woId}:`, 'Pekerjaan selesai dan diverifikasi.');
+                if (notes === null) return;
+                try {
+                    await mtPostJson({ action: 'verify_close', wo_id: woId, notes });
+                    await loadMechanicMyTasks();
+                    alert('WO berhasil diverifikasi dan ditutup.');
+                } catch (err) { alert(err.message); }
             }
         </script>
 <script src="scripts/mobile-responsive.js?v=20260929-2"></script>

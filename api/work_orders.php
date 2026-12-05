@@ -7,9 +7,11 @@ require_once dirname(__DIR__) . '/core/ReportIntegration.php';
 require_once dirname(__DIR__) . '/core/WorkOrderSupport.php';
 require_once dirname(__DIR__) . '/core/NotificationAudience.php';
 require_once dirname(__DIR__) . '/core/InputRevision.php';
+require_once dirname(__DIR__) . '/core/MechanicOfflineService.php';
 
 $db = Database::getInstance();
 ReportIntegration::ensureTables($db);
+MechanicOfflineService::ensureSchema($db);
 $method = $_SERVER['REQUEST_METHOD'];
 
 const WO_STATUSES = ['Open', 'In Progress', 'Waiting Part', 'Testing', 'Closed', 'Cancelled'];
@@ -414,20 +416,25 @@ switch ($method) {
                 }
             }
 
+            $mechNorm = MechanicOfflineService::normalizeMechanics($data);
+            $targetLocked = !empty($ticket['estimated_completion_at']) ? 1 : 0;
+
             $stmt = $db->prepare(
                 'INSERT INTO work_orders
                  (wo_id, created_by, input_state, asset_id, hull_number, equipment_type, current_hm_km, trouble_at,
                   raw_location, issue_description, status, priority, maintenance_type,
                   parts_requirement, parts_requirement_note,
-                  assigned_mechanic, assigned_mechanics_json, root_cause, repair_action,
+                  assigned_mechanic, assigned_mechanics_json, lead_mechanic, root_cause, repair_action,
+                  cause_category, action_category,
                   is_downtime, is_forced_operation, mitigation_action, downtime_formatted,
-                  repair_started_at, estimated_completion_at)
+                  repair_started_at, estimated_completion_at, target_locked, target_locked_at, jo_number)
                  VALUES (:wo_id, :created_by, :input_state, :asset_id, :hull_number, :equipment_type, :current_hm_km, :trouble_at,
                          :raw_location, :issue, :status, :priority, :maintenance_type,
                          :parts_requirement, :parts_requirement_note,
-                         :mechanic, :mechanics_json, :root_cause, :repair_action,
+                         :mechanic, :mechanics_json, :lead_mechanic, :root_cause, :repair_action,
+                         :cause_category, :action_category,
                          :is_downtime, :is_forced_operation, :mitigation_action, :downtime_formatted,
-                         :repair_started_at, :estimated_completion_at)'
+                         :repair_started_at, :estimated_completion_at, :target_locked, :target_locked_at, :jo_number)'
             );
             $stmt->execute([
                 ':wo_id' => (string) $data['wo_id'],
@@ -445,16 +452,22 @@ switch ($method) {
                 ':current_hm_km' => $ticket['current_hm_km'],
                 ':trouble_at' => $ticket['trouble_at'],
                 ':raw_location' => $ticket['raw_location'],
-                ':mechanic' => $ticket['assigned_mechanic'],
-                ':mechanics_json' => $ticket['assigned_mechanics_json'],
+                ':mechanic' => $mechNorm['assigned_mechanic'] !== 'Belum ada PIC' ? $mechNorm['assigned_mechanic'] : $ticket['assigned_mechanic'],
+                ':mechanics_json' => $mechNorm['mechanics_list'] !== [] ? $mechNorm['assigned_mechanics_json'] : $ticket['assigned_mechanics_json'],
+                ':lead_mechanic' => $mechNorm['lead_mechanic'],
                 ':root_cause' => trim((string) ($data['root_cause'] ?? '')) ?: null,
                 ':repair_action' => trim((string) ($data['repair_action'] ?? '')) ?: null,
+                ':cause_category' => trim((string) ($data['cause_category'] ?? '')) ?: null,
+                ':action_category' => trim((string) ($data['action_category'] ?? '')) ?: null,
                 ':is_downtime' => !empty($ticket['is_downtime']) ? 1 : 0,
                 ':is_forced_operation' => !empty($ticket['is_forced_operation']) ? 1 : 0,
                 ':mitigation_action' => $ticket['mitigation_action'],
                 ':downtime_formatted' => !empty($ticket['is_downtime']) ? '0 jam 00 menit' : '-',
                 ':repair_started_at' => $ticket['repair_started_at'],
                 ':estimated_completion_at' => $ticket['estimated_completion_at'],
+                ':target_locked' => $targetLocked,
+                ':target_locked_at' => $targetLocked ? date('Y-m-d H:i:s') : null,
+                ':jo_number' => trim((string) ($data['jo_number'] ?? '')) ?: null,
             ]);
             $assetUpdate = $db->prepare(
                 'UPDATE assets
@@ -776,6 +789,29 @@ switch ($method) {
             $asset = $assetStmt->fetch(PDO::FETCH_ASSOC);
             if (!$asset) {
                 throw new RuntimeException('Aset Work Order tidak ditemukan.');
+            }
+
+            if (array_key_exists('estimated_completion_at', $data) && !empty($current['target_locked'])) {
+                $incomingTarget = trim((string) ($data['estimated_completion_at'] ?? ''));
+                $currentTarget = trim((string) ($current['estimated_completion_at'] ?? ''));
+                $incomingTs = $incomingTarget !== '' ? strtotime($incomingTarget) : false;
+                $currentTs = $currentTarget !== '' ? strtotime($currentTarget) : false;
+                if ($incomingTs !== $currentTs) {
+                    $revReason = trim((string) ($data['target_revision_reason'] ?? ''));
+                    if (!InputRevision::isPrivileged() || $revReason === '') {
+                        throw new DomainException('Target selesai WO sudah terkunci. Perubahan hanya boleh melalui alur revisi berwenang dengan alasan.');
+                    }
+                    $actorUser = api_current_user();
+                    MechanicOfflineService::reviseTargetCompletion(
+                        $db,
+                        $id,
+                        $incomingTarget,
+                        $revReason,
+                        InputRevision::actorId() ?: null,
+                        (string) ($actorUser['full_name'] ?? $actorUser['username'] ?? 'Admin'),
+                        true
+                    );
+                }
             }
 
             if (isset($data['assigned_mechanics']) && is_array($data['assigned_mechanics'])) {
