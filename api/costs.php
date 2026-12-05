@@ -129,6 +129,7 @@ if (!defined('API_SKIP_ROUTING')) {
         }
 
         $filters = [
+            'project' => $_GET['project'] ?? null,
             'asset_id' => $_GET['asset_id'] ?? null,
             'cost_category' => $_GET['cost_category'] ?? null,
             'start_date' => $_GET['start_date'] ?? null,

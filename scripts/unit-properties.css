@@ -1523,3 +1523,13 @@
     transform: translateY(0);
 }
 
+.prop-field-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.prop-field-actions [hidden] {
+    display: none;
+}

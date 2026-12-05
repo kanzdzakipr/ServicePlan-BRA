@@ -189,6 +189,11 @@ final class CostLedger
                 LEFT JOIN users u_rev ON c.reversed_by = u_rev.user_id
                 WHERE 1=1";
         $params = [];
+        $project = trim((string) ($filters['project'] ?? ''));
+        if ($project !== '') {
+            $sql .= ' AND LOWER(TRIM(a.project_name)) = LOWER(:cost_project)';
+            $params[':cost_project'] = $project;
+        }
 
         if ($locationId !== null) {
             $sql .= " AND COALESCE(c.location_id, a.current_location_id) = :scope_location_id";

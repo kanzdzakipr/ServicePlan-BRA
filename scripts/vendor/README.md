@@ -5,6 +5,7 @@ These browser distributions are pinned so document imports and OCR can run local
 | Component | Version / source | License |
 |---|---|---|
 | JSZip | 3.10.1, cdnjs distribution | MIT |
+| QRCode.js | 1.0.0, jsDelivr npm distribution | [MIT](qrcode-1.0.0.LICENSE.txt) |
 | SheetJS Community Edition | 0.20.3, official SheetJS CDN distribution | Apache-2.0 |
 | PDF.js | 3.11.174, cdnjs legacy browser distribution | Apache-2.0 |
 | Tesseract.js | 5.1.1, jsDelivr distribution | Apache-2.0 |

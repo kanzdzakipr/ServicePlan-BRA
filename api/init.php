@@ -21,7 +21,7 @@ try {
                         a.legal_stnk_expiry, a.legal_kir_expiry, a.legal_silo_expiry, a.service_manual_pdf_url,
                         a.make_model, a.year_manufacture, a.type, a.category, a.status,
                         a.warranty, a.chassis_number,
-                        a.current_location_id,
+                        a.current_location_id, a.project_name,
                         COALESCE(l.location_name, a.raw_location_notes) as location,
                         l.location_name,
                         a.last_hm_km, a.last_latitude, a.last_longitude, a.gps_updated_at,
