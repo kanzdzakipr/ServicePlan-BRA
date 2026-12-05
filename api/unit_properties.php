@@ -4,9 +4,11 @@ declare(strict_types=1);
 require_once 'db.php';
 require_once dirname(__DIR__) . '/core/AuthMiddleware.php';
 require_once dirname(__DIR__) . '/core/GpsTrackingService.php';
+require_once dirname(__DIR__) . '/core/FinanceFuelService.php';
 
 $db = Database::getInstance();
 GpsTrackingService::ensureSchema($db);
+FinanceFuelService::ensureSchema($db);
 AuthMiddleware::checkAccess('asset', 'R');
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
@@ -171,16 +173,19 @@ $pmPlans = $fetchAll($db,
     $params
 );
 
+$canReadCost = api_has_permission('cost.read');
+$canReadFuel = api_has_permission('fuel.read');
+
 $workOrders = $fetchAll($db,
     "SELECT w.wo_id, w.asset_id, w.maintenance_type, w.issue_description,
             w.assigned_mechanic, w.downtime_formatted, w.downtime_minutes,
             w.status, w.priority, w.root_cause, w.repair_action,
             w.current_hm_km, w.trouble_at, w.reported_at,
             w.repair_started_at, w.closed_at, w.is_forced_operation,
-            w.mitigation_action, w.before_photo_url, w.after_photo_url,
-            (SELECT SUM(c.amount)
-             FROM asset_cost_transactions c
-             WHERE c.wo_id = w.wo_id AND c.reversed_at IS NULL) AS total_cost
+            w.mitigation_action, w.before_photo_url, w.after_photo_url" .
+            ($canReadCost
+                ? ", (SELECT SUM(c.amount) FROM asset_cost_transactions c WHERE c.wo_id = w.wo_id AND c.reversed_at IS NULL) AS total_cost"
+                : "") . "
      FROM work_orders w
      WHERE w.asset_id = :asset_id
      ORDER BY COALESCE(w.trouble_at, w.reported_at) DESC, w.wo_id DESC
@@ -389,16 +394,40 @@ if ($canReadValuation) {
     $asset['valuation'] = $valuations[0] ?? null;
 }
 
-// Direct Operational Cost Transactions
-$costTransactions = $fetchAll($db,
-    "SELECT transaction_id, cost_code, transaction_date, cost_category, description, amount, currency, vendor_name, reference_no
-     FROM asset_cost_transactions
-     WHERE asset_id = :asset_id AND reversed_at IS NULL
-     ORDER BY transaction_date DESC, transaction_id DESC",
-    $params
-);
-$asset['cost_transactions'] = $costTransactions;
-$asset['total_direct_cost'] = array_sum(array_column($costTransactions, 'amount'));
+// Direct Operational Cost & Revenue Transactions (Finance/Cost Read Permission Required)
+if ($canReadCost) {
+    $costTransactions = $fetchAll($db,
+        "SELECT transaction_id, cost_code, wo_id, transaction_date, cost_category, description, amount, currency, vendor_name, reference_no, source_type, source_id
+         FROM asset_cost_transactions
+         WHERE asset_id = :asset_id AND reversed_at IS NULL
+         ORDER BY transaction_date DESC, transaction_id DESC",
+        $params
+    );
+    $revenueTransactions = $fetchAll($db,
+        "SELECT revenue_id, revenue_code, period_month, transaction_date, revenue_category, description, amount, source_type, source_id
+         FROM asset_revenue_transactions
+         WHERE asset_id = :asset_id AND reversed_at IS NULL
+         ORDER BY transaction_date DESC, revenue_id DESC",
+        $params
+    );
+    $asset['cost_transactions'] = $costTransactions;
+    $asset['total_direct_cost'] = array_sum(array_column($costTransactions, 'amount'));
+    $asset['revenue_transactions'] = $revenueTransactions;
+    $asset['total_revenue'] = array_sum(array_column($revenueTransactions, 'amount'));
+}
+
+$fuelLogs = [];
+if ($canReadFuel) {
+    $fuelLogs = $fetchAll($db,
+        "SELECT f.*, inv.inspection_result, inv.action_taken, inv.pic_name, inv.inspected_at
+         FROM fuel_logs f
+         LEFT JOIN fuel_leak_investigations inv ON inv.fuel_log_id = f.fuel_log_id
+         WHERE f.asset_id = :asset_id
+         ORDER BY f.refuel_date DESC, f.fuel_log_id DESC
+         LIMIT 50",
+        $params
+    );
+}
 
 // Operator Shift & Telemetry Usage Rate
 if (!empty($asset['operator_history']) && empty($asset['operator_shift'])) {
@@ -472,7 +501,13 @@ api_json_response(200, [
         'accidents' => $accidents,
         'gps_logs' => $gpsLogs,
         'gps_status' => GpsTrackingService::classifyGpsState($asset),
+        'fuel_logs' => $fuelLogs,
         'movements' => $movements,
+        'permissions' => [
+            'cost_read' => $canReadCost,
+            'fuel_read' => $canReadFuel,
+            'valuation_read' => $canReadValuation,
+        ],
         'operational_snapshots' => $operationalSnapshots,
         'telemetry_periods' => $telemetryRows,
         'oil_analysis' => [],

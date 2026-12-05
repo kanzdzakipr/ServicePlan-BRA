@@ -17808,16 +17808,47 @@ body.sl-modal-open {
 .notif-json-block {
     display: none;
     margin-top: 8px;
-    padding: 10px;
-    background: #0f172a;
-    color: #38bdf8;
-    font-family: var(--font-mono, monospace);
-    font-size: 0.68rem;
+    padding: 0;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 0.72rem;
     border-radius: 6px;
     overflow-x: auto;
-    white-space: pre-wrap;
-    word-break: break-all;
-    border: 1px solid #1e293b;
+    white-space: normal;
+    border: 1px solid #e2e8f0;
+}
+
+.notif-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+}
+
+.notif-detail-table th,
+.notif-detail-table td {
+    padding: 5px 8px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+}
+
+.notif-detail-table tr:last-child th,
+.notif-detail-table tr:last-child td {
+    border-bottom: none;
+}
+
+.notif-detail-table th {
+    width: 38%;
+    color: #475569;
+    font-weight: 600;
+    background: #f1f5f9;
+    white-space: nowrap;
+}
+
+.notif-detail-table td {
+    color: #0f172a;
+    font-family: var(--font-mono, monospace);
+    word-break: break-word;
 }
 
 .notification-panel-footer {

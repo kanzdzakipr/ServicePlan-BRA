@@ -32841,10 +32841,10 @@ window.renderArchiveTables = function () {
                     ${n.relatedTables
             ? `
                         <button type="button" class="notif-json-toggle" onclick="toggleJsonBlock(${n.id}, event)">
-                            <i class="fa-solid fa-code"></i> Detail Tabel Terkait (JSON)
+                            <i class="fa-solid fa-table"></i> Detail Tabel Terkait
                         </button>
                         <div class="notif-json-block" id="notifJson_${n.id}">
-                            ${escapeHtml(JSON.stringify(n.relatedTables, null, 2))}
+                            ${formatNotificationRelatedTable(n.relatedTables)}
                         </div>
                     `
             : ""
@@ -32854,6 +32854,52 @@ window.renderArchiveTables = function () {
             `;
       })
       .join("");
+  }
+
+  function formatNotificationRelatedTable(related) {
+    if (!related || typeof related !== "object") {
+      return '<div style="padding:8px 10px; color:#64748b; font-size:0.72rem;">Tidak ada detail tabel terkait.</div>';
+    }
+    const labelMap = {
+      asset_id: "ID Unit",
+      wo_id: "No. Work Order",
+      location_id: "ID Lokasi",
+      source_table: "Tabel Sumber",
+      source_id: "ID Sumber",
+      b6_event_id: "ID Event B6",
+      tables: "Tabel",
+      records: "Rekord Terkait",
+      status: "Status",
+      item_type: "Tipe Item",
+      report_id: "ID Laporan",
+      spb_id: "No. SPB",
+      ppb_id: "No. PO",
+    };
+    const rows = Object.entries(related)
+      .filter(([, val]) => val !== null && val !== undefined && val !== "")
+      .map(([key, val]) => {
+        const label = labelMap[key] || key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+        let displayVal = "";
+        if (Array.isArray(val)) {
+          displayVal = val.length === 0
+            ? "-"
+            : val.map(item => (item && typeof item === "object"
+                ? Object.entries(item).map(([ik, iv]) => `${ik}: ${iv}`).join(" · ")
+                : String(item))).join(", ");
+        } else if (typeof val === "object") {
+          displayVal = Object.entries(val).map(([ok, ov]) => `${ok}: ${ov}`).join(" · ");
+        } else {
+          displayVal = String(val);
+        }
+        return `<tr>
+          <th>${escapeHtml(label)}</th>
+          <td>${escapeHtml(displayVal)}</td>
+        </tr>`;
+      });
+    if (rows.length === 0) {
+      return '<div style="padding:8px 10px; color:#64748b; font-size:0.72rem;">Tidak ada detail tabel terkait.</div>';
+    }
+    return `<table class="notif-detail-table"><tbody>${rows.join("")}</tbody></table>`;
   }
 
   function getMenuIcon(badgeClass) {

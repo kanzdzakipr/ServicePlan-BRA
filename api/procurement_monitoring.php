@@ -7,10 +7,10 @@ require_once dirname(__DIR__) . '/core/NotificationAudience.php';
 $db = Database::getInstance();
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
-function procurement_ensure_followup_table(PDO $db): void
+function procurement_ensure_followup_table(PDO $db): array
 {
-    static $ensured = false;
-    if ($ensured) return;
+    static $meta = null;
+    if ($meta !== null) return $meta;
     try {
         $db->exec("CREATE TABLE IF NOT EXISTS `procurement_followup_logs` (
             `followup_id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -36,7 +36,36 @@ function procurement_ensure_followup_table(PDO $db): void
     } catch (Throwable $e) {
         // Ignore if DB user lacks DDL permission; table exists via migration
     }
-    $ensured = true;
+
+    $cols = [];
+    try {
+        foreach ($db->query('SHOW COLUMNS FROM procurement_followup_logs')->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            $cols[$c['Field']] = true;
+        }
+        $addCols = [
+            'asset_id' => 'VARCHAR(100) NULL',
+            'wo_id' => 'VARCHAR(50) NULL',
+            'status_snapshot' => 'VARCHAR(60) NULL',
+            'pic_name' => 'VARCHAR(150) NULL',
+            'target_date' => 'DATE NULL',
+            'escalated_to_management' => 'TINYINT(1) NOT NULL DEFAULT 0',
+        ];
+        foreach ($addCols as $colName => $colDef) {
+            if (!isset($cols[$colName])) {
+                $db->exec("ALTER TABLE `procurement_followup_logs` ADD COLUMN `{$colName}` {$colDef}");
+                $cols[$colName] = true;
+            }
+        }
+    } catch (Throwable $e) {
+        // Non-fatal fallback
+    }
+
+    $meta = [
+        'pk' => isset($cols['followup_id']) ? 'followup_id' : 'log_id',
+        'has_tracking_id' => isset($cols['tracking_id']),
+        'has_status_after' => isset($cols['status_after']),
+    ];
+    return $meta;
 }
 
 function procurement_get_sla_days(PDO $db): int
@@ -62,7 +91,8 @@ function procurement_working_days_between(string $fromDateStr, DateTimeImmutable
     return $working;
 }
 
-procurement_ensure_followup_table($db);
+$pfMeta = procurement_ensure_followup_table($db);
+$pfPk = $pfMeta['pk'];
 
 if ($method === 'GET') {
     api_require_permission('logistics.read');
@@ -94,14 +124,14 @@ if ($method === 'GET') {
                 po.total_amount AS po_total_amount,
                 po.status AS po_status,
                 po.created_at AS po_created_at,
-                po.updated_at AS po_updated_at,
+                po.created_at AS po_updated_at,
                 w.estimated_completion_at AS wo_deadline,
                 (SELECT COUNT(*) FROM purchase_request_items pri WHERE pri.spb_id = pr.spb_id) AS item_count,
                 (SELECT GROUP_CONCAT(CONCAT(COALESCE(pri.part_number,''), ' ', COALESCE(pri.description,'')) SEPARATOR '; ')
                  FROM purchase_request_items pri WHERE pri.spb_id = pr.spb_id) AS items_summary,
                 (SELECT COALESCE(SUM(COALESCE(pri.base_quantity, pri.qty_requested) - COALESCE(pri.fulfilled_quantity, 0)), 0)
                  FROM purchase_request_items pri WHERE pri.spb_id = pr.spb_id) AS outstanding_qty,
-                (SELECT pf.followup_id FROM procurement_followup_logs pf WHERE pf.spb_id = pr.spb_id ORDER BY pf.created_at DESC, pf.followup_id DESC LIMIT 1) AS latest_followup_id
+                (SELECT pf.{$pfPk} FROM procurement_followup_logs pf WHERE pf.spb_id = pr.spb_id ORDER BY pf.created_at DESC, pf.{$pfPk} DESC LIMIT 1) AS latest_followup_id
             FROM purchase_requests pr
             INNER JOIN assets a ON a.asset_id = pr.asset_id
             LEFT JOIN locations l ON l.location_id = a.current_location_id
@@ -134,10 +164,10 @@ if ($method === 'GET') {
     $followupsById = [];
     if ($followupIds) {
         $ph = implode(',', array_fill(0, count($followupIds), '?'));
-        $fStmt = $db->prepare("SELECT * FROM procurement_followup_logs WHERE followup_id IN ({$ph})");
+        $fStmt = $db->prepare("SELECT * FROM procurement_followup_logs WHERE {$pfPk} IN ({$ph})");
         $fStmt->execute($followupIds);
         foreach ($fStmt->fetchAll(PDO::FETCH_ASSOC) as $fRow) {
-            $followupsById[(int) $fRow['followup_id']] = $fRow;
+            $followupsById[(int) $fRow[$pfPk]] = $fRow;
         }
     }
 
@@ -175,6 +205,7 @@ if ($method === 'GET') {
         $targetDate = $latestFollowup['target_date'] ?? ($r['wo_deadline'] ? substr((string) $r['wo_deadline'], 0, 10) : null);
         $etaDate = $latestFollowup['eta_date'] ?? null;
         $effectiveStatus = $latestFollowup['status_snapshot']
+            ?? $latestFollowup['status_after']
             ?? ($r['po_status'] ? ('PO: ' . $r['po_status']) : ('SPB: ' . $r['spb_status']));
 
         $isStagnant = $daysWithoutUpdate >= $slaDays;
@@ -294,10 +325,8 @@ if ($method === 'POST') {
 
     $db->beginTransaction();
     try {
-        $ins = $db->prepare('INSERT INTO procurement_followup_logs
-            (spb_id, ppb_id, asset_id, wo_id, status_snapshot, pic_name, target_date, eta_date, delay_reason, followup_note, escalated_to_management, actor_user_id, actor_name)
-            VALUES (:spb, :ppb, :asset, :wo, :status, :pic, :target, :eta, :delay, :note, :esc, :uid, :uname)');
-        $ins->execute([
+        $insCols = ['spb_id', 'ppb_id', 'asset_id', 'wo_id', 'status_snapshot', 'pic_name', 'target_date', 'eta_date', 'delay_reason', 'followup_note', 'escalated_to_management', 'actor_user_id', 'actor_name'];
+        $insParams = [
             ':spb' => $spbId,
             ':ppb' => $ppbId,
             ':asset' => (string) $prRow['asset_id'],
@@ -311,7 +340,23 @@ if ($method === 'POST') {
             ':esc' => $escalated,
             ':uid' => $actorId,
             ':uname' => $actorName,
-        ]);
+        ];
+        $insVals = [':spb', ':ppb', ':asset', ':wo', ':status', ':pic', ':target', ':eta', ':delay', ':note', ':esc', ':uid', ':uname'];
+        if (!empty($pfMeta['has_tracking_id'])) {
+            $tStmt = $db->prepare('SELECT tracking_id FROM procurement_tracking WHERE spb_id = :spb LIMIT 1');
+            $tStmt->execute([':spb' => $spbId]);
+            $tid = (int) ($tStmt->fetchColumn() ?: 0);
+            $insCols[] = 'tracking_id';
+            $insVals[] = ':tid';
+            $insParams[':tid'] = $tid;
+        }
+        if (!empty($pfMeta['has_status_after'])) {
+            $insCols[] = 'status_after';
+            $insVals[] = ':status_after';
+            $insParams[':status_after'] = $statusSnapshot !== '' ? $statusSnapshot : ('SPB: ' . $prRow['status']);
+        }
+        $ins = $db->prepare('INSERT INTO procurement_followup_logs (' . implode(', ', $insCols) . ') VALUES (' . implode(', ', $insVals) . ')');
+        $ins->execute($insParams);
         $followupId = (int) $db->lastInsertId();
 
         // Emit notification for follow-up / escalation

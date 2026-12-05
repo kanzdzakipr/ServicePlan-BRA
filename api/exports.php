@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once 'db.php';
 require_once dirname(__DIR__) . '/core/ExportService.php';
 require_once dirname(__DIR__) . '/core/CostLedger.php';
+require_once dirname(__DIR__) . '/core/DumpTruckExportService.php';
+require_once dirname(__DIR__) . '/core/ExecutiveReportService.php';
 $db=Database::getInstance();
 if(($_SERVER['REQUEST_METHOD']??'GET')!=='GET') api_json_response(405,['status'=>'error','message'=>'Metode tidak didukung.']);
 $module=strtolower(trim((string)($_GET['module']??'')));
@@ -73,14 +75,15 @@ case 'procurement-monitoring':
         if ($v > 0) $slaDays = $v;
     } catch (Throwable $e) {}
     $sql="SELECT pr.spb_id,pr.wo_id,pr.asset_id,a.asset_code,a.project_name,l.location_name,pr.urgency,pr.status AS spb_status,po.ppb_id,po.vendor,po.status AS po_status,
-                 pr.requested_at,COALESCE(po.updated_at,pr.input_last_edited_at,pr.requested_at) AS last_update_at,
-                 DATEDIFF(CURDATE(),DATE(COALESCE(po.updated_at,pr.input_last_edited_at,pr.requested_at))) AS days_without_update,
-                 CASE WHEN DATEDIFF(CURDATE(),DATE(COALESCE(po.updated_at,pr.input_last_edited_at,pr.requested_at))) > :sla_days THEN 'PERLU_FOLLOW_UP' ELSE 'ON_TRACK' END AS sla_status,
+                 pr.requested_at,COALESCE(pt.status_updated_at,po.created_at,pr.input_last_edited_at,pr.requested_at) AS last_update_at,
+                 GREATEST(0,TIMESTAMPDIFF(DAY,COALESCE(pt.status_updated_at,po.created_at,pr.input_last_edited_at,pr.requested_at),NOW())) AS days_without_update,
+                 CASE WHEN GREATEST(0,TIMESTAMPDIFF(DAY,COALESCE(pt.status_updated_at,po.created_at,pr.input_last_edited_at,pr.requested_at),NOW())) > :sla_days THEN 'PERLU_FOLLOW_UP' ELSE 'ON_TRACK' END AS sla_status,
                  u.full_name AS requester_name,pr.notes
           FROM purchase_requests pr
           INNER JOIN assets a ON a.asset_id=pr.asset_id
           LEFT JOIN locations l ON l.location_id=a.current_location_id
           LEFT JOIN purchase_orders po ON po.spb_id=pr.spb_id
+          LEFT JOIN procurement_tracking pt ON pt.spb_id=pr.spb_id
           LEFT JOIN users u ON u.user_id=pr.requested_by
           WHERE pr.status NOT IN ('Cancelled','Closed')";
     $sql .= ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
@@ -110,6 +113,88 @@ case 'asset-valuation':
     $valStmt = $db->prepare($valSql);
     $valStmt->execute($projectParams);
     $rows = $valStmt->fetchAll(PDO::FETCH_ASSOC);break;
+case 'dump-truck-xlsx':
+    api_require_permission('work_orders.read');
+    $scope = api_location_scope_clause('a', 'export_dt_location');
+    $dtDataset = DumpTruckExportService::buildDataset($db, $scope, [
+        'project' => $project,
+        'period' => $period ?? '',
+        'status' => trim((string) ($_GET['status'] ?? '')),
+    ]);
+    $user = api_current_user();
+    $exportedBy = trim((string) ($user['full_name'] ?? $user['username'] ?? 'User'));
+    $xlsxBinary = DumpTruckExportService::buildXlsxBinary($dtDataset, $exportedBy);
+    $xlsxName = preg_replace('/\.csv$/i', '.xlsx', ExportService::filename('update-dumptruck', $period, $project ?: $locationLabel));
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="' . $xlsxName . '"');
+    header('Content-Length: ' . strlen($xlsxBinary));
+    header('X-Content-Type-Options: nosniff');
+    echo $xlsxBinary;
+    exit;
+case 'dump-truck':
+    api_require_permission('work_orders.read');
+    $scope = api_location_scope_clause('a', 'export_dt_csv_location');
+    $rows = DumpTruckExportService::buildDataset($db, $scope, [
+        'project' => $project,
+        'period' => $period ?? '',
+        'status' => trim((string) ($_GET['status'] ?? '')),
+    ])['units'];
+    break;
+case 'unit-recap':
+    api_require_permission('dashboard.read');
+    $scope = api_location_scope_clause('a', 'export_ur_location');
+    $rows = ExecutiveReportService::buildUnitRecap($db, $scope, [
+        'project' => $project,
+        'period' => $period ?? '',
+    ], api_has_permission('cost.read'))['rows'];
+    break;
+case 'executive-recap':
+    api_require_permission('dashboard.read');
+    $scope = api_location_scope_clause('a', 'export_er_location');
+    $rows = ExecutiveReportService::buildExecutiveRecap($db, $scope, [
+        'project' => $project,
+        'period' => $period ?? '',
+    ], api_has_permission('cost.read'))['project_rows'];
+    break;
+case 'assets':
+    api_require_permission('assets.read');
+    $scope = api_location_scope_clause('a', 'export_assets_location');
+    $aSql = "SELECT a.asset_id,a.asset_code,a.hull_number,a.license_plate,a.category,a.make_model,a.project_name,COALESCE(l.location_name,a.raw_location_notes) location_name,a.status,a.is_active
+             FROM assets a LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE a.is_active=1"
+            . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter . ' ORDER BY a.project_name, a.asset_code';
+    $aStmt = $db->prepare($aSql);
+    $aStmt->execute($scope['params'] + $projectParams);
+    $rows = $aStmt->fetchAll(PDO::FETCH_ASSOC);
+    break;
+case 'fuel-logs':
+    api_require_permission('fuel.read');
+    $scope = api_location_scope_clause('a', 'export_fuel_location');
+    $fSql = "SELECT f.fuel_log_id,f.refuel_date,f.asset_id,a.asset_code,a.project_name,COALESCE(l.location_name,'-') location_name,f.liters_issued,f.current_hm_km,f.calculated_lph,f.baseline_lph,f.is_anomaly,f.driver_name
+             FROM fuel_logs f INNER JOIN assets a ON a.asset_id=f.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE 1=1"
+            . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
+    $fParams = $scope['params'] + $projectParams;
+    if ($period !== null && preg_match('/^\d{4}-\d{2}$/', $period) === 1) {
+        $fStart = DateTimeImmutable::createFromFormat('!Y-m', $period);
+        if ($fStart) {
+            $fSql .= ' AND f.refuel_date >= :fps AND f.refuel_date < :fpe';
+            $fParams[':fps'] = $fStart->format('Y-m-01');
+            $fParams[':fpe'] = $fStart->modify('+1 month')->format('Y-m-01');
+        }
+    }
+    $fStmt = $db->prepare($fSql . ' ORDER BY f.refuel_date DESC, f.fuel_log_id DESC LIMIT 2000');
+    $fStmt->execute($fParams);
+    $rows = $fStmt->fetchAll(PDO::FETCH_ASSOC);
+    break;
+case 'inspections':
+    api_require_permission('inspections.read');
+    $scope = api_location_scope_clause('a', 'export_insp_location');
+    $iSql = "SELECT i.inspection_id,i.inspection_date,i.asset_id,a.asset_code,a.project_name,COALESCE(l.location_name,'-') location_name,i.inspector_name,i.overall_status,i.notes
+             FROM inspections i INNER JOIN assets a ON a.asset_id=i.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE 1=1"
+            . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter . ' ORDER BY i.inspection_date DESC LIMIT 2000';
+    $iStmt = $db->prepare($iSql);
+    $iStmt->execute($scope['params'] + $projectParams);
+    $rows = $iStmt->fetchAll(PDO::FETCH_ASSOC);
+    break;
 default: api_json_response(422,['status'=>'error','message'=>'Modul ekspor tidak didukung.']);
 }
 ExportService::download($rows,$module,$period,$project ?: $locationLabel);
