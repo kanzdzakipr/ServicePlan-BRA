@@ -620,6 +620,7 @@ try {
                         <button type="button" onclick="openB3DailyStatusModal()" class="btn btn-sm btn-primary" style="font-size:0.82rem; padding:6px 12px;"><i class="fa-solid fa-clipboard-check"></i> Catat Status Harian</button>
                         <button type="button" onclick="evaluateB3Warnings()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;"><i class="fa-solid fa-triangle-exclamation"></i> Evaluasi Warning</button>
                         <button type="button" onclick="openB8ExecutiveExportModal()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; font-weight:700;"><i class="fa-solid fa-file-excel"></i> Laporan &amp; Ekspor (B8)</button>
+                        <button type="button" onclick="openB9TrialGoLiveModal()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#f5f3ff; border:1px solid #c4b5fd; color:#5b21b6; font-weight:700;"><i class="fa-solid fa-rocket"></i> Trial &amp; Go-Live (B9)</button>
                         <button type="button" onclick="loadB3ViewMonitor()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;"><i class="fa-solid fa-rotate"></i></button>
                     </div>
                 </div>
@@ -18760,6 +18761,221 @@ try {
                     const strip = document.getElementById('b8ControlStrip');
                     if (strip) strip.innerHTML = `<div style="padding:10px; background:#fef2f2; color:#b91c1c; border-radius:8px;">${escapeHtml(err.message)}</div>`;
                 }
+            }
+        </script>
+        <!-- Modal Trial Lintas Divisi, Defect/Retest & Go-Live Gate (B9) -->
+        <div id="b9TrialGoLiveModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10090; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:1100px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f5f3ff;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#4c1d95;"><i class="fa-solid fa-rocket"></i> Trial Lintas Divisi, Retest &amp; Go-Live Gate (B9)</h3>
+                        <small style="color:#6d28d9;">Pencatatan uji 3 alur wajib, defect/retest, sign-off pemilik proses, dan status keputusan Go-Live 1 Jan 2027.</small>
+                    </div>
+                    <button type="button" onclick="closeB9TrialGoLiveModal()" style="border:none; background:none; font-size:1.25rem; color:#4c1d95; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div id="b9GateBanner" style="padding:10px 14px; border-radius:8px; border:1px solid #ddd6fe; background:#faf5ff; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+                        <div>
+                            <strong id="b9GateStatusLabel" style="font-size:0.95rem;">Memuat status Go-Live Gate...</strong>
+                            <div id="b9BaselineInfo" style="font-size:0.76rem; color:#475569;"></div>
+                        </div>
+                        <button type="button" onclick="loadB9Readiness()" class="btn btn-sm" style="background:#fff; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;"><i class="fa-solid fa-rotate"></i> Muat Ulang</button>
+                    </div>
+
+                    <form onsubmit="submitB9TrialLog(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                        <div>
+                            <label style="font-size:0.72rem; font-weight:600;">Alur Trial</label>
+                            <select id="b9FlowCode" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem;">
+                                <option value="FLOW_1">FLOW 1: QR → Status → Warning → Monitor</option>
+                                <option value="FLOW_2">FLOW 2: WO Multi-Mekanik → Offline → Verifikasi</option>
+                                <option value="FLOW_3">FLOW 3: WO → Gudang/SPB → PO → Biaya/Rekap</option>
+                                <option value="FLOW_4">FLOW 4: GPS / Reminder PM / Anomali BBM</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.72rem; font-weight:600;">Skenario / Judul Uji</label>
+                            <input type="text" id="b9Scenario" required placeholder="Contoh: Uji offline mekanik HP" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.72rem; font-weight:600;">Role &amp; Proyek</label>
+                            <input type="text" id="b9Role" required placeholder="Mekanik / WUR EW" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.72rem; font-weight:600;">ID Objek &amp; Perangkat</label>
+                            <input type="text" id="b9ObjectRef" placeholder="MG-00004 / Android HP" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.72rem; font-weight:600;">Hasil &amp; Severity</label>
+                            <div style="display:flex; gap:4px;">
+                                <select id="b9Result" style="flex:1; padding:5px 4px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem;">
+                                    <option value="PASS">PASS</option>
+                                    <option value="FAIL">FAIL</option>
+                                    <option value="BLOCKED">BLOCKED</option>
+                                </select>
+                                <select id="b9Severity" style="flex:1; padding:5px 4px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.78rem;">
+                                    <option value="NONE">NONE</option>
+                                    <option value="LOW">LOW</option>
+                                    <option value="MEDIUM">MEDIUM</option>
+                                    <option value="HIGH">HIGH</option>
+                                    <option value="CRITICAL">CRITICAL</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:flex-end;">
+                            <button type="submit" class="btn btn-sm btn-primary" style="width:100%; font-size:0.78rem;"><i class="fa-solid fa-plus"></i> Catat Hasil Trial</button>
+                        </div>
+                    </form>
+
+                    <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:12px;">
+                        <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+                            <div style="padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-weight:700; font-size:0.82rem;">Log Hasil Trial &amp; Defect Retest</div>
+                            <div style="overflow-x:auto; max-height:300px; overflow-y:auto;">
+                                <table style="width:100%; border-collapse:collapse; font-size:0.75rem;">
+                                    <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                        <tr>
+                                            <th style="padding:6px 8px;">Alur / Skenario</th>
+                                            <th style="padding:6px 8px;">Role / Objek</th>
+                                            <th style="padding:6px 8px;">Hasil / Sev</th>
+                                            <th style="padding:6px 8px; text-align:right;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="b9TrialLogsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+                            <div style="padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-weight:700; font-size:0.82rem;">Sign-Off Pemilik Proses (Go-Live 1 Jan 2027)</div>
+                            <div style="overflow-x:auto; max-height:300px; overflow-y:auto;">
+                                <table style="width:100%; border-collapse:collapse; font-size:0.75rem;">
+                                    <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                        <tr>
+                                            <th style="padding:6px 8px;">Pemilik Proses</th>
+                                            <th style="padding:6px 8px;">Status</th>
+                                            <th style="padding:6px 8px; text-align:right;">Sign-Off</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="b9SignoffsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            async function b9PostJson(payload) {
+                const csrf = window.CSRF_TOKEN || (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+                const res = await fetch('api/trial_readiness.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Gagal menyimpan data B9.');
+                return json;
+            }
+
+            function openB9TrialGoLiveModal() {
+                const modal = document.getElementById('b9TrialGoLiveModal');
+                if (modal) modal.style.display = 'flex';
+                loadB9Readiness();
+            }
+
+            function closeB9TrialGoLiveModal() {
+                const modal = document.getElementById('b9TrialGoLiveModal');
+                if (modal) modal.style.display = 'none';
+            }
+
+            async function loadB9Readiness() {
+                try {
+                    const res = await fetch('api/trial_readiness.php?action=readiness', { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Gagal memuat kesiapan Go-Live.');
+
+                    const gs = data.gate_status || 'CONDITIONAL';
+                    const b = data.baseline || {};
+                    const ts = data.trial_summary || {};
+                    const ss = data.signoff_summary || {};
+                    const labelEl = document.getElementById('b9GateStatusLabel');
+                    const infoEl = document.getElementById('b9BaselineInfo');
+                    if (labelEl) {
+                        const color = gs === 'READY_FOR_GOLIVE' ? '#15803d' : (gs === 'HOLD' ? '#dc2626' : '#b45309');
+                        labelEl.style.color = color;
+                        labelEl.textContent = `Status Go-Live Gate (${data.release_tag}): ${gs} · Open Critical/High: ${ts.open_critical_high ?? 0} · Sign-Off: ${ss.approved ?? 0}/${ss.total ?? 0}`;
+                    }
+                    if (infoEl) {
+                        infoEl.textContent = `Baseline DB: ${b.active_assets ?? 0} aset aktif · ${b.work_orders ?? 0} WO · ${b.master_parts ?? 0} master part · ${b.purchase_requests ?? 0} SPB · ${b.purchase_orders ?? 0} PO`;
+                    }
+
+                    const logsBody = document.getElementById('b9TrialLogsBody');
+                    if (logsBody) {
+                        const logs = data.trial_logs || [];
+                        logsBody.innerHTML = logs.length ? logs.map(l => {
+                            const badgeColor = l.result === 'PASS' ? '#15803d' : '#dc2626';
+                            return `<tr style="border-top:1px solid #e2e8f0;">
+                                <td style="padding:6px 8px;"><strong>${escapeHtml(l.flow_code)}</strong>: ${escapeHtml(l.scenario_title)}<div style="font-size:0.68rem; color:#64748b;">${escapeHtml(l.retest_notes || l.notes || '')}</div></td>
+                                <td style="padding:6px 8px;">${escapeHtml(l.tested_role)}<div style="font-size:0.68rem; color:#64748b;">${escapeHtml(l.object_ref || '-')}</div></td>
+                                <td style="padding:6px 8px;"><strong style="color:${badgeColor};">${escapeHtml(l.result)}</strong> / ${escapeHtml(l.severity)}<div style="font-size:0.68rem;">${escapeHtml(l.status)}</div></td>
+                                <td style="padding:6px 8px; text-align:right;">${l.status !== 'CLOSED' ? `<button type="button" onclick="promptB9Retest(${l.trial_log_id})" class="btn btn-sm" style="background:#ecfdf5; border:1px solid #6ee7b7; color:#047857; font-size:0.7rem; padding:2px 6px;">Retest</button>` : '<span style="color:#94a3b8;">Closed</span>'}</td>
+                            </tr>`;
+                        }).join('') : '<tr><td colspan="4" style="padding:12px; text-align:center; color:#64748b;">Belum ada catatan trial manual.</td></tr>';
+                    }
+
+                    const soBody = document.getElementById('b9SignoffsBody');
+                    if (soBody) {
+                        const signoffs = data.signoffs || [];
+                        soBody.innerHTML = signoffs.map(s => {
+                            const decColor = s.decision === 'APPROVED' ? '#15803d' : (s.decision === 'REJECTED' ? '#dc2626' : '#b45309');
+                            return `<tr style="border-top:1px solid #e2e8f0;">
+                                <td style="padding:6px 8px;"><strong>${escapeHtml(s.owner_role)}</strong><div style="font-size:0.68rem; color:#64748b;">${escapeHtml(s.owner_name || '-')}</div></td>
+                                <td style="padding:6px 8px;"><strong style="color:${decColor};">${escapeHtml(s.decision)}</strong></td>
+                                <td style="padding:6px 8px; text-align:right;"><button type="button" onclick="promptB9Signoff('${escapeHtml(s.owner_role)}')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.7rem; padding:2px 6px;">Setujui</button></td>
+                            </tr>`;
+                        }).join('');
+                    }
+                } catch (err) {
+                    const labelEl = document.getElementById('b9GateStatusLabel');
+                    if (labelEl) labelEl.textContent = err.message;
+                }
+            }
+
+            async function submitB9TrialLog(event) {
+                event.preventDefault();
+                try {
+                    await b9PostJson({
+                        action: 'record_trial',
+                        flow_code: document.getElementById('b9FlowCode').value,
+                        scenario_title: document.getElementById('b9Scenario').value.trim(),
+                        tested_role: document.getElementById('b9Role').value.trim(),
+                        object_ref: document.getElementById('b9ObjectRef').value.trim(),
+                        result: document.getElementById('b9Result').value,
+                        severity: document.getElementById('b9Severity').value
+                    });
+                    document.getElementById('b9Scenario').value = '';
+                    await loadB9Readiness();
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB9Retest(trialLogId) {
+                const notes = prompt(`Catatan hasil retest untuk defect #${trialLogId}:`, 'Sudah diperbaiki dan lulus retest.');
+                if (!notes || !notes.trim()) return;
+                try {
+                    await b9PostJson({ action: 'retest_defect', trial_log_id: trialLogId, result: 'PASS', retest_notes: notes.trim() });
+                    await loadB9Readiness();
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB9Signoff(ownerRole) {
+                const ownerName = prompt(`Nama pemberi sign-off untuk ${ownerRole}:`, '');
+                if (!ownerName || !ownerName.trim()) return;
+                const decision = prompt('Keputusan (APPROVED / CONDITIONAL / REJECTED):', 'APPROVED') || 'APPROVED';
+                const notes = prompt('Catatan sign-off (opsional):', 'Lulus trial dan siap Go-Live.') || '';
+                try {
+                    await b9PostJson({ action: 'submit_signoff', owner_role: ownerRole, owner_name: ownerName.trim(), decision: decision.trim().toUpperCase(), notes });
+                    await loadB9Readiness();
+                } catch (err) { alert(err.message); }
             }
         </script>
 <script src="scripts/mobile-responsive.js?v=20260929-2"></script>

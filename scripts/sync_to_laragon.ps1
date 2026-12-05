@@ -335,6 +335,14 @@ if (-not $ImportDatabase) {
             Write-Host "B5 Warehouse & Procurement SQL migration verified." -ForegroundColor Green
         }
 
+        $b9MigrationSql = Join-Path $srcDir 'scripts\migrate_b9_trial_golive_20261205.sql'
+        if (Test-Path $b9MigrationSql) {
+            $mysqlB9Path = $b9MigrationSql.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB9Path"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B9 Trial & Go-Live gagal.' }
+            Write-Host "B9 Trial & Go-Live SQL migration verified." -ForegroundColor Green
+        }
+
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
         if ($phpExe -and (Test-Path $materialSyncScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword
