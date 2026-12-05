@@ -1034,6 +1034,7 @@
             'Site Bangko': { lat: 1.7321000, lng: 100.8214000, radius: 700, type: 'Project Site' },
             'Site NDD': { lat: 1.3054000, lng: 101.2215000, radius: 600, type: 'Project Site' },
             'Yard Prabumulih': { lat: -3.4354200, lng: 104.2384500, radius: 650, type: 'Operations Yard' },
+            'Lahat Project': { lat: -3.7850000, lng: 103.5416000, radius: 700, type: 'Project Site' },
             'PKB PEKANBARU Branch': { lat: 0.5070680, lng: 101.4477790, radius: 350, type: 'Branch Office' },
             'Head Office Pekanbaru': { lat: 0.5070680, lng: 101.4477790, radius: 350, type: 'Branch Office' },
             'PLB PALEMBANG Branch': { lat: -2.9760740, lng: 104.7754310, radius: 400, type: 'Branch Office' },
@@ -1054,10 +1055,10 @@
             };
         }
 
-        // 4. Pattern matching & Deterministic Anchor Offset
+        // 4. Known site pattern matching only (never fabricate random hash coordinates)
         const lower = locName.toLowerCase();
-        let anchor = masterCoords['Yard KM 12 Duri'];
-        let matchedName = 'Yard KM 12 Duri';
+        let anchor = null;
+        let matchedName = null;
 
         if (lower.includes('km 12') || lower.includes('km12') || lower.includes('workshop')) {
             anchor = masterCoords['Workshop Bay KM 12'];
@@ -1068,6 +1069,9 @@
         } else if (lower.includes('prabumulih')) {
             anchor = masterCoords['Yard Prabumulih'];
             matchedName = 'Yard Prabumulih';
+        } else if (lower.includes('lahat')) {
+            anchor = masterCoords['Lahat Project'];
+            matchedName = 'Lahat Project';
         } else if (lower.includes('minas')) {
             anchor = masterCoords['Minas Field Project'];
             matchedName = 'Minas Field Project';
@@ -1091,20 +1095,20 @@
             matchedName = 'Site Celcin';
         }
 
-        let hash = 2166136261;
-        const seedStr = (locName + '_' + (asset?.asset_id || asset?.id || ''));
-        for (let i = 0; i < seedStr.length; i++) {
-            hash ^= seedStr.charCodeAt(i);
-            hash = Math.imul(hash, 16777619);
+        if (!anchor) {
+            return {
+                lat: null,
+                lng: null,
+                isEstimated: false,
+                source: 'Koordinat lokasi belum tersedia',
+                siteName: locName || 'Lokasi belum ditetapkan',
+                radius: null
+            };
         }
-        hash = hash >>> 0;
-        const angle = (hash % 360) * Math.PI / 180;
-        const offsetDist = 0.0015 + ((hash >>> 8) % 25) / 10000;
-        const cosLat = Math.max(0.3, Math.cos(anchor.lat * Math.PI / 180));
 
         return {
-            lat: anchor.lat + Math.sin(angle) * offsetDist,
-            lng: anchor.lng + Math.cos(angle) * offsetDist / cosLat,
+            lat: anchor.lat,
+            lng: anchor.lng,
             isEstimated: true,
             source: `Estimasi Area Site (${locName || matchedName})`,
             siteName: locName || matchedName,
@@ -1156,7 +1160,7 @@
                         <td><span class="p2h-badge ${badgeClass}">${escapeHtml(ignition)}</span></td>
                     </tr>`;
                 }).join('')
-                : emptyTableRow(4, posInfo.isEstimated
+                : emptyTableRow(4, posInfo?.isEstimated
                     ? `Telemetri GPS individual belum aktif - posisi peta menggunakan estimasi radius area site (${escapeHtml(posInfo.siteName)})`
                     : NO_DATA);
         }

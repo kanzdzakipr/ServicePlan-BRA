@@ -12,7 +12,6 @@ final class ReportIntegration
         $stampFile = '';
         if (PHP_SAPI !== 'cli') {
             $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_report_integration_v3.stamp';
-            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 3600) {
             if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
                 $ensured = true;
                 return;
@@ -559,7 +558,7 @@ final class ReportIntegration
         if ($templateKey === 'penyerahan-ekspedisi') {
             return self::applyAssetShipment($db, $reportId, $fields, $rows, $actorId);
         }
-        if ($templateKey === 'spl') {
+        if (in_array($templateKey, ['spl', 'spl-overtime'], true)) {
             return self::applySplOvertime($db, $reportId, $fields, $rows, $actorId);
         }
         if ($templateKey === 'cutting-bit-usage') {

@@ -251,12 +251,7 @@
             }
         });
 
-        // Fallback demo units if no match found in empty/filtered store
-        if (matched.length === 0 && allAssets.length > 0) {
-            // Pick subset of assets for demonstration
-            matched.push(...allAssets.slice(0, 8));
-        }
-
+        // Never fabricate demo units when a site genuinely has 0 matched assets.
         return matched;
     }
 

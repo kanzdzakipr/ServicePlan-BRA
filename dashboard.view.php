@@ -40,6 +40,13 @@ try {
         window.SERVER_RBAC_MATRIX = <?= json_encode(api_get_saved_rbac_matrix($db), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: 'null' ?>;
         window.APP_CAN_READ_VALUATION = <?= api_can_read_valuation() ? 'true' : 'false' ?>;
         window.APP_IS_ADMIN = <?= api_is_admin() ? 'true' : 'false' ?>;
+        window.APP_FUEL_PRICE_PER_LITER = <?= json_encode((float) ($settingsMap['cfg_fuel_price_per_liter'] ?? 14500)) ?>;
+        window.getFuelPricePerLiter = function () {
+            const inputVal = parseFloat(document.getElementById('cfg-fuel-price-per-liter')?.value);
+            if (Number.isFinite(inputVal) && inputVal > 0) return inputVal;
+            const appVal = Number(window.APP_FUEL_PRICE_PER_LITER);
+            return Number.isFinite(appVal) && appVal > 0 ? appVal : 14500;
+        };
         window._lazyScriptPromises = window._lazyScriptPromises || {};
         window.ensureScriptLoaded = function (src, checkReady) {
             if (typeof checkReady === 'function' && checkReady()) {
@@ -8248,7 +8255,7 @@ try {
                     rateActual,
                     targetRate,
                     deviationPct: parseFloat(deviationPct.toFixed(1)),
-                    costRp: (parseFloat(f.liters_issued) || 0) * 12000,
+                    costRp: (parseFloat(f.liters_issued) || 0) * window.getFuelPricePerLiter(),
                     anomalyStatus: (f.is_anomaly == 1) ? 'RED' : anomalyStatus,
                     status: String(f.source_status || 'Terverifikasi'),
                     notes: f.source_notes || f.notes || ''
@@ -12683,7 +12690,7 @@ try {
                 const today = new Date().toDateString();
                 const todayLiters = fuelLogs.filter(l => l.timeStr.includes('Hari ini') || (new Date(l.timeStr).toDateString() === today)).reduce((acc, curr) => acc + (parseFloat(curr.liter) || 0), 0);
                 const monthLiters = fuelLogs.reduce((acc, curr) => acc + (parseFloat(curr.liter) || 0), 0);
-                const monthCostRp = monthLiters * 12000;
+                const monthCostRp = monthLiters * window.getFuelPricePerLiter();
                 const anomalyCount = fuelLogs.filter(l => l.anomalyStatus === 'RED' || l.anomalyStatus === 'ORANGE').length;
                 const unverifiedCount = fuelLogs.filter(l => l.status === 'Diajukan').length;
                 const totalStock = globalTanks.reduce((acc, curr) => acc + (parseFloat(curr.phySounding) || 0), 0);
@@ -13113,7 +13120,7 @@ try {
                 const unitId = document.getElementById('frmFuelUnitId').value || '';
                 const diff = curr - prev;
 
-                const cost = liter * 12000;
+                const cost = liter * window.getFuelPricePerLiter();
                 document.getElementById('frmFuelCost').value = 'Rp ' + cost.toLocaleString('id-ID');
 
                 if (diff <= 0 || liter <= 0) {
@@ -13227,7 +13234,7 @@ try {
                             rateActual: actualRate,
                             targetRate: targetRate,
                             deviationPct: devPct,
-                            costRp: liter * 12000,
+                            costRp: liter * window.getFuelPricePerLiter(),
                             anomalyStatus: anomalyStatus,
                             status: 'Diajukan',
                             notes: notes || 'Pengisian rutin site'

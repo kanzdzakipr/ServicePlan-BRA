@@ -55,6 +55,7 @@ $masterSiteCoords = [
     'Site Bangko' => ['lat' => 1.7321000, 'lng' => 100.8214000, 'region' => 'Bangko, Riau', 'type' => 'Site Area'],
     'Site NDD' => ['lat' => 1.3054000, 'lng' => 101.2215000, 'region' => 'Duri, Riau', 'type' => 'Site Area'],
     'Yard Prabumulih' => ['lat' => -3.4354200, 'lng' => 104.2384500, 'region' => 'Prabumulih, Sumsel', 'type' => 'Yard'],
+    'Lahat Project' => ['lat' => -3.7850000, 'lng' => 103.5416000, 'region' => 'Lahat, Sumsel', 'type' => 'Site Area'],
     'PKB PEKANBARU Branch' => ['lat' => 0.5070680, 'lng' => 101.4477790, 'region' => 'Pekanbaru, Riau', 'type' => 'Branch'],
     'Head Office Pekanbaru' => ['lat' => 0.5070680, 'lng' => 101.4477790, 'region' => 'Pekanbaru, Riau', 'type' => 'Branch'],
     'PLB PALEMBANG Branch' => ['lat' => -2.9760740, 'lng' => 104.7754310, 'region' => 'Palembang, Sumsel', 'type' => 'Branch'],
@@ -98,12 +99,14 @@ if (($asset['site_latitude'] === null || $asset['site_longitude'] === null) && $
         } elseif (str_contains($lower, 'celcin')) {
             $asset['site_latitude'] = $masterSiteCoords['Site Celcin']['lat'];
             $asset['site_longitude'] = $masterSiteCoords['Site Celcin']['lng'];
+        } elseif (str_contains($lower, 'lahat')) {
+            $asset['site_latitude'] = $masterSiteCoords['Lahat Project']['lat'];
+            $asset['site_longitude'] = $masterSiteCoords['Lahat Project']['lng'];
         } else {
-            $hash = crc32($locName . '_' . ($asset['asset_id'] ?? ''));
-            $angle = ($hash % 360) * M_PI / 180.0;
-            $radius = 0.002 + (($hash >> 8) % 25) / 10000.0;
-            $asset['site_latitude'] = round(1.2854600 + sin($angle) * $radius, 7);
-            $asset['site_longitude'] = round(101.2185700 + cos($angle) * $radius / 0.9997, 7);
+            // Do not fabricate fake hash coordinates for unknown sites; keep null so UI honestly shows missing coords.
+            $asset['site_latitude'] = null;
+            $asset['site_longitude'] = null;
+            $suppressedFields[] = 'site_coordinates_unmapped';
         }
     }
 }
@@ -340,6 +343,23 @@ $asset['service_history'] = $fetchAll($db,
     $params
 );
 
+// Recent Daily Operational Snapshots (UPDATE DUMPTRUCK / Daily Fleet Status)
+$operationalSnapshots = [];
+try {
+    $operationalSnapshots = $fetchAll($db,
+        "SELECT snapshot_id, report_date, source_file, source_section, source_row_no,
+                source_unit_code, license_plate, location_label, condition_text,
+                normalized_status, resolution_state, created_at
+         FROM asset_operational_snapshots
+         WHERE resolved_asset_id = :asset_id
+         ORDER BY report_date DESC, snapshot_id DESC
+         LIMIT 30",
+        $params
+    );
+} catch (Throwable $e) {
+    $operationalSnapshots = [];
+}
+
 // Contracts & Rental Assignments
 $contracts = $fetchAll($db,
     "SELECT assignment_id, contract_number, project, site, start_date, end_date, target_hours, notes
@@ -449,6 +469,7 @@ api_json_response(200, [
         'accidents' => $accidents,
         'gps_logs' => $gpsLogs,
         'movements' => $movements,
+        'operational_snapshots' => $operationalSnapshots,
         'telemetry_periods' => $telemetryRows,
         'oil_analysis' => [],
         'canbus' => null,

@@ -8128,7 +8128,7 @@
                             rateActual: rateActual,
                             targetRate: targetRate,
                             deviationPct: parseFloat(devPct.toFixed(1)),
-                            costRp: (parseFloat(f.liters_issued) || 0) * 12000,
+                            costRp: (parseFloat(f.liters_issued) || 0) * (Number(window.APP_FUEL_PRICE_PER_LITER) > 0 ? Number(window.APP_FUEL_PRICE_PER_LITER) : 14500),
                             anomalyStatus: (f.is_anomaly == 1) ? 'RED' : anomaly,
                             status: 'Terverifikasi',
                             notes: f.notes
@@ -11679,7 +11679,7 @@
             const today = new Date().toDateString();
             const todayLiters = fuelLogs.filter(l => l.timeStr.includes('Hari ini') || (new Date(l.timeStr).toDateString() === today)).reduce((acc, curr) => acc + (parseFloat(curr.liter) || 0), 0);
             const monthLiters = fuelLogs.reduce((acc, curr) => acc + (parseFloat(curr.liter) || 0), 0);
-            const monthCostRp = monthLiters * 12000;
+            const monthCostRp = monthLiters * (Number(window.APP_FUEL_PRICE_PER_LITER) > 0 ? Number(window.APP_FUEL_PRICE_PER_LITER) : 14500);
             const anomalyCount = fuelLogs.filter(l => l.anomalyStatus === 'RED' || l.anomalyStatus === 'ORANGE').length;
             const unverifiedCount = fuelLogs.filter(l => l.status === 'Diajukan').length;
             const totalStock = globalTanks.reduce((acc, curr) => acc + (parseFloat(curr.phySounding) || 0), 0);
@@ -12108,7 +12108,7 @@
             const unitId = document.getElementById('frmFuelUnitId').value || '';
             const diff = curr - prev;
 
-            const cost = liter * 12000;
+            const cost = liter * (Number(window.APP_FUEL_PRICE_PER_LITER) > 0 ? Number(window.APP_FUEL_PRICE_PER_LITER) : 14500);
             document.getElementById('frmFuelCost').value = 'Rp ' + cost.toLocaleString('id-ID');
 
             if (diff <= 0 || liter <= 0) {
@@ -12222,7 +12222,7 @@
                         rateActual: actualRate,
                         targetRate: targetRate,
                         deviationPct: devPct,
-                        costRp: liter * 12000,
+                        costRp: liter * (Number(window.APP_FUEL_PRICE_PER_LITER) > 0 ? Number(window.APP_FUEL_PRICE_PER_LITER) : 14500),
                         anomalyStatus: anomalyStatus,
                         status: 'Diajukan',
                         notes: notes || 'Pengisian rutin site'
