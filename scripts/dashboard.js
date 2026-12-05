@@ -1810,8 +1810,29 @@
     showToast("Draft terbaru berhasil dimuat dari server.");
   }
 
+  let scopedHistory = null;
+  let scopedHistoryRequest = 0;
+
   async function syncBackendHistory() {
+    const project = window.getActiveProject?.() || "";
+    const request = ++scopedHistoryRequest;
+    if (project) {
+      scopedHistory = [];
+      renderHistory();
+      const filtered = await reportApiRequest("?status=FINAL&limit=200&project=" + encodeURIComponent(project));
+      if (request !== scopedHistoryRequest) return;
+      if (!filtered.ok || !Array.isArray(filtered.data)) {
+        const list = document.getElementById("historyList");
+        if (list) list.textContent = "Riwayat laporan proyek gagal dimuat.";
+        return;
+      }
+      scopedHistory = filtered.data;
+      renderHistory();
+      return;
+    }
+    scopedHistory = null;
     const result = await reportApiRequest("?status=FINAL&limit=200");
+    if (request !== scopedHistoryRequest) return;
     if (!result.ok || !Array.isArray(result.data)) return;
     const localRecords = readHistory();
     const localById = new Map(
@@ -3531,10 +3552,13 @@
   function renderHistory() {
     const list = document.getElementById("historyList");
     if (!list) return;
-    const records = readHistory();
+    const project = window.getActiveProject?.() || "";
+    const records = project ? (scopedHistory || []) : readHistory();
     const reportIds = new Set(records.map((record) => record.id));
+    const projectAssets = project ? new Set((window.getProjectScopedAssets?.() || []).map(asset => asset.id)) : null;
     const externalSpbs = spbDocuments.filter(
-      (spb) => !spb.source_report_id || !reportIds.has(spb.source_report_id),
+      (spb) => (!projectAssets || projectAssets.has(spb.asset_id))
+        && (!spb.source_report_id || !reportIds.has(spb.source_report_id)),
     );
     const count = document.getElementById("reportHistoryCount");
     if (count) count.textContent = records.length + externalSpbs.length;
@@ -3656,6 +3680,11 @@
       );
     });
   }
+
+  document.addEventListener("fleetproject:change", () => {
+    if (!document.getElementById("historyList")) return;
+    syncBackendHistory();
+  });
 
   function viewSavedReport(recordId) {
     const record = readHistory().find((item) => item.id === recordId);

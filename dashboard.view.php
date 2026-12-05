@@ -86,6 +86,7 @@ try {
     <script src="scripts/report-xlsx-template.js?v=20260731-2"></script>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <script src="scripts/dashboard.js?v=<?= filemtime(__DIR__ . '/scripts/dashboard.js') ?>"></script>
+    <script defer src="scripts/vendor/qrcode-1.0.0.min.js"></script>
     <script src="scripts/unit-properties.js?v=<?= filemtime(__DIR__ . '/scripts/unit-properties.js') ?>"></script>
     <script src="scripts/site-properties.js?v=20261023-cluster-2"></script>
 </head>
@@ -175,7 +176,7 @@ try {
                 </button>
                 <div class="dropdown">
                     <select id="globalProjectFilter" onchange="applyGlobalProjectFilter(this.value)"
-                        aria-label="Filter global berdasarkan project atau lokasi">
+                        aria-label="Filter global berdasarkan proyek">
                         <option value="">Semua</option>
                     </select>
                 </div>
@@ -777,7 +778,7 @@ try {
                         <button type="button" class="btn btn-sm" id="btnWoDailyRecap" onclick="openWoDailyRecapModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; cursor:pointer;" title="Lihat Rekapitulasi Harian Work Order">
                             <i class="fa-solid fa-calendar-day" style="color:#2563eb;"></i> Rekap Harian WO
                         </button>
-                        <a href="api/exports.php?module=work-orders" class="btn btn-sm" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; text-decoration:none;" title="Ekspor Seluruh Work Order ke CSV">
+                        <a href="api/exports.php?module=work-orders" data-project-export class="btn btn-sm" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; text-decoration:none;" title="Ekspor Work Order sesuai proyek ke CSV">
                             <i class="fa-solid fa-file-csv" style="color:#16a34a;"></i> Ekspor WO
                         </a>
                         <button class="btn btn-danger rbac-create-only" data-rbac-menu="wo" data-rbac-action="C" onclick="openNewWOModal()"><i class="fa-solid fa-plus"></i> Buat
@@ -2908,11 +2909,20 @@ try {
                         <select id="propUnitSelector" class="prop-unit-selector" aria-label="Pilih unit untuk melihat properties" onchange="window.openUnitProperties(this.value)">
                             <!-- Populated via JS -->
                         </select>
+                        <button type="button" class="btn btn-secondary btn-sm" id="propPrintQr" disabled>
+                            <i class="fa-solid fa-qrcode"></i> Label QR
+                        </button>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="window.printUnitProperties()" style="display:inline-flex; align-items:center; gap:6px; font-weight:600;">
                             <i class="fa-solid fa-print"></i> Cetak Lembar Properties
                         </button>
                     </div>
                 </div>
+
+                <nav class="prop-field-actions" aria-label="Aksi lapangan">
+                    <a class="btn btn-secondary btn-sm" href="#propUnitModel" data-prop-target="propUnitModel">Identitas</a>
+                    <a class="btn btn-secondary btn-sm" href="#propDocsStrip" data-prop-target="propDocsStrip">Detail &amp; Dokumen</a>
+                    <button type="button" class="btn btn-primary btn-sm" id="propReportStatus" hidden>Lapor Status</button>
+                </nav>
 
                 <!-- Industrial Equipment Identity Card & Vitals -->
                 <div class="prop-spec-header-card">
@@ -2930,6 +2940,8 @@ try {
                                 </h1>
                                 <div class="unit-model-subtitle">
                                     <span id="propUnitModel">Data belum tersedia</span> &bull;
+                                    Proyek: <strong id="propUnitProject">Data belum tersedia</strong> &bull;
+                                    PA: <strong id="propUnitPa">Data belum tersedia</strong> &bull;
                                     Plat: <strong id="propUnitPlate" style="color:#0f172a;">Data belum tersedia</strong> &bull;
                                     SN: <code id="propUnitSerial" style="color:#475569;">Data belum tersedia</code>
                                 </div>
@@ -7832,7 +7844,12 @@ try {
                 }));
             }
 
-            let activeProjectLocation = '';
+            let activeProject = '';
+
+            function assetProject(asset) {
+                const value = String(asset.project_name || '').trim();
+                return { key: value.toLowerCase(), label: value || 'Proyek belum diisi' };
+            }
 
             function getAllAssets() {
                 return Array.isArray(globalData?.assets) ? globalData.assets : [];
@@ -7844,21 +7861,31 @@ try {
 
             window.getProjectScopedAssets = function () {
                 const assets = getAllAssets();
-                return activeProjectLocation
-                    ? assets.filter(asset => String(asset.location || '').trim() === activeProjectLocation)
+                return activeProject
+                    ? assets.filter(asset => assetProject(asset).key === activeProject)
                     : assets;
             };
 
             window.getProjectScopedWorkOrders = function (source = null) {
                 const workOrders = Array.isArray(source) ? source : getAllWorkOrders();
-                if (!activeProjectLocation) return workOrders;
+                if (!activeProject) return workOrders;
                 const assetIds = new Set(window.getProjectScopedAssets().map(asset => asset.id));
-                return workOrders.filter(wo => assetIds.has(extractCleanAssetId(wo.assetId || wo.unitId || '')));
+                return workOrders.filter(wo => assetIds.has(String(wo.assetId || wo.unitId || '').trim()));
             };
 
-            window.getActiveProjectLocation = function () {
-                return activeProjectLocation;
+            window.getActiveProject = () => activeProject;
+            window.projectScopedUrl = function (path) {
+                const url = new URL(path, window.location.href);
+                if (activeProject) url.searchParams.set('project', activeProject);
+                return url.href;
             };
+            document.addEventListener('click', event => {
+                const link = event.target.closest?.('[data-project-export]');
+                if (!link) return;
+                const url = new URL(link.href);
+                url.searchParams.delete('project');
+                link.href = window.projectScopedUrl(url);
+            });
 
             function buildProjectScopedData() {
                 const assets = window.getProjectScopedAssets();
@@ -7895,17 +7922,17 @@ try {
                         <div>
                             <span class="project-master-eyebrow">Master berbasis data aset</span>
                             <h3><i class="fa-solid fa-location-dot"></i> Project / Lokasi Operasional</h3>
-                            <p>${sortedLocations.length} lokasi ditemukan dari ${getAllAssets().length} unit. Data ini dipakai sebagai filter lintas Dashboard, Master Asset, WO, dan katalog spare part.</p>
+                            <p>${sortedLocations.length} lokasi ditemukan dari ${getAllAssets().length} unit. Pilih lokasi untuk melihat detail site.</p>
                         </div>
                         <span class="project-master-source"><i class="fa-solid fa-database"></i> Sumber: Master Asset</span>
                     </div>
-                    <div class="project-master-notice"><i class="fa-solid fa-circle-info"></i><span>Nama lokasi masih mengikuti data sumber. Karena belum tersedia ID project, PIC, koordinat, dan periode kontrak yang tervalidasi, sistem tidak membuat data project fiktif.</span></div>
+                    <div class="project-master-notice"><i class="fa-solid fa-circle-info"></i><span>Filter di header mengikuti proyek yang tercatat pada Master Asset.</span></div>
                     <div class="project-master-grid">
                         ${sortedLocations.map(([location, assets]) => {
                     const active = assets.filter(asset => !['BREAKDOWN', 'ACCIDENT HOLD'].includes(asset.status)).length;
                     const breakdown = assets.filter(asset => asset.status === 'BREAKDOWN').length;
                     const categories = new Set(assets.map(asset => asset.category).filter(Boolean)).size;
-                    return `<button type="button" class="project-master-card${activeProjectLocation === location ? ' active' : ''}" data-project-location="${escapeHtml(location)}" onclick="applyGlobalProjectFilter(this.dataset.projectLocation)">
+                    return `<button type="button" class="project-master-card" data-project-location="${escapeHtml(location)}" onclick="window.openSiteProperties(this.dataset.projectLocation, 'asset')">
                                 <span class="project-master-card-icon"><i class="fa-solid fa-map-location-dot"></i></span>
                                 <span class="project-master-card-body"><strong>${escapeHtml(location)}</strong><small>${assets.length} unit &middot; ${categories} kategori</small></span>
                                 <span class="project-master-card-metrics"><b>${active}</b><small>aktif</small><b class="danger">${breakdown}</b><small>breakdown</small></span>
@@ -7919,18 +7946,20 @@ try {
                 if (!select || !globalData) return;
                 const counts = new Map();
                 getAllAssets().forEach(asset => {
-                    const location = String(asset.location || 'Belum ditentukan').trim() || 'Belum ditentukan';
-                    counts.set(location, (counts.get(location) || 0) + 1);
+                    const { key, label } = assetProject(asset);
+                    if (!key) return;
+                    if (!counts.has(key)) counts.set(key, { label, count: 0 });
+                    counts.get(key).count++;
                 });
-                const options = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+                const options = Array.from(counts.entries()).sort((a, b) => a[1].label.localeCompare(b[1].label, 'id'));
                 select.innerHTML = `<option value="">Semua (${getAllAssets().length})</option>`
-                    + options.map(([location, count]) => `<option value="${escapeHtml(location)}">${escapeHtml(location)} (${count})</option>`).join('');
-                select.value = activeProjectLocation;
+                    + options.map(([key, { label, count }]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)} (${count})</option>`).join('');
+                select.value = activeProject;
                 renderProjectMaster();
             }
 
-            window.applyGlobalProjectFilter = function (location) {
-                activeProjectLocation = String(location || '').trim();
+            window.applyGlobalProjectFilter = function (project) {
+                activeProject = String(project || '').trim().toLowerCase();
                 const scopedData = buildProjectScopedData();
                 initDashboard(scopedData);
                 initMonitoringView(scopedData.assets);
@@ -7938,9 +7967,10 @@ try {
                 initWorkOrderView(scopedData.work_orders);
                 if (mapInitialized) initMap(scopedData.assets);
                 window.SpareLogistics?.refresh?.();
+                if (document.getElementById('view-biaya')?.classList.contains('active')) window.loadCostDashboard?.();
                 renderProjectMaster();
                 document.dispatchEvent(new CustomEvent('fleetproject:change', {
-                    detail: { location: activeProjectLocation, assets: scopedData.assets, workOrders: scopedData.work_orders }
+                    detail: { project: activeProject, assets: scopedData.assets, workOrders: scopedData.work_orders }
                 }));
             };
 
@@ -11371,7 +11401,7 @@ try {
                                     <label for="woRecapDatePicker" style="font-size:12px; font-weight:600; color:#475569;">Tanggal:</label>
                                     <input type="date" id="woRecapDatePicker" value="${payload.date}" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" onchange="openWoDailyRecapModal(this.value)">
                                 </div>
-                                <a href="api/exports.php?module=work-orders&period=${encodeURIComponent(payload.date)}" class="btn btn-sm" style="display:inline-flex; align-items:center; gap:4px; background:#f8fafc; border:1px solid #cbd5e1; padding:5px 10px; border-radius:6px; text-decoration:none; color:#334155; font-size:12px; font-weight:600;"><i class="fa-solid fa-download"></i> Ekspor CSV</a>
+                                <a href="api/exports.php?module=work-orders&period=${encodeURIComponent(payload.date)}" data-project-export class="btn btn-sm" style="display:inline-flex; align-items:center; gap:4px; background:#f8fafc; border:1px solid #cbd5e1; padding:5px 10px; border-radius:6px; text-decoration:none; color:#334155; font-size:12px; font-weight:600;"><i class="fa-solid fa-download"></i> Ekspor CSV</a>
                                 <button type="button" class="sl-modal-close" onclick="document.getElementById('slWoDailyRecapModal')?.remove()">&times;</button>
                             </div>
                         </header>
@@ -14791,7 +14821,7 @@ try {
                 if (cat !== 'ALL') url += `&cost_category=${encodeURIComponent(cat)}`;
 
                 try {
-                    const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                    const response = await fetch(window.projectScopedUrl(url), { headers: { Accept: 'application/json' }, cache: 'no-store' });
                     const result = await response.json();
                     if (response.ok && result.status === 'success' && result.data) {
                         const transactions = result.data.transactions || [];
@@ -14898,7 +14928,10 @@ try {
             };
 
             window.exportCostReport = function () {
-                window.open('api/costs.php', '_blank');
+                const url = new URL('api/exports.php?module=costs', window.location.href);
+                const category = document.getElementById('costFilterKategori')?.value;
+                if (category && category !== 'ALL') url.searchParams.set('cost_category', category);
+                window.open(window.projectScopedUrl(url), '_blank', 'noopener');
             };
 
             window.loadSpbApprovalInbox = async function () {

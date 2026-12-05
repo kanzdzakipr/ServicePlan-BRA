@@ -672,6 +672,7 @@ function api_route_permission(): ?string
         'condition_monitoring.php' => $readWrite('tires.read', 'tires.write'),
         'productivity.php' => 'dashboard.read',
         'costs.php' => $readWrite('cost.read', 'cost.write'),
+        'exports.php' => 'dashboard.read',
         'kpi.php' => 'dashboard.read',
         'people_kpi.php' => $readWrite('dashboard.read', 'reports.write'),
         'contracts.php' => $readWrite('dashboard.read', 'assets.write'),

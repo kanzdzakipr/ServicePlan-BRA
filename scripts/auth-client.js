@@ -7,7 +7,9 @@
 
     function redirectToLogin() {
         if (!window.location.pathname.endsWith('/index.html') && !window.location.pathname.endsWith('/')) {
-            window.location.replace('index.html?reason=session');
+            const hash = window.location.hash;
+            window.location.replace('index.html?reason=session'
+                + (/^#unit-properties\?id=[A-Za-z0-9_%.-]+$/.test(hash) ? hash : ''));
         }
     }
 

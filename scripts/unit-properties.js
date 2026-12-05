@@ -13,6 +13,89 @@
     let incidentDetailTrigger = null;
     const NO_DATA = 'Data belum tersedia';
 
+    function configureFieldActions(asset = null) {
+        const qr = document.getElementById('propPrintQr');
+        const status = document.getElementById('propReportStatus');
+        if (qr) {
+            qr.disabled = !asset?.asset_id;
+            qr.onclick = asset?.asset_id ? () => printQrLabel(asset) : null;
+        }
+        if (!status) return;
+        const permissions = window.FleetAuth?.user?.permissions || [];
+        status.hidden = !asset?.asset_id || !permissions.some(key => key === '*' || key === 'assets.write');
+        status.onclick = status.hidden ? null : () => window.openIntegratedStatusUpdate?.(asset.asset_id);
+    }
+
+    async function loadUnitAvailability(assetId) {
+        const field = document.getElementById('propUnitPa');
+        if (!field) return;
+        field.textContent = NO_DATA;
+        field.removeAttribute('title');
+        const period = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
+        try {
+            const params = new URLSearchParams({ asset_id: assetId, period });
+            const response = await fetch('api/kpi.php?' + params, { cache: 'no-store' });
+            if (!response.ok) return;
+            const unit = (await response.json()).data?.unitBreakdown?.find(row => row.assetId === assetId);
+            const value = unit?.kpis?.physicalAvailability?.value;
+            if (currentPropUnitId !== assetId || !(unit?.variables?.T > 0) || !Number.isFinite(value)) return;
+            field.textContent = value.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
+            field.title = period;
+        } catch (_) {
+            // A unit can still be opened when KPI is unavailable.
+        }
+    }
+
+    function printQrLabel(asset) {
+        if (typeof window.QRCode !== 'function') {
+            alert('Pustaka QR belum dimuat. Muat ulang halaman dan coba kembali.');
+            return;
+        }
+        const url = new URL('dashboard.php', window.location.href);
+        url.hash = 'unit-properties?id=' + encodeURIComponent(asset.asset_id);
+        const printWindow = window.open('about:blank', '_blank', 'width=480,height=500');
+        if (!printWindow) {
+            alert('Izinkan jendela pop-up untuk mencetak label QR.');
+            return;
+        }
+        const doc = printWindow.document;
+        doc.title = 'Label QR · ' + asset.asset_id;
+        const style = doc.createElement('style');
+        style.textContent = 'body{margin:18px;font:15px system-ui;text-align:center;color:#111} main{display:inline-grid;justify-items:center;gap:8px;padding:16px;border:1px solid #222} .qr{padding:16px;background:#fff} p{margin:0;overflow-wrap:anywhere} small{display:block;margin:12px} @media print{button,small{display:none}}';
+        doc.head.append(style);
+        const label = doc.createElement('main');
+        const code = doc.createElement('div');
+        code.className = 'qr';
+        const title = doc.createElement('strong');
+        title.textContent = asset.asset_id;
+        const model = doc.createElement('p');
+        model.textContent = displayData(asset.make_model);
+        label.append(code, title, model);
+        doc.body.append(label);
+        try {
+            new window.QRCode(code, { text: url.href, width: 200, height: 200, correctLevel: window.QRCode.CorrectLevel.M });
+        } catch (error) {
+            printWindow.close();
+            alert('Label QR tidak dapat dibuat.');
+            return;
+        }
+        const hint = doc.createElement('small');
+        hint.textContent = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+            ? 'Label uji localhost. Untuk memindai dari HP, buat label dari alamat server yang dapat dijangkau HP.'
+            : url.href;
+        const button = doc.createElement('button');
+        button.textContent = 'Cetak label';
+        button.onclick = () => { printWindow.focus(); printWindow.print(); };
+        doc.body.append(hint, button);
+    }
+
+    document.addEventListener('click', event => {
+        const link = event.target.closest?.('[data-prop-target]');
+        if (!link) return;
+        event.preventDefault();
+        document.getElementById(link.dataset.propTarget)?.scrollIntoView({ block: 'start' });
+    });
+
     function displayData(value) {
         if (value === null || value === undefined || String(value).trim() === '') return NO_DATA;
         const normalized = String(value).trim().toLowerCase();
@@ -87,6 +170,9 @@
         const requestedId = String(exactAsset?.asset_id || exactAsset?.id || assetId).trim();
         currentPropUnitId = requestedId;
         currentPropPayload = null;
+        configureFieldActions();
+        const pa = document.getElementById('propUnitPa');
+        if (pa) { pa.textContent = NO_DATA; pa.removeAttribute('title'); }
 
         // Close any active overlay modal (e.g. Tabulasi Unit Detail, WO modal)
         if (typeof window.closeModal === 'function') {
@@ -138,7 +224,9 @@
             }
             if (currentPropUnitId !== requestedId) return;
             currentPropPayload = result.data;
+            configureFieldActions(result.data.asset);
             renderUnitPropertiesData(result.data);
+            loadUnitAvailability(requestedId);
             loadHullHistory(requestedId);
         } catch (error) {
             if (currentPropUnitId !== requestedId) return;
@@ -207,12 +295,13 @@
             let docsHtml = '';
 
             // STNK
-            if (asset.legal_stnk_expiry) {
+            if (asset.legal_stnk_expiry || asset.stnk_pdf_url) {
                 const stnkUrl = asset.stnk_pdf_url ? `api/asset_files.php?kind=stnk&asset_id=${encodeURIComponent(asset.asset_id)}` : null;
+                const expiry = asset.legal_stnk_expiry || '';
                 docsHtml += `
-                    <a href="javascript:void(0)" class="prop-doc-link active" onclick="window.openPropDocumentModal('STNK', 'Surat Tanda Nomor Kendaraan (STNK)', '${escapeHtml(asset.legal_stnk_expiry)}', ${stnkUrl ? `'${stnkUrl}'` : 'null'})" title="Lihat Dokumen STNK (Masa Berlaku: ${escapeHtml(asset.legal_stnk_expiry)})">
+                    <a href="javascript:void(0)" class="prop-doc-link active" onclick="window.openPropDocumentModal('STNK', 'Surat Tanda Nomor Kendaraan (STNK)', '${escapeHtml(expiry)}', ${stnkUrl ? `'${stnkUrl}'` : 'null'})">
                         <i class="fa-solid fa-file-shield"></i> Lihat STNK
-                        <span class="prop-doc-pill-meta">${escapeHtml(asset.legal_stnk_expiry)}</span>
+                        <span class="prop-doc-pill-meta">${escapeHtml(expiry || 'Masa berlaku belum tercatat')}</span>
                     </a>
                 `;
             } else if (asset.stnk_location) {
@@ -236,15 +325,17 @@
                         <i class="fa-solid fa-building-columns"></i> BPKB: <span class="prop-doc-pill-meta">${escapeHtml(asset.bpkb_location)}</span>
                     </span>
                 `;
+            } else {
+                docsHtml += '<span class="prop-doc-link disabled">BPKB: Data belum tersedia</span>';
             }
 
             // KIR
-            if (asset.legal_kir_expiry) {
+            if (asset.legal_kir_expiry || asset.kir_pdf_url) {
                 const kirUrl = asset.kir_pdf_url ? `api/asset_files.php?kind=kir&asset_id=${encodeURIComponent(asset.asset_id)}` : null;
                 docsHtml += `
-                    <a href="javascript:void(0)" class="prop-doc-link active" onclick="window.openPropDocumentModal('KIR', 'Uji Kelayakan Kendaraan Bermotor (KIR)', '${escapeHtml(asset.legal_kir_expiry)}', ${kirUrl ? `'${kirUrl}'` : 'null'})" title="Lihat Dokumen KIR (Masa Berlaku: ${escapeHtml(asset.legal_kir_expiry)})">
+                    <a href="javascript:void(0)" class="prop-doc-link active" onclick="window.openPropDocumentModal('KIR', 'Uji Kelayakan Kendaraan Bermotor (KIR)', '${escapeHtml(asset.legal_kir_expiry)}', ${kirUrl ? `'${kirUrl}'` : 'null'})">
                         <i class="fa-solid fa-certificate"></i> Lihat KIR
-                        <span class="prop-doc-pill-meta">${escapeHtml(asset.legal_kir_expiry)}</span>
+                        <span class="prop-doc-pill-meta">${escapeHtml(asset.legal_kir_expiry || 'Masa berlaku belum tercatat')}</span>
                     </a>
                 `;
             } else {
@@ -256,12 +347,12 @@
             }
 
             // SILO
-            if (asset.legal_silo_expiry) {
+            if (asset.legal_silo_expiry || asset.silo_pdf_url) {
                 const siloUrl = asset.silo_pdf_url ? `api/asset_files.php?kind=silo&asset_id=${encodeURIComponent(asset.asset_id)}` : null;
                 docsHtml += `
-                    <a href="javascript:void(0)" class="prop-doc-link active" onclick="window.openPropDocumentModal('SILO', 'Surat Izin Layak Operasi (SILO K3)', '${escapeHtml(asset.legal_silo_expiry)}', ${siloUrl ? `'${siloUrl}'` : 'null'})" title="Lihat Dokumen SILO (Masa Berlaku: ${escapeHtml(asset.legal_silo_expiry)})">
+                    <a href="javascript:void(0)" class="prop-doc-link active" onclick="window.openPropDocumentModal('SILO', 'Surat Izin Layak Operasi (SILO K3)', '${escapeHtml(asset.legal_silo_expiry)}', ${siloUrl ? `'${siloUrl}'` : 'null'})">
                         <i class="fa-solid fa-file-circle-check"></i> Lihat SILO
-                        <span class="prop-doc-pill-meta">${escapeHtml(asset.legal_silo_expiry)}</span>
+                        <span class="prop-doc-pill-meta">${escapeHtml(asset.legal_silo_expiry || 'Masa berlaku belum tercatat')}</span>
                     </a>
                 `;
             } else {
@@ -905,6 +996,8 @@
         const displayModel = asset.make_model || asset.display_model || asset.category || asset.type;
         const modelEl = document.getElementById('propUnitModel');
         if (modelEl) modelEl.textContent = displayData(displayModel);
+        const projectEl = document.getElementById('propUnitProject');
+        if (projectEl) projectEl.textContent = displayData(asset.project_name);
 
         const plateEl = document.getElementById('propUnitPlate');
         if (plateEl) plateEl.textContent = displayData(asset.license_plate);

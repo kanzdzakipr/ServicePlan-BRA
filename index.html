@@ -252,6 +252,12 @@
             errorMsg.style.display = 'block';
         }
 
+        function dashboardDestination() {
+            return /^#unit-properties\?id=[A-Za-z0-9_%.-]+$/.test(window.location.hash)
+                ? 'dashboard.php' + window.location.hash
+                : 'dashboard.php';
+        }
+
         async function initializeLogin() {
             try {
                 const response = await fetch('api/auth.php?action=session', {
@@ -270,7 +276,7 @@
                     throw new Error(serverMsg);
                 }
                 if (payload?.authenticated) {
-                    window.location.replace('dashboard.php');
+                    window.location.replace(dashboardDestination());
                     return;
                 }
                 csrfToken = payload?.csrf_token || '';
@@ -318,7 +324,7 @@
                     throw new Error(payload && payload.message ? payload.message : 'Username atau password tidak sesuai.');
                 }
                 document.getElementById('password').value = '';
-                window.location.replace('dashboard.php');
+                window.location.replace(dashboardDestination());
             } catch (error) {
                 showError(error.message || 'Login gagal. Silakan coba kembali.');
                 loginButton.disabled = false;

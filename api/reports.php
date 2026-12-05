@@ -288,6 +288,23 @@ try {
             $sql .= " AND t.template_key = :schema_id";
             $params[':schema_id'] = $schemaId;
         }
+        $project = trim((string) ($_GET['project'] ?? ''));
+        if ($project !== '') {
+            $assetScope = api_location_scope_clause('a', 'report_project_location');
+            $sql .= ' AND EXISTS (SELECT 1 FROM assets a WHERE LOWER(TRIM(a.project_name)) = LOWER(:report_project)';
+            if ($assetScope['sql'] !== '') $sql .= ' AND (' . $assetScope['sql'] . ')';
+            $links = [];
+            foreach ([
+                'report_work_order_integrations', 'report_operation_logs', 'report_pm_integrations',
+                'report_inspection_integrations', 'report_asset_movement_integrations',
+                'report_purchase_request_integrations', 'report_purchase_order_integrations',
+                'inventory_transactions', 'asset_shipments',
+            ] as $table) {
+                $links[] = "EXISTS (SELECT 1 FROM $table x WHERE x.report_id = r.report_id AND x.asset_id = a.asset_id)";
+            }
+            $sql .= ' AND (' . implode(' OR ', $links) . '))';
+            $params += $assetScope['params'] + [':report_project' => $project];
+        }
         $sql .= " ORDER BY COALESCE(r.finalized_at, r.updated_at) DESC LIMIT " . $limit;
         $stmt = $db->prepare($sql);
         $stmt->execute($params);

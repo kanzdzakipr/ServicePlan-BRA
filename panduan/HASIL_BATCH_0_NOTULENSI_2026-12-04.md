@@ -40,4 +40,42 @@ Uji restore membandingkan jumlah baris dan checksum tujuh tabel: users, assets, 
 | Data lokal di luar penggabungan | Satu aset QA `DT-41006` berkode `QA-FINISH-ASSET-01` hanya ada di database lama. Lokasi ID 847 memiliki nama berbeda di kedua sumber | Data QA dan pemetaan yang belum disetujui tetap tersedia di database lama dan backup |
 | Laporan LHO historis | 15 entri memiliki timestamp lokal lebih baru. Payload standar dan draft sama. Field data objek kosong pada sampel yang diperiksa | Versi dump dipertahankan di staging. Database lama menyimpan versi lokal |
 
-**Syarat pengalihan** — Ada 181 kandidat awal yang memiliki kode, lambung, proyek, lokasi, dan operator terisi. Equipment menetapkan daftar unit pilot dan menerima pengecualian per unit. Lakukan HTTP smoke pada staging dengan akun yang berwenang dan sesi baru sebelum pengalihan, lalu ulangi setelah pengalihan. Simpan konfigurasi lama untuk pengalihan balik bila verifikasi gagal.
+## Validasi penutupan B0
+
+Smoke test HTTP terautentikasi lulus **21/21** pada PHP Laragon yang dijalankan sementara di loopback dengan database staging. Administrator membuka dashboard dan laporan PPB hasil penggabungan. Ketiga role dapat login, membuka aset pilot, lalu logout. Mekanik Senior di lokasi 15 mendapat HTTP 404 untuk aset lokasi 849. Administrator dan Maintenance Planner mendapat HTTP 200 sesuai grant `scope.all_locations` di staging. Akses tanpa sesi mendapat HTTP 401. Tiga akun QA sudah dibersihkan dan server sementara dihentikan. Bukti ini berlaku untuk staging PHP HTTP. Smoke Apache setelah pengalihan masih menunggu.
+
+Uji ulang restore kembali cocok pada tujuh tabel. Runner menemukan marker B0 dan selesai tanpa penulisan.
+
+### Usulan daftar pilot
+
+Semua unit di bawah tercatat aktif, berada di proyek **WUR EW**, lokasi **WUR EW Project (ID 15)**, memiliki operator tercatat, dan tidak masuk kelompok pelat berulang di antara aset aktif. Sampel mencakup unit operasi, standby, serta kondisi koordinat terisi dan kosong.
+
+| ID aset | Lambung | Status | WO historis | Koordinat master |
+|---|---|---|---:|---|
+| MG-00004 | MG-00004 | OPERATING | 14 | Tercatat |
+| EXC-00007 | EXC-1114 | OPERATING | 11 | Kosong |
+| EXC-00003 | EXC-00003 | OPERATING | 10 | Kosong |
+| MG-00005 | GR135-2066 | OPERATING | 9 | Kosong |
+| DT-04038 | DT 091 | STANDBY | 8 | Kosong |
+| PF-00004 | PF-41002 | OPERATING | 8 | Kosong |
+
+### Rekonsiliasi nomor seri pilot
+
+PIC pilot boleh kosong sementara sesuai arahan pengguna. Nama operator yang sudah tercatat tetap tersedia sebagai data operasional.
+
+| Unit | Seri sebelum | Seri acuan | Keputusan |
+|---|---|---|---|
+| MG-00004 | GR135-99 | PRDB00108 | Diterapkan di staging. Model XCMG GR135 MAX dan ID unit cocok dengan laporan PM Oktober dan rekap WUR. |
+| EXC-00007 | DBCH0302 | DBCHO302 | Diterapkan di staging. Laporan PM Oktober mengaitkan lambung EXC-1114 dan model PC 200-10 MOCE ke seri dengan huruf O. C51502 dari rekap lama merujuk ke Exca 20 dan tercatat pada dua aset aktif lain di staging. |
+| MG-00005 | 2066 | SZN01229 | Ditahan. Staging mencatat XCMG GR135 MAX, sedangkan sumber untuk SZN01229 mencatat Caterpillar 120 K. Verifikasi pelat seri atau dokumen unit. |
+| EXC-00003 | CE-0003 | C51503 | Ditahan. Sumber historis mendukung C51503 tetapi staging sudah menggunakan nomor tersebut pada EXC-00009 yang aktif. Verifikasi kedua unit sebelum menentukan pemilik seri. |
+
+[PM Oktober](../material/PREVENTIVE-MAINTENANCE/Laporan_Progress_PM_Service_per_29_Oktober_2026.md#L71) · [PM September](../material/PREVENTIVE-MAINTENANCE/Laporan_PM_Service_September_2026_Close.md#L59)
+
+**Keputusan tersisa** — Equipment mengesahkan daftar pilot. MG-00005 dan EXC-00003 dapat ditahan dari daftar awal sampai identitas diverifikasi. Koordinat kosong dicatat untuk verifikasi perangkat di B2.
+
+## Pengalihan database localhost
+
+Pada 5 Desember 2026, aplikasi Laragon2 dialihkan ke `serviceplan_bra_20261204` sesuai permintaan pengguna. Nama cookie sesi diganti agar pengguna masuk ulang. Database sebelumnya masih tersedia di `u646470441_ServicePlanBRA`. Konfigurasi sebelum pengalihan dicadangkan di `C:/laragon2/backups/ServicePlan-BRA/config-pre-b0-switch-20261205-133507`.
+
+Smoke Apache lulus 8 pemeriksaan, termasuk login akun QA yang dibuat hanya di database baru, dashboard, laporan hasil merge, pembacaan dua nomor seri yang dikoreksi, logout, dan penolakan sesi tertutup. Akun QA dibersihkan. Database aktif memiliki 437 aset, 1.249 WO, dan 144 laporan. Pengesahan daftar pilot tetap menunggu Equipment.
