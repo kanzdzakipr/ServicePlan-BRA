@@ -40,6 +40,13 @@ try {
         window.SERVER_RBAC_MATRIX = <?= json_encode(api_get_saved_rbac_matrix($db), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: 'null' ?>;
         window.APP_CAN_READ_VALUATION = <?= api_can_read_valuation() ? 'true' : 'false' ?>;
         window.APP_IS_ADMIN = <?= api_is_admin() ? 'true' : 'false' ?>;
+        window.APP_FUEL_PRICE_PER_LITER = <?= json_encode((float) ($settingsMap['cfg_fuel_price_per_liter'] ?? 14500)) ?>;
+        window.getFuelPricePerLiter = function () {
+            const inputVal = parseFloat(document.getElementById('cfg-fuel-price-per-liter')?.value);
+            if (Number.isFinite(inputVal) && inputVal > 0) return inputVal;
+            const appVal = Number(window.APP_FUEL_PRICE_PER_LITER);
+            return Number.isFinite(appVal) && appVal > 0 ? appVal : 14500;
+        };
         window._lazyScriptPromises = window._lazyScriptPromises || {};
         window.ensureScriptLoaded = function (src, checkReady) {
             if (typeof checkReady === 'function' && checkReady()) {
@@ -353,7 +360,15 @@ try {
                             </span>
 
                             <!-- Compact Filter Button & Dropdown Popover -->
-                            <div style="position:relative;">
+                            <div style="display:flex; align-items:center; gap:8px; position:relative;">
+                                <button type="button" id="btnGpsFollowUpToggle" onclick="openGpsFollowUpModal()"
+                                    class="btn btn-sm"
+                                    style="font-size:0.8rem; font-weight:600; padding:5px 10px; display:inline-flex; align-items:center; gap:6px; background:#fff7ed; border:1px solid #fdba74; border-radius:6px; cursor:pointer; color:#9a3412;"
+                                    title="Daftar Aset Tanpa GPS, Pemetaan Cartrack &amp; Status Sinkronisasi">
+                                    <i class="fa-solid fa-satellite-dish"></i> GPS &amp; Tanpa GPS
+                                    <span id="gpsFollowUpHeaderBadge"
+                                        style="background:#ea580c; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; display:none;">0</span>
+                                </button>
                                 <button type="button" id="btnMapFilterToggle" onclick="toggleMapFilterPopover(event)"
                                     class="btn btn-sm"
                                     style="font-size:0.82rem; font-weight:600; padding:5px 12px; display:inline-flex; align-items:center; gap:6px; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; color:#334155; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
@@ -412,6 +427,20 @@ try {
                                             <option value="24H">&lt; 24 Jam Terakhir</option>
                                             <option value="7D">1 - 7 Hari Terakhir</option>
                                             <option value="OLD">&gt; 7 Hari</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- GPS Signal Filter (B2) -->
+                                    <div class="map-filter-group">
+                                        <label class="map-filter-label">Status Sinyal GPS:</label>
+                                        <select id="mapGpsSignalFilter" class="form-control map-filter-input"
+                                            onchange="applyMapFilters()">
+                                            <option value="ALL">Semua Sinyal GPS</option>
+                                            <option value="GPS_LIVE">GPS Live (&le; 2 Jam)</option>
+                                            <option value="GPS_STALE">GPS Basi (&gt; 2 Jam)</option>
+                                            <option value="GPS_LOST">Hilang Sinyal (&gt; 24 Jam)</option>
+                                            <option value="MANUAL_POSITION">Posisi Manual</option>
+                                            <option value="NO_GPS">Tanpa GPS (Estimasi Lokasi)</option>
                                         </select>
                                     </div>
 
@@ -8278,7 +8307,7 @@ try {
                     rateActual,
                     targetRate,
                     deviationPct: parseFloat(deviationPct.toFixed(1)),
-                    costRp: (parseFloat(f.liters_issued) || 0) * 12000,
+                    costRp: (parseFloat(f.liters_issued) || 0) * window.getFuelPricePerLiter(),
                     anomalyStatus: (f.is_anomaly == 1) ? 'RED' : anomalyStatus,
                     status: String(f.source_status || 'Terverifikasi'),
                     notes: f.source_notes || f.notes || ''
@@ -11641,10 +11670,84 @@ try {
                 }
             });
 
+            function classifyClientGpsState(asset) {
+                const rawLat = asset?.last_latitude ?? asset?.lastLatitude;
+                const rawLng = asset?.last_longitude ?? asset?.lastLongitude;
+                const lat = rawLat !== null && rawLat !== undefined && rawLat !== '' ? Number(rawLat) : NaN;
+                const lng = rawLng !== null && rawLng !== undefined && rawLng !== '' ? Number(rawLng) : NaN;
+                const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+                const sourceType = String(asset?.gps_source_type || '').trim().toUpperCase();
+                const recordedAt = asset?.gps_updated_at || null;
+                const receivedAt = asset?.gps_received_at || null;
+                const lastMovementAt = asset?.gps_last_movement_at || null;
+
+                if (!hasCoords) {
+                    return {
+                        signalStatus: 'NO_GPS',
+                        label: 'Tanpa GPS',
+                        sourceLabel: asset?.gps_device_id ? 'Device Terpetakan (Menunggu Data)' : 'Estimasi Lokasi / Tanpa GPS',
+                        badgeBg: '#f1f5f9',
+                        badgeColor: '#475569',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                if (sourceType === 'MANUAL') {
+                    return {
+                        signalStatus: 'MANUAL_POSITION',
+                        label: 'Posisi Manual',
+                        sourceLabel: 'Input Manual PIC',
+                        badgeBg: '#ede9fe',
+                        badgeColor: '#6d28d9',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                const ts = recordedAt ? Date.parse(String(recordedAt).replace(' ', 'T')) : NaN;
+                const ageMinutes = Number.isFinite(ts) ? Math.max(0, Math.floor((Date.now() - ts) / 60000)) : null;
+                if (ageMinutes === null || ageMinutes > 1440) {
+                    return {
+                        signalStatus: 'GPS_LOST',
+                        label: 'Hilang Sinyal',
+                        sourceLabel: sourceType ? `Telematika ${sourceType} (Hilang Sinyal)` : 'GPS (Hilang Sinyal)',
+                        badgeBg: '#fee2e2',
+                        badgeColor: '#b91c1c',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                if (ageMinutes > 120) {
+                    return {
+                        signalStatus: 'GPS_STALE',
+                        label: 'GPS Basi',
+                        sourceLabel: sourceType ? `Telematika ${sourceType} (Basi)` : 'GPS (Basi)',
+                        badgeBg: '#fef3c7',
+                        badgeColor: '#b45309',
+                        recordedAt,
+                        receivedAt,
+                        lastMovementAt
+                    };
+                }
+                return {
+                    signalStatus: 'GPS_LIVE',
+                    label: 'GPS Live',
+                    sourceLabel: sourceType ? `Telematika ${sourceType}` : 'GPS Live',
+                    badgeBg: '#dcfce7',
+                    badgeColor: '#15803d',
+                    recordedAt,
+                    receivedAt,
+                    lastMovementAt
+                };
+            }
+
             function resetMapFilters() {
                 if (document.getElementById('mapStatusFilter')) document.getElementById('mapStatusFilter').value = 'ALL';
                 if (document.getElementById('mapLocationFilter')) document.getElementById('mapLocationFilter').value = 'ALL';
                 if (document.getElementById('mapTimeFilter')) document.getElementById('mapTimeFilter').value = 'ALL';
+                if (document.getElementById('mapGpsSignalFilter')) document.getElementById('mapGpsSignalFilter').value = 'ALL';
                 if (document.getElementById('mapSearchInput')) document.getElementById('mapSearchInput').value = '';
                 if (document.getElementById('mapClusterToggle')) document.getElementById('mapClusterToggle').checked = true;
                 applyMapFilters(true);
@@ -11656,6 +11759,7 @@ try {
                 const statusVal = document.getElementById('mapStatusFilter')?.value || 'ALL';
                 const locationVal = document.getElementById('mapLocationFilter')?.value || 'ALL';
                 const timeVal = document.getElementById('mapTimeFilter')?.value || 'ALL';
+                const gpsSignalVal = document.getElementById('mapGpsSignalFilter')?.value || 'ALL';
                 const isCluster = document.getElementById('mapClusterToggle')?.checked ?? true;
                 const searchVal = (document.getElementById('mapSearchInput')?.value || '').trim().toLowerCase();
 
@@ -11663,6 +11767,7 @@ try {
                 if (statusVal !== 'ALL') activeFilterCount++;
                 if (locationVal !== 'ALL') activeFilterCount++;
                 if (timeVal !== 'ALL') activeFilterCount++;
+                if (gpsSignalVal !== 'ALL') activeFilterCount++;
                 if (searchVal) activeFilterCount++;
 
                 const badgeEl = document.getElementById('mapFilterBadge');
@@ -11712,6 +11817,12 @@ try {
                                 if (timeVal === 'OLD' && diffHours <= 168) return false;
                             }
                         }
+                    }
+
+                    // 5. GPS Signal Filter (B2)
+                    if (gpsSignalVal !== 'ALL') {
+                        const gpsState = classifyClientGpsState(asset);
+                        if (gpsState.signalStatus !== gpsSignalVal) return false;
                     }
 
                     return true;
@@ -11840,10 +11951,19 @@ try {
                     const assetRows = cluster.assets
                         .slice()
                         .sort((a, b) => String(a.id).localeCompare(String(b.id), 'id'))
-                        .map(asset => `<button type="button" class="map-asset-link" data-map-asset-id="${escapeHtml(asset.id)}" style="display:flex; width:100%; gap:8px; justify-content:space-between; border:0; border-bottom:1px solid #eee; background:#fff; padding:7px 4px; cursor:pointer; text-align:left;">
-                            <span><strong>${escapeHtml(asset.id)}</strong><br><small>${escapeHtml(asset.category || 'Alat Berat')} &middot; ${escapeHtml(asset.location || '')}</small></span>
-                            <span class="badge" style="align-self:center; font-size:11px;">${escapeHtml(asset.status || 'READY')}</span>
-                        </button>`).join('');
+                        .map(asset => {
+                            const g = classifyClientGpsState(asset);
+                            const timeMeta = g.recordedAt
+                                ? `<div style="font-size:10px; color:#64748b; margin-top:2px;">Kejadian: ${escapeHtml(String(g.recordedAt))}${g.lastMovementAt ? ` &middot; Gerak: ${escapeHtml(String(g.lastMovementAt))}` : ''}</div>`
+                                : `<div style="font-size:10px; color:#94a3b8; margin-top:2px;">${escapeHtml(g.sourceLabel)}</div>`;
+                            return `<button type="button" class="map-asset-link" data-map-asset-id="${escapeHtml(asset.id)}" style="display:flex; width:100%; gap:8px; justify-content:space-between; border:0; border-bottom:1px solid #eee; background:#fff; padding:7px 4px; cursor:pointer; text-align:left;">
+                                <span><strong>${escapeHtml(asset.id)}</strong><br><small>${escapeHtml(asset.category || 'Alat Berat')} &middot; ${escapeHtml(asset.location || '')}</small>${timeMeta}</span>
+                                <span style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0;">
+                                    <span class="badge" style="font-size:10px;">${escapeHtml(asset.status || 'READY')}</span>
+                                    <span style="font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:10px; background:${g.badgeBg}; color:${g.badgeColor};">${escapeHtml(g.label)}</span>
+                                </span>
+                            </button>`;
+                        }).join('');
 
                     const popup = `<div style="min-width:270px; max-width:370px;">
                         <strong style="font-size:14px; color:#1e293b;">${escapeHtml(cluster.location)}</strong><br>
@@ -11883,12 +12003,28 @@ try {
                     const totalFiltered = assets.length;
                     const clusterCount = finalClusters.length;
                     const mappedCount = totalFiltered - unmappedAssets.length;
+                    const gpsCounts = { GPS_LIVE: 0, GPS_STALE: 0, GPS_LOST: 0, MANUAL_POSITION: 0, NO_GPS: 0 };
+                    assets.forEach(a => {
+                        const sig = classifyClientGpsState(a).signalStatus;
+                        gpsCounts[sig] = (gpsCounts[sig] || 0) + 1;
+                    });
+                    const followUpCount = gpsCounts.NO_GPS + gpsCounts.GPS_LOST + gpsCounts.GPS_STALE;
+                    const hdrBadge = document.getElementById('gpsFollowUpHeaderBadge');
+                    if (hdrBadge) {
+                        hdrBadge.textContent = String(followUpCount);
+                        hdrBadge.style.display = followUpCount > 0 ? 'inline-block' : 'none';
+                    }
 
                     control.innerHTML = `
-                        <div style="font-weight:700; color:#0f172a; margin-bottom:4px; font-size:13px;"><i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Cakupan & Kluster Peta</div>
-                        <div style="color:#198754; font-weight:600;"><i class="fa-solid fa-circle-check"></i> ${mappedCount} unit terpetakan</div>
-                        <div style="color:#0d6efd; font-weight:600;"><i class="fa-solid fa-object-group"></i> ${clusterCount} titik kluster kelompok</div>
-                        <div style="color:${unmappedAssets.length ? '#dc3545' : '#64748b'};"><i class="fa-solid fa-triangle-exclamation"></i> ${unmappedAssets.length} tanpa data lokasi</div>
+                        <div style="font-weight:700; color:#0f172a; margin-bottom:4px; font-size:13px;"><i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Cakupan &amp; Sinyal GPS</div>
+                        <div style="color:#15803d; font-weight:600;"><i class="fa-solid fa-satellite-dish"></i> ${gpsCounts.GPS_LIVE} GPS Live</div>
+                        <div style="color:#b45309; font-weight:600;"><i class="fa-solid fa-clock"></i> ${gpsCounts.GPS_STALE + gpsCounts.GPS_LOST} Basi / Hilang Sinyal</div>
+                        <div style="color:#6d28d9; font-weight:600;"><i class="fa-solid fa-map-pin"></i> ${gpsCounts.MANUAL_POSITION} Posisi Manual</div>
+                        <div style="color:#475569;"><i class="fa-solid fa-location-crosshairs"></i> ${gpsCounts.NO_GPS} Tanpa GPS (Estimasi)</div>
+                        <div style="color:#0d6efd; font-size:11px; margin-top:2px;">${mappedCount} terpetakan &middot; ${clusterCount} kluster</div>
+                        <button type="button" onclick="openGpsFollowUpModal()" style="margin-top:6px; width:100%; border:1px solid #fdba74; background:#fff7ed; color:#9a3412; font-weight:700; font-size:11px; padding:4px 8px; border-radius:6px; cursor:pointer;">
+                            Follow-up Tanpa GPS (${followUpCount})
+                        </button>
                     `;
                     L.DomEvent.disableClickPropagation(control);
                     return control;
@@ -12713,7 +12849,7 @@ try {
                 const today = new Date().toDateString();
                 const todayLiters = fuelLogs.filter(l => l.timeStr.includes('Hari ini') || (new Date(l.timeStr).toDateString() === today)).reduce((acc, curr) => acc + (parseFloat(curr.liter) || 0), 0);
                 const monthLiters = fuelLogs.reduce((acc, curr) => acc + (parseFloat(curr.liter) || 0), 0);
-                const monthCostRp = monthLiters * 12000;
+                const monthCostRp = monthLiters * window.getFuelPricePerLiter();
                 const anomalyCount = fuelLogs.filter(l => l.anomalyStatus === 'RED' || l.anomalyStatus === 'ORANGE').length;
                 const unverifiedCount = fuelLogs.filter(l => l.status === 'Diajukan').length;
                 const totalStock = globalTanks.reduce((acc, curr) => acc + (parseFloat(curr.phySounding) || 0), 0);
@@ -13143,7 +13279,7 @@ try {
                 const unitId = document.getElementById('frmFuelUnitId').value || '';
                 const diff = curr - prev;
 
-                const cost = liter * 12000;
+                const cost = liter * window.getFuelPricePerLiter();
                 document.getElementById('frmFuelCost').value = 'Rp ' + cost.toLocaleString('id-ID');
 
                 if (diff <= 0 || liter <= 0) {
@@ -13257,7 +13393,7 @@ try {
                             rateActual: actualRate,
                             targetRate: targetRate,
                             deviationPct: devPct,
-                            costRp: liter * 12000,
+                            costRp: liter * window.getFuelPricePerLiter(),
                             anomalyStatus: anomalyStatus,
                             status: 'Diajukan',
                             notes: notes || 'Pengisian rutin site'
@@ -16199,6 +16335,156 @@ try {
                 </div>
             </div>
         </div>
+        <!-- Modal GPS Cartrack & Follow-up Aset Tanpa GPS (B2) -->
+        <div id="gpsFollowUpModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10050; align-items:center; justify-content:center; padding:16px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:960px; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.25); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0f172a;"><i class="fa-solid fa-satellite-dish" style="color:#0284c7;"></i> Integrasi GPS Cartrack &amp; Follow-up Aset Tanpa GPS</h3>
+                        <small style="color:#64748b;">Pemetaan device/unit, status sinkronisasi vendor, posisi manual, dan daftar tindak lanjut unit tanpa GPS.</small>
+                    </div>
+                    <button type="button" onclick="closeGpsFollowUpModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1;">
+                    <div id="gpsSyncStatusBar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:8px; background:#f1f5f9; border:1px solid #cbd5e1; margin-bottom:14px;">
+                        <div id="gpsSyncStatusText" style="font-size:0.85rem; color:#334155;">Memuat status sinkronisasi Cartrack...</div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" onclick="triggerCartrackSync()" class="btn btn-sm btn-primary" style="font-size:0.8rem; padding:5px 10px;"><i class="fa-solid fa-rotate"></i> Sync Cartrack</button>
+                            <button type="button" onclick="triggerCartrackRetry()" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;"><i class="fa-solid fa-clock-rotate-left"></i> Proses Retry</button>
+                        </div>
+                    </div>
+                    <div id="gpsFollowUpSummaryPills" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
+                    <div class="table-responsive" style="max-height:420px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                        <table class="table" style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+                            <thead style="background:#f8fafc; position:sticky; top:0;">
+                                <tr>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Unit</th>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Proyek / Lokasi</th>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Status Sinyal &amp; Sumber</th>
+                                    <th style="padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0;">Kejadian / Diterima</th>
+                                    <th style="padding:8px 10px; text-align:right; border-bottom:1px solid #e2e8f0;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gpsFollowUpTableBody">
+                                <tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b;">Memuat daftar follow-up...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            async function openGpsFollowUpModal() {
+                const modal = document.getElementById('gpsFollowUpModal');
+                if (modal) modal.style.display = 'flex';
+                await loadGpsFollowUpData();
+            }
+            function closeGpsFollowUpModal() {
+                const modal = document.getElementById('gpsFollowUpModal');
+                if (modal) modal.style.display = 'none';
+            }
+            async function loadGpsFollowUpData() {
+                const tbody = document.getElementById('gpsFollowUpTableBody');
+                const syncText = document.getElementById('gpsSyncStatusText');
+                const pills = document.getElementById('gpsFollowUpSummaryPills');
+                try {
+                    const projectSel = document.getElementById('globalProjectFilter')?.value || 'ALL';
+                    const qs = projectSel && projectSel !== 'ALL' ? `&project=${encodeURIComponent(projectSel)}` : '';
+                    const [followRes, syncRes] = await Promise.all([
+                        fetch(`api/gps.php?action=no_gps_followup${qs}`, { credentials: 'same-origin' }),
+                        fetch('api/gps.php?action=sync_status', { credentials: 'same-origin' })
+                    ]);
+                    const followJson = await followRes.json();
+                    const syncJson = await syncRes.json();
+                    const st = syncJson.sync_state || {};
+                    const conn = String(st.connection_status || 'ONLINE');
+                    const connColor = conn === 'ONLINE' ? '#15803d' : (conn === 'DEGRADED' ? '#b45309' : '#b91c1c');
+                    if (syncText) {
+                        syncText.innerHTML = `<strong style="color:${connColor};"><i class="fa-solid fa-circle"></i> ${escapeHtml(conn)}</strong> &middot; Sync terakhir: ${escapeHtml(st.last_sync_success_at || 'Belum pernah')} &middot; Antrean retry: <strong>${Number(st.pending_retry_count || 0)}</strong>${st.last_error ? ` <span style="color:#b91c1c;">(${escapeHtml(st.last_error)})</span>` : ''}`;
+                    }
+                    const counts = followJson.counts || {};
+                    if (pills) {
+                        pills.innerHTML = [
+                            `<span class="badge" style="background:#dcfce7; color:#15803d; padding:4px 8px;">GPS Live: ${counts.GPS_LIVE || 0}</span>`,
+                            `<span class="badge" style="background:#fef3c7; color:#b45309; padding:4px 8px;">GPS Basi: ${counts.GPS_STALE || 0}</span>`,
+                            `<span class="badge" style="background:#fee2e2; color:#b91c1c; padding:4px 8px;">Hilang Sinyal: ${counts.GPS_LOST || 0}</span>`,
+                            `<span class="badge" style="background:#ede9fe; color:#6d28d9; padding:4px 8px;">Manual: ${counts.MANUAL_POSITION || 0}</span>`,
+                            `<span class="badge" style="background:#f1f5f9; color:#334155; padding:4px 8px;">Tanpa GPS: ${counts.NO_GPS || 0}</span>`
+                        ].join('');
+                    }
+                    const items = Array.isArray(followJson.items) ? followJson.items : [];
+                    if (tbody) {
+                        if (items.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="5" style="padding:16px; text-align:center; color:#15803d;">Semua unit aktif memiliki sinyal GPS live.</td></tr>';
+                        } else {
+                            tbody.innerHTML = items.slice(0, 100).map(item => {
+                                const g = item.gps || {};
+                                return `<tr style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:8px 10px;"><strong>${escapeHtml(item.asset_id)}</strong><br><small style="color:#64748b;">${escapeHtml(item.hull_number || item.asset_code || '')} &middot; ${escapeHtml(item.category || '')}</small></td>
+                                    <td style="padding:8px 10px;">${escapeHtml(item.project_name || '-')}<br><small style="color:#64748b;">${escapeHtml(item.location_name || '-')}</small></td>
+                                    <td style="padding:8px 10px;"><strong>${escapeHtml(g.signal_label || 'Tanpa GPS')}</strong><br><small style="color:#64748b;">${escapeHtml(g.source_label || '-')}${item.gps_device_id ? ` &middot; ID: ${escapeHtml(item.gps_device_id)}` : ''}</small></td>
+                                    <td style="padding:8px 10px;"><small>Kejadian: ${escapeHtml(g.recorded_at || '-')}<br>Diterima: ${escapeHtml(g.received_at || '-')}</small></td>
+                                    <td style="padding:8px 10px; text-align:right; white-space:nowrap;">
+                                        <button type="button" onclick="promptMapCartrackDevice('${escapeHtml(item.asset_id)}')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #bae6fd; background:#e0f2fe; color:#0369a1; border-radius:4px; cursor:pointer;">Map Device</button>
+                                        <button type="button" onclick="promptManualGpsPosition('${escapeHtml(item.asset_id)}')" class="btn btn-sm" style="font-size:11px; padding:3px 7px; border:1px solid #ddd6fe; background:#ede9fe; color:#6d28d9; border-radius:4px; cursor:pointer;">Set Manual</button>
+                                    </td>
+                                </tr>`;
+                            }).join('');
+                        }
+                    }
+                } catch (err) {
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="padding:16px; text-align:center; color:#b91c1c;">Gagal memuat data GPS: ${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+            async function gpsPostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = window.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || '';
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/gps.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal menyimpan data GPS');
+                return json;
+            }
+            async function promptMapCartrackDevice(assetId) {
+                const deviceId = prompt(`Masukkan Device ID / Vehicle ID Cartrack untuk unit ${assetId}:`);
+                if (!deviceId || !deviceId.trim()) return;
+                try {
+                    await gpsPostJson({ action: 'map_device', asset_id: assetId, device_id: deviceId.trim(), vendor_code: 'CARTRACK' });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+            async function promptManualGpsPosition(assetId) {
+                const coord = prompt(`Masukkan koordinat manual "lat, lng" untuk ${assetId} (mis. 1.28546, 101.21857):`);
+                if (!coord || !coord.trim()) return;
+                const parts = coord.split(',').map(s => Number(s.trim()));
+                if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) {
+                    alert('Format koordinat tidak valid. Gunakan: lat, lng');
+                    return;
+                }
+                const notes = prompt('Catatan posisi manual (opsional):', 'Laporan lapangan PIC') || '';
+                try {
+                    await gpsPostJson({ action: 'manual_position', asset_id: assetId, latitude: parts[0], longitude: parts[1], notes });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+            async function triggerCartrackSync() {
+                try {
+                    await gpsPostJson({ action: 'sync_cartrack' });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+            async function triggerCartrackRetry() {
+                try {
+                    await gpsPostJson({ action: 'retry_queue', force: true });
+                    await loadGpsFollowUpData();
+                } catch (err) { alert(err.message); }
+            }
+        </script>
 <script src="scripts/mobile-responsive.js?v=20260929-2"></script>
 </body>
 

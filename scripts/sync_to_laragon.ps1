@@ -309,12 +309,21 @@ if (-not $ImportDatabase) {
             Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
         }
 
+<<<<<<< HEAD
         $productivityAuditScript = Join-Path $srcDir 'scripts\audit_productivity_sync.php'
         if ($phpExe -and (Test-Path $productivityAuditScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword
             & $phpExe $productivityAuditScript 'September 2026' | Out-Null
             if ($LASTEXITCODE -ne 0) { throw 'Productivity/KOMTRAX synchronization audit failed.' }
             Write-Host "Productivity/KOMTRAX September 2026 synchronization verified." -ForegroundColor Green
+=======
+        $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_fix_7_technical_bugs_20261205.sql'
+        if (Test-Path $sevenBugsFix) {
+            $mysqlSevenBugsPath = $sevenBugsFix.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlSevenBugsPath"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi perbaikan 7 bug teknis (2026-12-05) gagal.' }
+            Write-Host "7 technical bugs SQL migration verified." -ForegroundColor Green
+>>>>>>> 15104a5a545bc1556a5cc4437f5b4ba50df2973a
         }
 
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'

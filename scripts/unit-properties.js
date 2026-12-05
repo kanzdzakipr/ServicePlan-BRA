@@ -1127,6 +1127,7 @@
             'Site Bangko': { lat: 1.7321000, lng: 100.8214000, radius: 700, type: 'Project Site' },
             'Site NDD': { lat: 1.3054000, lng: 101.2215000, radius: 600, type: 'Project Site' },
             'Yard Prabumulih': { lat: -3.4354200, lng: 104.2384500, radius: 650, type: 'Operations Yard' },
+            'Lahat Project': { lat: -3.7850000, lng: 103.5416000, radius: 700, type: 'Project Site' },
             'PKB PEKANBARU Branch': { lat: 0.5070680, lng: 101.4477790, radius: 350, type: 'Branch Office' },
             'Head Office Pekanbaru': { lat: 0.5070680, lng: 101.4477790, radius: 350, type: 'Branch Office' },
             'PLB PALEMBANG Branch': { lat: -2.9760740, lng: 104.7754310, radius: 400, type: 'Branch Office' },
@@ -1147,10 +1148,10 @@
             };
         }
 
-        // 4. Pattern matching & Deterministic Anchor Offset
+        // 4. Known site pattern matching only (never fabricate random hash coordinates)
         const lower = locName.toLowerCase();
-        let anchor = masterCoords['Yard KM 12 Duri'];
-        let matchedName = 'Yard KM 12 Duri';
+        let anchor = null;
+        let matchedName = null;
 
         if (lower.includes('km 12') || lower.includes('km12') || lower.includes('workshop')) {
             anchor = masterCoords['Workshop Bay KM 12'];
@@ -1161,6 +1162,9 @@
         } else if (lower.includes('prabumulih')) {
             anchor = masterCoords['Yard Prabumulih'];
             matchedName = 'Yard Prabumulih';
+        } else if (lower.includes('lahat')) {
+            anchor = masterCoords['Lahat Project'];
+            matchedName = 'Lahat Project';
         } else if (lower.includes('minas')) {
             anchor = masterCoords['Minas Field Project'];
             matchedName = 'Minas Field Project';
@@ -1184,20 +1188,20 @@
             matchedName = 'Site Celcin';
         }
 
-        let hash = 2166136261;
-        const seedStr = (locName + '_' + (asset?.asset_id || asset?.id || ''));
-        for (let i = 0; i < seedStr.length; i++) {
-            hash ^= seedStr.charCodeAt(i);
-            hash = Math.imul(hash, 16777619);
+        if (!anchor) {
+            return {
+                lat: null,
+                lng: null,
+                isEstimated: false,
+                source: 'Koordinat lokasi belum tersedia',
+                siteName: locName || 'Lokasi belum ditetapkan',
+                radius: null
+            };
         }
-        hash = hash >>> 0;
-        const angle = (hash % 360) * Math.PI / 180;
-        const offsetDist = 0.0015 + ((hash >>> 8) % 25) / 10000;
-        const cosLat = Math.max(0.3, Math.cos(anchor.lat * Math.PI / 180));
 
         return {
-            lat: anchor.lat + Math.sin(angle) * offsetDist,
-            lng: anchor.lng + Math.cos(angle) * offsetDist / cosLat,
+            lat: anchor.lat,
+            lng: anchor.lng,
             isEstimated: true,
             source: `Estimasi Area Site (${locName || matchedName})`,
             siteName: locName || matchedName,
@@ -1212,10 +1216,12 @@
         const gpsLogs = Array.isArray(payload.gps_logs) ? payload.gps_logs : [];
         const posInfo = resolveUnitPropertiesLocation(asset, payload);
 
+        const gpsStatus = payload.gps_status || null;
         setTimeout(() => initPropertiesMap(
             posInfo,
             asset,
-            gpsLogs
+            gpsLogs,
+            gpsStatus
         ), 100);
 
         const canbus = payload.canbus || {};
@@ -1249,7 +1255,7 @@
                         <td><span class="p2h-badge ${badgeClass}">${escapeHtml(ignition)}</span></td>
                     </tr>`;
                 }).join('')
-                : emptyTableRow(4, posInfo.isEstimated
+                : emptyTableRow(4, posInfo?.isEstimated
                     ? `Telemetri GPS individual belum aktif - posisi peta menggunakan estimasi radius area site (${escapeHtml(posInfo.siteName)})`
                     : NO_DATA);
         }
@@ -1325,7 +1331,7 @@
     /**
      * Leaflet Map Initializer for Properties
      */
-    function initPropertiesMap(posInfo, asset, gpsLogs) {
+    function initPropertiesMap(posInfo, asset, gpsLogs, gpsStatus = null) {
         const mapContainer = document.getElementById('propUnitMap');
         if (!mapContainer || typeof window.L === 'undefined') return;
 
@@ -1345,12 +1351,23 @@
 
         const { lat, lng, isEstimated, siteName, radius } = posInfo;
         const badgeContainer = document.getElementById('propMapStatusBadge');
+        const sigStatus = gpsStatus?.signal_status || (isEstimated ? 'NO_GPS' : 'GPS_LIVE');
+        const sigLabel = gpsStatus?.signal_label || (isEstimated ? `Estimasi Area: ${siteName}` : 'GPS Live Individual');
+        const sigSource = gpsStatus?.source_label || (isEstimated ? 'Estimasi Radius Site' : 'Telemetri GPS');
+        const sigRecorded = gpsStatus?.recorded_at || asset.gps_updated_at || null;
+        const sigReceived = gpsStatus?.received_at || asset.gps_received_at || null;
+        const sigMovement = gpsStatus?.last_movement_at || asset.gps_last_movement_at || null;
+        const badgeStyles = {
+            GPS_LIVE: 'background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;',
+            GPS_STALE: 'background:#fef3c7; color:#b45309; border:1px solid #fde68a;',
+            GPS_LOST: 'background:#fee2e2; color:#b91c1c; border:1px solid #fecaca;',
+            MANUAL_POSITION: 'background:#ede9fe; color:#6d28d9; border:1px solid #ddd6fe;',
+            NO_GPS: 'background:#fef3c7; color:#b45309; border:1px solid #fde68a;'
+        };
+        const badgeStyle = badgeStyles[sigStatus] || badgeStyles.NO_GPS;
+        const badgeIcon = sigStatus === 'MANUAL_POSITION' ? 'fa-map-pin' : (isEstimated ? 'fa-location-crosshairs' : 'fa-satellite-dish');
         if (badgeContainer) {
-            if (isEstimated) {
-                badgeContainer.innerHTML = `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:12px; background:#fef3c7; color:#b45309; border:1px solid #fde68a;" title="Telemetri GPS individual belum aktif. Lokasi diproyeksikan dari estimasi radius operasional site."><i class="fa-solid fa-location-crosshairs"></i> Estimasi Area: ${escapeHtml(siteName)}</span>`;
-            } else {
-                badgeContainer.innerHTML = `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:12px; background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;" title="Koordinat diterima dari telemetri GPS aktual"><i class="fa-solid fa-satellite-dish"></i> GPS Live Individual</span>`;
-            }
+            badgeContainer.innerHTML = `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:12px; ${badgeStyle}" title="${escapeHtml(sigSource)}"><i class="fa-solid ${badgeIcon}"></i> ${escapeHtml(isEstimated ? `Estimasi Area: ${siteName}` : sigLabel)}</span>`;
         }
 
         try {
@@ -1424,9 +1441,13 @@
                     </div>
                     <div style="color:#475569; margin-bottom:3px;"><strong>Model:</strong> ${escapeHtml(displayData(asset.make_model))}</div>
                     <div style="color:#475569; margin-bottom:3px;"><strong>Site / Lokasi:</strong> ${escapeHtml(siteName)}</div>
-                    <div style="color:#475569; margin-bottom:6px;"><strong>Status:</strong> <span style="font-weight:700;">${escapeHtml(asset.status || 'READY')}</span></div>
+                    <div style="color:#475569; margin-bottom:3px;"><strong>Status:</strong> <span style="font-weight:700;">${escapeHtml(asset.status || 'READY')}</span></div>
+                    <div style="color:#475569; margin-bottom:3px;"><strong>Sumber Posisi:</strong> ${escapeHtml(sigSource)}</div>
+                    ${sigRecorded ? `<div style="color:#475569; margin-bottom:2px;"><strong>Waktu Kejadian:</strong> ${escapeHtml(sigRecorded)}</div>` : ''}
+                    ${sigReceived ? `<div style="color:#475569; margin-bottom:2px;"><strong>Waktu Diterima:</strong> ${escapeHtml(sigReceived)}</div>` : ''}
+                    ${sigMovement ? `<div style="color:#475569; margin-bottom:6px;"><strong>Pergerakan Terakhir:</strong> ${escapeHtml(sigMovement)}</div>` : ''}
                     ${!isEstimated ? `
-                        <div style="font-size:10.5px; color:#15803d; margin-bottom:6px;"><i class="fa-solid fa-circle-check"></i> Posisi diperoleh dari telemetri GPS live.</div>
+                        <div style="font-size:10.5px; color:#15803d; margin-bottom:6px;"><i class="fa-solid fa-circle-check"></i> Posisi diperoleh dari ${escapeHtml(sigLabel)}.</div>
                     ` : ''}
                     <div style="display:flex; justify-content:flex-end;">
                         <a href="https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; color:#0284c7; text-decoration:none; font-weight:600;">

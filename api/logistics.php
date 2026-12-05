@@ -198,6 +198,38 @@ switch ($method) {
                     ]
                 ]);
                 break;
+            } elseif ($_GET['type'] == 'stock_imports') {
+                $summaryRows = $db->query("
+                    SELECT source_sha256,
+                           source_period_end,
+                           COUNT(*) AS total_rows,
+                           SUM(source_balance) AS total_source_balance,
+                           MIN(imported_at) AS imported_at
+                    FROM stock_gudang_imports
+                    GROUP BY source_sha256, source_period_end
+                    ORDER BY source_period_end DESC, MIN(imported_at) DESC
+                ")->fetchAll(PDO::FETCH_ASSOC);
+
+                $detailRows = $db->query("
+                    SELECT s.import_id, s.source_sha256, s.source_period_end, s.source_line,
+                           s.part_id, p.part_number, p.part_name, p.unit_measure,
+                           s.source_balance, p.stock_qty AS current_stock_qty,
+                           (p.stock_qty - s.source_balance) AS balance_delta,
+                           s.imported_at
+                    FROM stock_gudang_imports s
+                    LEFT JOIN parts p ON p.part_id = s.part_id
+                    ORDER BY s.source_period_end DESC, s.source_line ASC
+                    LIMIT 500
+                ")->fetchAll(PDO::FETCH_ASSOC);
+
+                echo json_encode([
+                    "status" => "success",
+                    "data" => [
+                        "batches" => $summaryRows,
+                        "records" => $detailRows,
+                    ]
+                ]);
+                break;
             } elseif ($_GET['type'] == 'costs') {
                 $stmt = $db->query("SELECT * FROM cost_financial_monthly");
                 echo json_encode(["status" => "success", "data" => $stmt->fetchAll()]);
