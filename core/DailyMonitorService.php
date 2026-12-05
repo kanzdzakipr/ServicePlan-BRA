@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/KpiCalculator.php';
 require_once __DIR__ . '/GpsTrackingService.php';
+require_once __DIR__ . '/FinanceFuelService.php';
 
 final class DailyMonitorService
 {
@@ -726,12 +727,30 @@ final class DailyMonitorService
         $stagnantSpbCount = 0;
         try {
             $stagnantSpbCount = (int) $db->query(
-                "SELECT COUNT(*) FROM spb_requests
-                 WHERE UPPER(COALESCE(status, '')) NOT IN ('COMPLETED','REJECTED','CANCELLED','CLOSED')
-                   AND updated_at < DATE_SUB(NOW(), INTERVAL 2 DAY)"
+                "SELECT COUNT(*) FROM procurement_tracking
+                 WHERE UPPER(COALESCE(current_status, '')) NOT IN ('ISSUED','RECEIVED','CLOSED','CANCELLED','REJECTED','FULFILLED')
+                   AND TIMESTAMPDIFF(DAY, status_updated_at, NOW()) > COALESCE(sla_threshold_days, 2)"
             )->fetchColumn();
         } catch (Throwable $e) {
             $stagnantSpbCount = 0;
+        }
+
+        $costRevenueStatus = 'Tersembunyi (Butuh izin Finance)';
+        if (!empty($filters['include_finance'])) {
+            try {
+                $finSummary = FinanceFuelService::getCostVsRevenueSummary($db, $scopeClause, [
+                    'project_name' => $projectFilter,
+                    'period' => $period,
+                ]);
+                $costRevenueStatus = sprintf(
+                    'Biaya Rp %s · Pendapatan Rp %s (Net Rp %s)',
+                    number_format($finSummary['total_cost'], 0, ',', '.'),
+                    number_format($finSummary['total_revenue'], 0, ',', '.'),
+                    number_format($finSummary['net_margin'], 0, ',', '.')
+                );
+            } catch (Throwable $e) {
+                $costRevenueStatus = 'Data biaya-pendapatan belum tersedia';
+            }
         }
 
         $warnings = empty($filters['skip_warning_fetch'])
@@ -750,7 +769,7 @@ final class DailyMonitorService
                 'below_pa_90_count' => count($belowPa90Units),
                 'overdue_maintenance_count' => $overdueWoCount,
                 'stagnant_procurement_count' => $stagnantSpbCount,
-                'cost_revenue_status' => 'Menunggu integrasi B7 (Biaya & Pendapatan)',
+                'cost_revenue_status' => $costRevenueStatus,
             ],
             'recap_by_project' => array_values($recapByProject),
             'missing_reports' => $missingReports,

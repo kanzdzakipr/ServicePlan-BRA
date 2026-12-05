@@ -1618,6 +1618,7 @@
                 : emptyTableRow(7, NO_DATA);
         }
 
+        const canReadCost = payload.permissions ? Boolean(payload.permissions.cost_read) : true;
         const tbWoLive = document.getElementById('propWoTableBody');
         if (tbWoLive) {
             tbWoLive.innerHTML = workOrders.length
@@ -1626,13 +1627,14 @@
                         ? `${wo.issue_description || ''} / Tindakan: ${wo.repair_action}`
                         : displayData(wo.issue_description);
                     const downtime = wo.downtime_formatted || (wo.downtime_minutes == null ? NO_DATA : `${wo.downtime_minutes} menit`);
+                    const costDisplay = canReadCost ? formatMoney(wo.total_cost) : 'Izin Finance diperlukan';
                     return `<tr>
                         <td><strong>${escapeHtml(wo.wo_id)}</strong></td>
                         <td>${escapeHtml(displayData(wo.maintenance_type))}</td>
                         <td>${escapeHtml(issue)}</td>
                         <td>${escapeHtml(displayData(wo.assigned_mechanic))}</td>
                         <td>${escapeHtml(downtime)}</td>
-                        <td>${escapeHtml(formatMoney(wo.total_cost))}</td>
+                        <td>${escapeHtml(costDisplay)}</td>
                         <td>${statusBadge(wo.status)}</td>
                     </tr>`;
                 }).join('')

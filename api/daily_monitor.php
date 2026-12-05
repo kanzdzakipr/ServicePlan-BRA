@@ -19,6 +19,7 @@ try {
         'date' => $date,
         'period' => $period,
         'project_name' => ($project !== '' && strtoupper($project) !== 'ALL') ? $project : '',
+        'include_finance' => api_has_permission('cost.read'),
     ];
 
     if ($method === 'GET') {

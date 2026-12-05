@@ -1400,6 +1400,7 @@ try {
                         </p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm" onclick="openB7FuelInvestigationModal()" style="background:#fff7ed; border:1px solid #fdba74; color:#9a3412; font-weight:700; border-radius:6px; padding:6px 12px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass-chart"></i> Baseline &amp; Investigasi BBM (B7)</button>
                         <button class="btn btn-primary rbac-create-only" data-rbac-menu="fuel" data-rbac-action="C" onclick="openFuelInputModal()"><i class="fa-solid fa-plus"></i>
                             Input Pengisian (FRM-BBM-01)</button>
                         <button class="btn btn-success rbac-create-only" data-rbac-menu="fuel" data-rbac-action="C" onclick="openStockSoundingModal()"><i
@@ -1716,6 +1717,7 @@ try {
                         </p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm" onclick="openB7FinanceLedgerModal()" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; border-radius:6px; padding:6px 12px; cursor:pointer;"><i class="fa-solid fa-scale-balanced"></i> Biaya vs Pendapatan &amp; Staging Ledger (B7)</button>
                         <button class="btn btn-primary rbac-create-only" data-rbac-menu="biaya" data-rbac-action="C" onclick="openCostInputModal()"><i class="fa-solid fa-plus"></i>
                             Catat Transaksi Biaya</button>
                         <button class="btn btn-secondary" onclick="exportCostReport()"><i
@@ -18248,6 +18250,235 @@ try {
                 try {
                     await b6PostJson({ action: 'resolve_event', event_id: eventId, reason });
                     await loadB6Notifications();
+                } catch (err) { alert(err.message); }
+            }
+        </script>
+        <!-- Modal Biaya vs Pendapatan & Staging Impor Ledger (B7) -->
+        <div id="b7FinanceLedgerModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10090; align-items:center; justify-content:center; padding:14px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:1020px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0f172a;"><i class="fa-solid fa-scale-balanced" style="color:#0284c7;"></i> Biaya vs Pendapatan &amp; Staging Impor Ledger (B7)</h3>
+                        <small style="color:#64748b;">Penelusuran biaya ke WO/transaksi, pendapatan per unit/periode, staging impor, exception, dan sign-off Keuangan.</small>
+                    </div>
+                    <button type="button" onclick="closeB7FinanceLedgerModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div id="b7FinSummaryStrip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;"></div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" onclick="promptB7RecordRevenue()" class="btn btn-sm btn-primary" style="font-size:0.8rem;"><i class="fa-solid fa-plus"></i> Catat Pendapatan Unit</button>
+                        <button type="button" onclick="promptB7StageLedger()" class="btn btn-sm" style="font-size:0.8rem; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;"><i class="fa-solid fa-file-import"></i> Staging Impor Ledger (JSON)</button>
+                    </div>
+                    <div class="table-responsive" style="max-height:240px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                        <table class="table" style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+                            <thead style="background:#f8fafc;"><tr>
+                                <th style="padding:6px 8px; text-align:left;">Unit &amp; Proyek</th>
+                                <th style="padding:6px 8px; text-align:right;">Total Biaya</th>
+                                <th style="padding:6px 8px; text-align:right;">Total Pendapatan</th>
+                                <th style="padding:6px 8px; text-align:right;">Margin Bersih</th>
+                            </tr></thead>
+                            <tbody id="b7UnitCostRevBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="font-size:0.82rem; font-weight:700; color:#334155;">Batch Staging Impor Ledger &amp; Sign-Off Keuangan</div>
+                    <div class="table-responsive" style="max-height:200px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                        <table class="table" style="width:100%; font-size:0.78rem; border-collapse:collapse;">
+                            <thead style="background:#f8fafc;"><tr>
+                                <th style="padding:6px 8px; text-align:left;">Batch ID / Label</th>
+                                <th style="padding:6px 8px; text-align:right;">Total Sumber</th>
+                                <th style="padding:6px 8px; text-align:right;">Valid / Exception</th>
+                                <th style="padding:6px 8px; text-align:left;">Status</th>
+                                <th style="padding:6px 8px; text-align:right;">Aksi</th>
+                            </tr></thead>
+                            <tbody id="b7LedgerBatchesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Baseline & Investigasi Anomali BBM (B7) -->
+        <div id="b7FuelInvestigationModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10095; align-items:center; justify-content:center; padding:14px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:980px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0f172a;"><i class="fa-solid fa-gas-pump" style="color:#ea580c;"></i> Validasi BBM, Baseline Kelas Unit &amp; Investigasi PIC (B7)</h3>
+                        <small style="color:#64748b;">Pencatatan BBM manual tervalidasi meter/satuan, deteksi anomali per kelas unit, dan hasil investigasi kebocoran PIC.</small>
+                    </div>
+                    <button type="button" onclick="closeB7FuelInvestigationModal()" style="border:none; background:none; font-size:1.25rem; color:#64748b; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <button type="button" onclick="promptB7RecordFuel()" class="btn btn-sm btn-primary" style="font-size:0.8rem;"><i class="fa-solid fa-plus"></i> Catat Fuel Log Tervalidasi</button>
+                        <button type="button" onclick="loadB7FuelOverview()" class="btn btn-sm" style="font-size:0.8rem; background:#fff; border:1px solid #cbd5e1;">Refresh</button>
+                    </div>
+                    <div class="table-responsive" style="max-height:300px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                        <table class="table" style="width:100%; font-size:0.78rem; border-collapse:collapse;">
+                            <thead style="background:#f8fafc;"><tr>
+                                <th style="padding:6px 8px; text-align:left;">Unit &amp; Tanggal</th>
+                                <th style="padding:6px 8px; text-align:right;">Liter / Meter</th>
+                                <th style="padding:6px 8px; text-align:right;">L/H vs Baseline</th>
+                                <th style="padding:6px 8px; text-align:left;">Status Anomali &amp; Investigasi PIC</th>
+                                <th style="padding:6px 8px; text-align:right;">Aksi</th>
+                            </tr></thead>
+                            <tbody id="b7FuelLogsBody"></tbody>
+                        </table>
+                    </div>
+                    <details style="border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; background:#f8fafc;">
+                        <summary style="cursor:pointer; font-weight:700; font-size:0.82rem; color:#334155;">Baseline Konsumsi per Kelas Unit</summary>
+                        <div id="b7FuelBaselinesWrap" style="margin-top:8px; font-size:0.76rem;"></div>
+                    </details>
+                </div>
+            </div>
+        </div>
+        <script>
+            async function b7PostJson(payload) {
+                const headers = { 'Content-Type': 'application/json' };
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
+                if (csrf) headers['X-CSRF-Token'] = csrf;
+                const res = await fetch('api/finance_fuel.php', {
+                    method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status === 'error') throw new Error(json.message || 'Gagal memproses data B7');
+                return json;
+            }
+            const b7FmtRp = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n || 0));
+
+            async function openB7FinanceLedgerModal() {
+                document.getElementById('b7FinanceLedgerModal').style.display = 'flex';
+                await loadB7FinanceOverview();
+            }
+            function closeB7FinanceLedgerModal() {
+                document.getElementById('b7FinanceLedgerModal').style.display = 'none';
+            }
+            async function loadB7FinanceOverview() {
+                const strip = document.getElementById('b7FinSummaryStrip');
+                const unitBody = document.getElementById('b7UnitCostRevBody');
+                const batchBody = document.getElementById('b7LedgerBatchesBody');
+                try {
+                    const projectSel = document.getElementById('globalProjectFilter')?.value || 'ALL';
+                    const qs = projectSel && projectSel !== 'ALL' ? `&project=${encodeURIComponent(projectSel)}` : '';
+                    const res = await fetch(`api/finance_fuel.php?action=cost_vs_revenue${qs}`, { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (!res.ok || data.status === 'error') throw new Error(data.message || 'Akses ditolak');
+                    const s = data.summary || {};
+                    if (strip) {
+                        strip.innerHTML = [
+                            `<div style="padding:10px; border:1px solid #e2e8f0; border-radius:8px;"><div style="font-size:0.74rem; color:#64748b;">Total Biaya Aktif</div><div style="font-weight:800; color:#b91c1c;">${b7FmtRp(s.total_cost)}</div></div>`,
+                            `<div style="padding:10px; border:1px solid #e2e8f0; border-radius:8px;"><div style="font-size:0.74rem; color:#64748b;">Total Pendapatan Aktif</div><div style="font-weight:800; color:#15803d;">${b7FmtRp(s.total_revenue)}</div></div>`,
+                            `<div style="padding:10px; border:1px solid #e2e8f0; border-radius:8px;"><div style="font-size:0.74rem; color:#64748b;">Margin Bersih</div><div style="font-weight:800; color:#0369a1;">${b7FmtRp(s.net_margin)}</div></div>`
+                        ].join('');
+                    }
+                    if (unitBody) {
+                        const rows = s.by_unit || [];
+                        unitBody.innerHTML = rows.length ? rows.map(u => `<tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:6px 8px;"><strong>${escapeHtml(u.asset_id)}</strong><br><small style="color:#64748b;">${escapeHtml(u.project_name)}</small></td>
+                            <td style="padding:6px 8px; text-align:right; color:#b91c1c;">${b7FmtRp(u.cost_total)}</td>
+                            <td style="padding:6px 8px; text-align:right; color:#15803d;">${b7FmtRp(u.revenue_total)}</td>
+                            <td style="padding:6px 8px; text-align:right; font-weight:700;">${b7FmtRp(u.net_margin)}</td>
+                        </tr>`).join('') : '<tr><td colspan="4" style="padding:12px; text-align:center; color:#64748b;">Belum ada transaksi biaya/pendapatan di scope ini.</td></tr>';
+                    }
+                    if (batchBody) {
+                        const batches = data.ledger_batches || [];
+                        batchBody.innerHTML = batches.length ? batches.map(b => `<tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:6px 8px;"><strong>${escapeHtml(b.batch_id)}</strong><br><small>${escapeHtml(b.batch_label)}</small></td>
+                            <td style="padding:6px 8px; text-align:right;">${b7FmtRp(b.source_total_amount)}</td>
+                            <td style="padding:6px 8px; text-align:right;">${b.valid_rows} valid / ${b.exception_rows} exception</td>
+                            <td style="padding:6px 8px;"><span class="badge">${escapeHtml(b.status)}</span></td>
+                            <td style="padding:6px 8px; text-align:right;">${b.status !== 'COMMITTED' ? `<button type="button" onclick="signOffB7Batch('${escapeHtml(b.batch_id)}')" class="btn btn-sm btn-primary" style="font-size:11px; padding:2px 8px;">Sign-Off &amp; Commit</button>` : '<small style="color:#15803d;">Committed</small>'}</td>
+                        </tr>`).join('') : '<tr><td colspan="5" style="padding:12px; text-align:center; color:#64748b;">Belum ada batch staging ledger.</td></tr>';
+                    }
+                } catch (err) {
+                    if (strip) strip.innerHTML = `<div style="padding:10px; background:#fef2f2; color:#b91c1c; border-radius:8px;">${escapeHtml(err.message)}</div>`;
+                }
+            }
+            async function promptB7RecordRevenue() {
+                const assetId = prompt('ID Unit (mis. MG-00004):');
+                if (!assetId) return;
+                const amount = prompt('Nominal pendapatan (Rp):', '15000000');
+                if (!amount) return;
+                const desc = prompt('Deskripsi pendapatan:', 'Sewa unit bulanan') || 'Sewa unit';
+                try {
+                    await b7PostJson({ action: 'record_revenue', asset_id: assetId.trim(), amount: Number(amount), revenue_category: 'RENTAL', description: desc });
+                    await loadB7FinanceOverview();
+                } catch (err) { alert(err.message); }
+            }
+            async function promptB7StageLedger() {
+                const sample = JSON.stringify([{ entry_type: 'COST', asset_id: 'MG-00004', category: 'Maintenance', description: 'Impor Ledger', amount: 500000, transaction_date: new Date().toISOString().slice(0, 10) }]);
+                const raw = prompt('Tempel array JSON baris ledger untuk staging:', sample);
+                if (!raw) return;
+                try {
+                    const rows = JSON.parse(raw);
+                    await b7PostJson({ action: 'stage_ledger', batch_label: 'Staging Manual UI', rows });
+                    await loadB7FinanceOverview();
+                } catch (err) { alert(err.message); }
+            }
+            async function signOffB7Batch(batchId) {
+                const notes = prompt(`Catatan sign-off Keuangan untuk ${batchId}:`, 'Disetujui Keuangan');
+                if (notes === null) return;
+                try {
+                    await b7PostJson({ action: 'signoff_ledger', batch_id: batchId, notes });
+                    await loadB7FinanceOverview();
+                } catch (err) { alert(err.message); }
+            }
+
+            async function openB7FuelInvestigationModal() {
+                document.getElementById('b7FuelInvestigationModal').style.display = 'flex';
+                await loadB7FuelOverview();
+            }
+            function closeB7FuelInvestigationModal() {
+                document.getElementById('b7FuelInvestigationModal').style.display = 'none';
+            }
+            async function loadB7FuelOverview() {
+                const tbody = document.getElementById('b7FuelLogsBody');
+                const baseWrap = document.getElementById('b7FuelBaselinesWrap');
+                try {
+                    const res = await fetch('api/finance_fuel.php?action=fuel_overview', { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (!res.ok || data.status === 'error') throw new Error(data.message || 'Gagal memuat BBM');
+                    const logs = data.fuel_logs || [];
+                    if (tbody) {
+                        tbody.innerHTML = logs.length ? logs.map(f => {
+                            const isAnom = Number(f.is_anomaly) === 1;
+                            const invInfo = f.inspection_result ? `<br><small style="color:#0369a1;">${escapeHtml(f.inspection_result)} (${escapeHtml(f.pic_name || '-')})</small>` : '';
+                            return `<tr style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:6px 8px;"><strong>${escapeHtml(f.asset_id)}</strong><br><small style="color:#64748b;">${escapeHtml(f.refuel_date || '')}</small></td>
+                                <td style="padding:6px 8px; text-align:right;">${Number(f.liters_issued)} ${escapeHtml(f.fuel_unit || 'L')}<br><small>${Number(f.current_hm_km)} ${escapeHtml(f.meter_unit || 'HM')}</small></td>
+                                <td style="padding:6px 8px; text-align:right;"><strong>${Number(f.calculated_lph || 0)}</strong><br><small>Base: ${Number(f.baseline_lph || 0)}</small></td>
+                                <td style="padding:6px 8px;"><span class="badge" style="background:${isAnom ? '#fee2e2' : '#dcfce7'}; color:${isAnom ? '#b91c1c' : '#15803d'};">${isAnom ? 'Anomali (' + escapeHtml(f.investigation_status || 'OPEN') + ')' : 'Normal'}</span>${f.anomaly_reason ? `<br><small style="color:#b91c1c;">${escapeHtml(f.anomaly_reason)}</small>` : ''}${invInfo}</td>
+                                <td style="padding:6px 8px; text-align:right;">${isAnom ? `<button type="button" onclick="promptB7FuelInvestigation(${f.fuel_log_id})" class="btn btn-sm" style="font-size:11px; padding:2px 7px; border:1px solid #fdba74; background:#fff7ed; color:#9a3412;">Investigasi PIC</button>` : '-'}</td>
+                            </tr>`;
+                        }).join('') : '<tr><td colspan="5" style="padding:12px; text-align:center; color:#64748b;">Belum ada fuel log.</td></tr>';
+                    }
+                    if (baseWrap) {
+                        const bases = data.baselines || [];
+                        baseWrap.innerHTML = `<table style="width:100%; border-collapse:collapse;"><thead><tr><th style="text-align:left; padding:4px;">Kelas</th><th style="text-align:left; padding:4px;">Satuan</th><th style="text-align:right; padding:4px;">Min–Max</th><th style="text-align:right; padding:4px;">Pengali Anomali</th></tr></thead><tbody>${bases.map(b => `<tr style="border-top:1px solid #e2e8f0;"><td style="padding:4px;">${escapeHtml(b.unit_class)}</td><td style="padding:4px;">${escapeHtml(b.meter_unit)}</td><td style="padding:4px; text-align:right;">${b.expected_min_lph} – ${b.expected_max_lph}</td><td style="padding:4px; text-align:right;">${b.anomaly_multiplier}x</td></tr>`).join('')}</tbody></table>`;
+                    }
+                } catch (err) {
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="padding:12px; text-align:center; color:#b91c1c;">${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+            async function promptB7RecordFuel() {
+                const assetId = prompt('ID Unit (mis. MG-00004):');
+                if (!assetId) return;
+                const liters = prompt('Jumlah Liter keluar:', '120');
+                const hm = prompt('Meter HM/KM saat ini:', '5250');
+                if (!liters || !hm) return;
+                try {
+                    const res = await b7PostJson({ action: 'record_fuel', asset_id: assetId.trim(), liters_issued: Number(liters), current_hm_km: Number(hm), meter_unit: 'HM' });
+                    await loadB7FuelOverview();
+                    if (res.fuel_log?.is_anomaly) alert('Peringatan: ' + res.fuel_log.anomaly_reason);
+                } catch (err) { alert(err.message); }
+            }
+            async function promptB7FuelInvestigation(fuelLogId) {
+                const resChoice = prompt('Hasil pemeriksaan PIC (LEAK_CONFIRMED / METER_ERROR / HEAVY_LOAD / FALSE_ALARM):', 'LEAK_CONFIRMED');
+                if (!resChoice) return;
+                const act = prompt('Tindakan / temuan pemeriksaan PIC:', 'Periksa selang dan tangki solar unit');
+                if (!act) return;
+                try {
+                    await b7PostJson({ action: 'save_fuel_investigation', fuel_log_id: fuelLogId, inspection_result: resChoice.trim(), action_taken: act.trim() });
+                    await loadB7FuelOverview();
                 } catch (err) { alert(err.message); }
             }
         </script>
