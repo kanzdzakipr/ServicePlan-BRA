@@ -13,7 +13,7 @@ $action = trim((string) ($_GET['action'] ?? ''));
 try {
     $scope = api_location_scope_clause('a', 'mt_loc');
     $user = api_current_user();
-    $userId = isset($user['user_id']) ? (int) $user['user_id'] : null;
+    $userId = isset($user['id']) ? (int) $user['id'] : (isset($user['user_id']) ? (int) $user['user_id'] : null);
     $actorName = trim((string) ($user['full_name'] ?? $user['username'] ?? 'Mekanik'));
 
     if ($method === 'GET') {
@@ -38,8 +38,11 @@ try {
     }
 
     if ($method === 'POST') {
-        api_require_csrf();
-        $payload = api_read_json_body();
+        $rawBody = file_get_contents('php://input');
+        $payload = json_decode((string) $rawBody, true);
+        if (!is_array($payload)) {
+            api_json_response(400, ['status' => 'error', 'message' => 'Body JSON tidak valid.']);
+        }
         $postAction = trim((string) ($payload['action'] ?? $action));
 
         if ($postAction === 'sync_offline_batch') {
@@ -53,7 +56,19 @@ try {
                 $userId,
                 $actorName,
                 static function (string $woId) use ($db): void {
-                    api_require_work_order_access($db, $woId);
+                    $syncScope = api_location_scope_clause('a', 'mt_sync_loc');
+                    $sql = 'SELECT w.wo_id FROM work_orders w INNER JOIN assets a ON a.asset_id = w.asset_id WHERE w.wo_id = :wo_id';
+                    $params = [':wo_id' => $woId];
+                    if ($syncScope['sql'] !== '') {
+                        $sql .= ' AND (' . $syncScope['sql'] . ')';
+                        $params = array_merge($params, $syncScope['params']);
+                    }
+                    $sql .= ' LIMIT 1';
+                    $stmt = $db->prepare($sql);
+                    $stmt->execute($params);
+                    if (!$stmt->fetchColumn()) {
+                        throw new RuntimeException('Work Order tidak ditemukan atau berada di luar cakupan lokasi Anda.');
+                    }
                 }
             );
             api_json_response(200, ['status' => 'success', 'sync' => $result]);

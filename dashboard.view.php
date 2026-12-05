@@ -16497,7 +16497,7 @@ try {
             }
             async function gpsPostJson(payload) {
                 const headers = { 'Content-Type': 'application/json' };
-                const csrf = window.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || '';
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
                 if (csrf) headers['X-CSRF-Token'] = csrf;
                 const res = await fetch('api/gps.php', {
                     method: 'POST',
@@ -16644,7 +16644,7 @@ try {
 
             async function b3PostJson(payload) {
                 const headers = { 'Content-Type': 'application/json' };
-                const csrf = window.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || '';
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
                 if (csrf) headers['X-CSRF-Token'] = csrf;
                 const res = await fetch('api/daily_monitor.php', {
                     method: 'POST',
@@ -17053,7 +17053,7 @@ try {
 
             async function mtPostJson(payload) {
                 const headers = { 'Content-Type': 'application/json' };
-                const csrf = window.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || '';
+                const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
                 if (csrf) headers['X-CSRF-Token'] = csrf;
                 const res = await fetch('api/mechanic_tasks.php', {
                     method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(payload)
