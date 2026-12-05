@@ -12,6 +12,7 @@ final class ReportIntegration
         $stampFile = '';
         if (PHP_SAPI !== 'cli') {
             $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_report_integration_v3.stamp';
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 3600) {
             if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
                 $ensured = true;
                 return;
@@ -2811,7 +2812,8 @@ final class ReportIntegration
         if ($voidedNumber->fetchColumn()) {
             throw new DomainException("Nomor {$spbId} pernah di-void dan tidak boleh dipakai ulang.");
         }
-        $snapshot = [
+
+        $snapshot = [
             'header' => [
                 'spb_id' => $spbId,
                 'wo_id' => $workOrderId,
