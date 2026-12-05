@@ -22,6 +22,33 @@ require_once __DIR__ . '/../core/InputRevision.php';
 
 $db = Database::getInstance();
 
+// Location IDs 847-849 came from an older seed. Resolve them by their
+// authoritative names so this migration remains valid after location cleanup.
+$legacyLocationNames = [
+    847 => 'Project RWI',
+    848 => 'Project Matting Board',
+    849 => 'Lahat Project',
+];
+$locationIdMap = [];
+$locationExistsStmt = $db->prepare('SELECT location_id FROM locations WHERE location_id = :location_id');
+$locationNameStmt = $db->prepare('SELECT location_id FROM locations WHERE location_name = :location_name ORDER BY location_id LIMIT 1');
+foreach ($legacyLocationNames as $legacyId => $locationName) {
+    $locationExistsStmt->execute([':location_id' => $legacyId]);
+    $resolvedId = $locationExistsStmt->fetchColumn();
+    if ($resolvedId === false) {
+        $locationNameStmt->execute([':location_name' => $locationName]);
+        $resolvedId = $locationNameStmt->fetchColumn();
+    }
+    if ($resolvedId === false) {
+        throw new RuntimeException("Lokasi otoritatif tidak ditemukan: {$locationName}");
+    }
+    $locationIdMap[$legacyId] = (int) $resolvedId;
+}
+
+$resolveLocationId = static function (int $locationId) use ($locationIdMap): int {
+    return $locationIdMap[$locationId] ?? $locationId;
+};
+
 // Idempotency guard: skip if already applied and Samsul audit trail is present
 $migrationKey = 'MIGRATE_NORMALIZE_ASSETS_SAMSUL_20261102';
 $alreadyMigrated = false;
@@ -77,6 +104,7 @@ $ensureAssets = [
 ];
 
 foreach ($ensureAssets as $ea) {
+    $ea['current_location_id'] = $resolveLocationId((int) $ea['current_location_id']);
     $exists = $db->query("SELECT COUNT(*) FROM assets WHERE asset_id = '{$ea['asset_id']}'")->fetchColumn();
     if (!$exists) {
         $db->prepare("
@@ -196,6 +224,11 @@ $samsulMappings = [
     'DT 127' => ['hull' => 'DT-1457', 'cat' => 'Dump Truck', 'loc' => 15, 'name' => 'Dump Truck HINO RANGER-FM 280 JD'],
     'DT 130' => ['hull' => 'DT-1456', 'cat' => 'Dump Truck', 'loc' => 15, 'name' => 'Dump Truck HINO RANGER-FM 280 JD'],
 ];
+
+foreach ($samsulMappings as &$mapping) {
+    $mapping['loc'] = $resolveLocationId((int) $mapping['loc']);
+}
+unset($mapping);
 
 // Fetch all current assets
 $assets = $db->query('SELECT * FROM assets ORDER BY asset_id ASC')->fetchAll(PDO::FETCH_ASSOC);

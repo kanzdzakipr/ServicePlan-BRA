@@ -209,6 +209,16 @@ if (Test-Path $sourceUnitsDir) {
     & robocopy $sourceUnitsDir $targetUnitsDir /E /XO /R:2 /W:1 | Out-Null
 }
 
+# PHP migration scripts read their connection through api/db.php. Keep those
+# child processes on the exact database selected by this sync invocation;
+# Apache's generated .htaccess is not loaded by PHP CLI.
+$env:APP_ENV = 'local'
+$env:DB_HOST = $DbHost
+$env:DB_PORT = $DbPort
+$env:DB_NAME = $DbName
+$env:DB_USER = $DbUser
+$env:DB_PASSWORD = $DbPassword
+$env:LOCAL_MYSQL_PASSWORD = $DbPassword
 
 # Database writes require explicit -ImportDatabase. When database is preserved,
 # we still apply idempotent additive migrations so missing columns do not break the APIs.
@@ -253,7 +263,6 @@ if (-not $ImportDatabase) {
             (Join-Path $srcDir 'scripts\migrate_batch9_pm_plan_september2026.php'),
             (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php'),
             (Join-Path $srcDir 'scripts\migrate_batch11_komtrax_jul_sep_2026.php'),
-            (Join-Path $srcDir 'scripts\merge_live_host_data_20261029.php'),
             (Join-Path $srcDir 'scripts\migrate_batch12_sold_assets_archive.php'),
             (Join-Path $srcDir 'scripts\migrate_batch13_legacy_offhire_demobilization.php'),
             (Join-Path $srcDir 'scripts\migrate_batch14_alias_consolidation_placeholder_cleanup.php'),
@@ -264,9 +273,10 @@ if (-not $ImportDatabase) {
             if ($phpExe -and (Test-Path $bScript)) {
                 $env:LOCAL_MYSQL_PASSWORD = $DbPassword
                 & $phpExe $bScript | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "Equipment batch migration failed: $(Split-Path $bScript -Leaf)" }
             }
         }
-        Write-Host "Equipment Report January 2026 Batch 1-7 verified." -ForegroundColor Green
+        Write-Host "Equipment data migrations Batch 1-16 verified." -ForegroundColor Green
 
         $clientFeedbackPhpScripts = @(
             (Join-Path $srcDir 'scripts\migrate_master_parts_dany_fadly.php'),
@@ -299,12 +309,21 @@ if (-not $ImportDatabase) {
             Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
         }
 
+<<<<<<< HEAD
+        $productivityAuditScript = Join-Path $srcDir 'scripts\audit_productivity_sync.php'
+        if ($phpExe -and (Test-Path $productivityAuditScript)) {
+            $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+            & $phpExe $productivityAuditScript 'September 2026' | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Productivity/KOMTRAX synchronization audit failed.' }
+            Write-Host "Productivity/KOMTRAX September 2026 synchronization verified." -ForegroundColor Green
+=======
         $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_fix_7_technical_bugs_20261205.sql'
         if (Test-Path $sevenBugsFix) {
             $mysqlSevenBugsPath = $sevenBugsFix.Replace('\', '/')
             & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlSevenBugsPath"
             if ($LASTEXITCODE -ne 0) { throw 'Migrasi perbaikan 7 bug teknis (2026-12-05) gagal.' }
             Write-Host "7 technical bugs SQL migration verified." -ForegroundColor Green
+>>>>>>> 15104a5a545bc1556a5cc4437f5b4ba50df2973a
         }
 
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
@@ -438,7 +457,6 @@ if (-not $ImportDatabase) {
         (Join-Path $srcDir 'scripts\migrate_batch9_pm_plan_september2026.php'),
         (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php'),
         (Join-Path $srcDir 'scripts\migrate_batch11_komtrax_jul_sep_2026.php'),
-        (Join-Path $srcDir 'scripts\merge_live_host_data_20261029.php'),
         (Join-Path $srcDir 'scripts\migrate_batch12_sold_assets_archive.php'),
         (Join-Path $srcDir 'scripts\migrate_batch13_legacy_offhire_demobilization.php'),
         (Join-Path $srcDir 'scripts\migrate_batch14_alias_consolidation_placeholder_cleanup.php'),
@@ -449,9 +467,10 @@ if (-not $ImportDatabase) {
         if ($phpExe -and (Test-Path $bScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword
             & $phpExe $bScript | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Equipment batch migration failed: $(Split-Path $bScript -Leaf)" }
         }
     }
-    Write-Host "Equipment Report January 2026 Batch 1-7 verified." -ForegroundColor Green
+    Write-Host "Equipment data migrations Batch 1-16 verified." -ForegroundColor Green
 
     $clientFeedbackPhpScripts = @(
         (Join-Path $srcDir 'scripts\migrate_master_parts_dany_fadly.php'),
@@ -482,6 +501,14 @@ if (-not $ImportDatabase) {
         & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlWoFixPath"
         if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final downtime WO & PA gagal.' }
         Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
+    }
+
+    $productivityAuditScript = Join-Path $srcDir 'scripts\audit_productivity_sync.php'
+    if ($phpExe -and (Test-Path $productivityAuditScript)) {
+        $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+        & $phpExe $productivityAuditScript 'September 2026' | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Productivity/KOMTRAX synchronization audit failed.' }
+        Write-Host "Productivity/KOMTRAX September 2026 synchronization verified." -ForegroundColor Green
     }
 
     $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
