@@ -679,6 +679,7 @@ function api_route_permission(): ?string
         'costs.php' => $readWrite('cost.read', 'cost.write'),
         'finance_fuel.php' => 'dashboard.read',
         'exports.php' => 'dashboard.read',
+        'executive_reports.php' => 'dashboard.read',
         'kpi.php' => 'dashboard.read',
         'people_kpi.php' => $readWrite('dashboard.read', 'reports.write'),
         'contracts.php' => $readWrite('dashboard.read', 'assets.write'),

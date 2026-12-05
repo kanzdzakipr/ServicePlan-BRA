@@ -619,6 +619,7 @@ try {
                         <input type="date" id="b3MonitorDate" class="form-control" style="padding:5px 10px; font-size:0.82rem; border-radius:6px; border:1px solid #cbd5e1;" onchange="loadB3ViewMonitor()">
                         <button type="button" onclick="openB3DailyStatusModal()" class="btn btn-sm btn-primary" style="font-size:0.82rem; padding:6px 12px;"><i class="fa-solid fa-clipboard-check"></i> Catat Status Harian</button>
                         <button type="button" onclick="evaluateB3Warnings()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;"><i class="fa-solid fa-triangle-exclamation"></i> Evaluasi Warning</button>
+                        <button type="button" onclick="openB8ExecutiveExportModal()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; font-weight:700;"><i class="fa-solid fa-file-excel"></i> Laporan &amp; Ekspor (B8)</button>
                         <button type="button" onclick="loadB3ViewMonitor()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;"><i class="fa-solid fa-rotate"></i></button>
                     </div>
                 </div>
@@ -18480,6 +18481,285 @@ try {
                     await b7PostJson({ action: 'save_fuel_investigation', fuel_log_id: fuelLogId, inspection_result: resChoice.trim(), action_taken: act.trim() });
                     await loadB7FuelOverview();
                 } catch (err) { alert(err.message); }
+            }
+        </script>
+        <style>
+            /* B8 Responsive Polish: Desktop, iPad & Mobile (Portrait/Landscape) */
+            @media (max-width: 1024px) {
+                .modal > div { max-width: 96vw !important; max-height: 94vh !important; }
+            }
+            @media (max-width: 768px) {
+                .modal { padding: 6px !important; }
+                .modal > div { border-radius: 10px !important; max-width: 100% !important; max-height: 96vh !important; }
+                .b8-filter-bar, .b8-export-bar { flex-direction: column !important; align-items: stretch !important; }
+                .b8-export-bar .btn { width: 100%; justify-content: center; }
+            }
+        </style>
+        <!-- Modal Laporan Pimpinan, Ekspor XLSX Update Dump Truck & Matriks Role (B8) -->
+        <div id="b8ExecutiveExportModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10085; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:1140px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#ecfdf5;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#065f46;"><i class="fa-solid fa-file-excel"></i> Laporan Pimpinan, Ekspor Terpusat &amp; Matriks Role (B8)</h3>
+                        <small style="color:#047857;">Filter proyek &amp; periode bersama untuk layar, API, CSV, dan XLSX Update Dump Truck.</small>
+                    </div>
+                    <button type="button" onclick="closeB8ExecutiveExportModal()" style="border:none; background:none; font-size:1.25rem; color:#065f46; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div class="b8-filter-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                        <label style="font-size:0.78rem; font-weight:600; color:#334155;">Proyek:
+                            <input type="text" id="b8FilterProject" placeholder="Kosong = semua / ikut header" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem; width:170px;">
+                        </label>
+                        <label style="font-size:0.78rem; font-weight:600; color:#334155;">Periode (YYYY-MM):
+                            <input type="month" id="b8FilterPeriod" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                        </label>
+                        <button type="button" onclick="loadB8Reports()" class="btn btn-sm btn-primary" style="font-size:0.8rem;"><i class="fa-solid fa-rotate"></i> Terapkan Filter</button>
+                    </div>
+
+                    <div class="b8-export-bar" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                        <button type="button" onclick="downloadB8Export('dump-truck-xlsx')" class="btn btn-sm" style="background:#15803d; color:#fff; font-weight:700; font-size:0.78rem; display:inline-flex; align-items:center; gap:5px;"><i class="fa-solid fa-file-excel"></i> Update Dump Truck (.xlsx)</button>
+                        <button type="button" onclick="downloadB8Export('executive-recap')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.78rem;"><i class="fa-solid fa-download"></i> Rekap Pimpinan (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('unit-recap')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.78rem;"><i class="fa-solid fa-download"></i> Rekap Per Unit (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('work-orders')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">WO (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('costs')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">Biaya (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('fuel-logs')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">BBM (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('assets')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">Master Asset (.csv)</button>
+                    </div>
+
+                    <div id="b8ControlStrip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px;"></div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                        <button type="button" id="b8TabBtnExec" onclick="switchB8Tab('exec')" class="btn btn-sm btn-primary" style="font-size:0.8rem;">1. Rekap Pimpinan &amp; Unit</button>
+                        <button type="button" id="b8TabBtnDt" onclick="switchB8Tab('dt')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.8rem;">2. Preview Update Dump Truck</button>
+                        <button type="button" id="b8TabBtnRoles" onclick="switchB8Tab('roles')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.8rem;">3. Matriks Role &amp; Jobdesc</button>
+                    </div>
+
+                    <div id="b8PanelExec" style="display:block;">
+                        <div style="font-weight:700; font-size:0.84rem; margin-bottom:6px; color:#0f172a;">Rekap Pimpinan per Proyek</div>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:12px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:7px 8px;">Proyek</th>
+                                        <th style="padding:7px 8px; text-align:right;">Unit</th>
+                                        <th style="padding:7px 8px; text-align:right;">Op/Ready</th>
+                                        <th style="padding:7px 8px; text-align:right;">Breakdown</th>
+                                        <th style="padding:7px 8px; text-align:right;">Rata PA (%)</th>
+                                        <th style="padding:7px 8px; text-align:right;">PA &lt; 90%</th>
+                                        <th style="padding:7px 8px; text-align:right;">WO (Open)</th>
+                                        <th style="padding:7px 8px; text-align:right;">BBM (L)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b8ExecTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div style="font-weight:700; font-size:0.84rem; margin-bottom:6px; color:#0f172a;">Sampel Rekap Per Unit (maks. 60 baris di layar — unduh CSV untuk semua)</div>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.76rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:6px 8px;">Unit / Plat</th>
+                                        <th style="padding:6px 8px;">Proyek / Lokasi</th>
+                                        <th style="padding:6px 8px;">Status</th>
+                                        <th style="padding:6px 8px; text-align:right;">PA (%)</th>
+                                        <th style="padding:6px 8px; text-align:right;">WO (Open)</th>
+                                        <th style="padding:6px 8px; text-align:right;">Downtime (Jam)</th>
+                                        <th style="padding:6px 8px;">PM Berikutnya</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b8UnitTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="b8PanelDt" style="display:none;">
+                        <div id="b8DtSummary" style="font-size:0.8rem; color:#334155; margin-bottom:8px;"></div>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.76rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:6px 8px;">No</th>
+                                        <th style="padding:6px 8px;">Proyek</th>
+                                        <th style="padding:6px 8px;">Kode Unit / Plat</th>
+                                        <th style="padding:6px 8px;">Lokasi</th>
+                                        <th style="padding:6px 8px;">Status</th>
+                                        <th style="padding:6px 8px;">WO / Mekanik</th>
+                                        <th style="padding:6px 8px;">Keterangan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b8DtTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="b8PanelRoles" style="display:none;">
+                        <div id="b8MyJobdescCards" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.76rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:7px 8px;">Role</th>
+                                        <th style="padding:7px 8px;">Cakupan</th>
+                                        <th style="padding:7px 8px;">Modul Utama</th>
+                                        <th style="padding:7px 8px;">Ekspor Diizinkan</th>
+                                        <th style="padding:7px 8px;">Keuangan / Valuasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b8RoleMatrixBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            function getB8FilterParams() {
+                const projInput = document.getElementById('b8FilterProject')?.value.trim() || '';
+                const headerProj = (typeof window.getSelectedProjectFilter === 'function') ? (window.getSelectedProjectFilter() || '') : '';
+                const project = projInput || headerProj;
+                const period = document.getElementById('b8FilterPeriod')?.value.trim() || '';
+                return { project, period };
+            }
+
+            function openB8ExecutiveExportModal() {
+                const modal = document.getElementById('b8ExecutiveExportModal');
+                if (modal) modal.style.display = 'flex';
+                const pEl = document.getElementById('b8FilterProject');
+                if (pEl && !pEl.value && typeof window.getSelectedProjectFilter === 'function') {
+                    pEl.value = window.getSelectedProjectFilter() || '';
+                }
+                loadB8Reports();
+            }
+
+            function closeB8ExecutiveExportModal() {
+                const modal = document.getElementById('b8ExecutiveExportModal');
+                if (modal) modal.style.display = 'none';
+            }
+
+            function switchB8Tab(tab) {
+                const map = {
+                    exec: ['b8PanelExec', 'b8TabBtnExec'],
+                    dt: ['b8PanelDt', 'b8TabBtnDt'],
+                    roles: ['b8PanelRoles', 'b8TabBtnRoles']
+                };
+                Object.entries(map).forEach(([key, [panelId, btnId]]) => {
+                    const p = document.getElementById(panelId);
+                    const b = document.getElementById(btnId);
+                    if (p) p.style.display = key === tab ? 'block' : 'none';
+                    if (b) {
+                        b.className = key === tab ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+                        if (key !== tab) { b.style.background = '#f1f5f9'; b.style.color = '#334155'; }
+                        else { b.style.background = ''; b.style.color = ''; }
+                    }
+                });
+            }
+
+            function downloadB8Export(module) {
+                const { project, period } = getB8FilterParams();
+                const qs = new URLSearchParams({ module });
+                if (project) qs.set('project', project);
+                if (period) qs.set('period', period);
+                window.location.href = 'api/exports.php?' + qs.toString();
+            }
+
+            async function loadB8Reports() {
+                const { project, period } = getB8FilterParams();
+                const qs = new URLSearchParams();
+                if (project) qs.set('project', project);
+                if (period) qs.set('period', period);
+                const qStr = qs.toString() ? '&' + qs.toString() : '';
+
+                try {
+                    const [execRes, unitRes, dtRes, roleRes] = await Promise.all([
+                        fetch('api/executive_reports.php?action=executive_recap' + qStr, { credentials: 'same-origin' }).then(r => r.json()),
+                        fetch('api/executive_reports.php?action=unit_recap' + qStr, { credentials: 'same-origin' }).then(r => r.json()),
+                        fetch('api/executive_reports.php?action=dump_truck_preview' + qStr, { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ status: 'error' })),
+                        fetch('api/executive_reports.php?action=role_matrix', { credentials: 'same-origin' }).then(r => r.json())
+                    ]);
+
+                    const ct = execRes.control_totals || {};
+                    const strip = document.getElementById('b8ControlStrip');
+                    if (strip) {
+                        const finCard = execRes.can_read_cost
+                            ? `<div style="padding:8px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;"><div style="font-size:0.7rem; color:#1e40af;">Biaya / Pendapatan</div><div style="font-size:0.9rem; font-weight:800; color:#1d4ed8;">Rp ${Number(ct.total_cost || 0).toLocaleString('id-ID')} / Rp ${Number(ct.total_revenue || 0).toLocaleString('id-ID')}</div></div>`
+                            : '';
+                        strip.innerHTML = `
+                            <div style="padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;"><div style="font-size:0.7rem; color:#64748b;">Total Unit Aktif</div><div style="font-size:1.15rem; font-weight:800;">${ct.unit_count ?? 0}</div></div>
+                            <div style="padding:8px 10px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px;"><div style="font-size:0.7rem; color:#065f46;">Rata-rata PA</div><div style="font-size:1.15rem; font-weight:800; color:#047857;">${ct.avg_pa_percent ?? 0}%</div></div>
+                            <div style="padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px;"><div style="font-size:0.7rem; color:#991b1b;">Unit PA &lt; 90%</div><div style="font-size:1.15rem; font-weight:800; color:#dc2626;">${ct.pa_below_90_count ?? 0}</div></div>
+                            <div style="padding:8px 10px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px;"><div style="font-size:0.7rem; color:#92400e;">WO (Open)</div><div style="font-size:1.15rem; font-weight:800; color:#d97706;">${ct.total_wo ?? 0} (${ct.open_wo ?? 0})</div></div>
+                            ${finCard}`;
+                    }
+
+                    const execBody = document.getElementById('b8ExecTableBody');
+                    if (execBody) {
+                        const rows = execRes.project_rows || [];
+                        execBody.innerHTML = rows.length ? rows.map(r => `<tr style="border-top:1px solid #e2e8f0;">
+                            <td style="padding:6px 8px; font-weight:700;">${escapeHtml(r.project_name)}</td>
+                            <td style="padding:6px 8px; text-align:right;">${r.unit_count}</td>
+                            <td style="padding:6px 8px; text-align:right; color:#15803d;">${r.operating_or_ready}</td>
+                            <td style="padding:6px 8px; text-align:right; color:#dc2626;">${r.breakdown_count}</td>
+                            <td style="padding:6px 8px; text-align:right; font-weight:700;">${r.avg_pa_percent}%</td>
+                            <td style="padding:6px 8px; text-align:right; color:${r.pa_below_90_count > 0 ? '#dc2626' : '#64748b'};">${r.pa_below_90_count}</td>
+                            <td style="padding:6px 8px; text-align:right;">${r.wo_count} (${r.open_wo_count})</td>
+                            <td style="padding:6px 8px; text-align:right;">${Number(r.fuel_liters || 0).toLocaleString('id-ID')}</td>
+                        </tr>`).join('') : '<tr><td colspan="8" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data proyek.</td></tr>';
+                    }
+
+                    const unitBody = document.getElementById('b8UnitTableBody');
+                    if (unitBody) {
+                        const uRows = (unitRes.rows || []).slice(0, 60);
+                        unitBody.innerHTML = uRows.length ? uRows.map(u => `<tr style="border-top:1px solid #e2e8f0;">
+                            <td style="padding:6px 8px;"><strong>${escapeHtml(u.asset_code)}</strong><div style="font-size:0.7rem; color:#64748b;">${escapeHtml(u.license_plate)}</div></td>
+                            <td style="padding:6px 8px;">${escapeHtml(u.project_name)}<div style="font-size:0.7rem; color:#64748b;">${escapeHtml(u.location_name)}</div></td>
+                            <td style="padding:6px 8px;">${escapeHtml(u.status)}</td>
+                            <td style="padding:6px 8px; text-align:right; font-weight:700; color:${u.pa_below_90 === 'YA' ? '#dc2626' : '#15803d'};">${u.pa_percent}%</td>
+                            <td style="padding:6px 8px; text-align:right;">${u.wo_count} (${u.open_wo_count})</td>
+                            <td style="padding:6px 8px; text-align:right;">${u.downtime_hours}</td>
+                            <td style="padding:6px 8px;">${escapeHtml(u.next_pm_date)}</td>
+                        </tr>`).join('') : '<tr><td colspan="7" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data unit.</td></tr>';
+                    }
+
+                    const dtBody = document.getElementById('b8DtTableBody');
+                    const dtSum = document.getElementById('b8DtSummary');
+                    if (dtRes.status === 'success') {
+                        const dtCt = dtRes.control_totals || {};
+                        const sc = dtCt.status_counts || {};
+                        if (dtSum) dtSum.innerHTML = `Total Dump Truck: <strong>${dtCt.unit_count || 0}</strong> · OPERATING: <strong>${sc.OPERATING || 0}</strong> · READY: <strong>${sc.READY || 0}</strong> · STANDBY: <strong>${sc.STANDBY || 0}</strong> · BREAKDOWN: <strong>${sc.BREAKDOWN || 0}</strong> · WO Periode: <strong>${dtCt.wo_period_count || 0}</strong>`;
+                        if (dtBody) {
+                            const dtRows = (dtRes.units || []).slice(0, 80);
+                            dtBody.innerHTML = dtRows.length ? dtRows.map(d => `<tr style="border-top:1px solid #e2e8f0;">
+                                <td style="padding:6px 8px;">${d.no}</td>
+                                <td style="padding:6px 8px;">${escapeHtml(d.grup_proyek)}</td>
+                                <td style="padding:6px 8px;"><strong>${escapeHtml(d.kode_unit)}</strong><div style="font-size:0.7rem; color:#64748b;">${escapeHtml(d.nomor_polisi)}</div></td>
+                                <td style="padding:6px 8px;">${escapeHtml(d.lokasi)}</td>
+                                <td style="padding:6px 8px;"><strong>${escapeHtml(d.status_aplikasi)}</strong></td>
+                                <td style="padding:6px 8px;">${escapeHtml(d.wo_terakhir)}<div style="font-size:0.7rem; color:#64748b;">${escapeHtml(d.mekanik)}</div></td>
+                                <td style="padding:6px 8px; max-width:240px;">${escapeHtml(d.keterangan)}</td>
+                            </tr>`).join('') : '<tr><td colspan="7" style="padding:12px; text-align:center; color:#64748b;">Tidak ada unit Dump Truck pada filter ini.</td></tr>';
+                        }
+                    } else if (dtBody) {
+                        dtBody.innerHTML = '<tr><td colspan="7" style="padding:12px; text-align:center; color:#b45309;">Memerlukan izin work_orders.read untuk melihat preview Dump Truck.</td></tr>';
+                    }
+
+                    const myCardsEl = document.getElementById('b8MyJobdescCards');
+                    if (myCardsEl) {
+                        myCardsEl.innerHTML = (roleRes.my_jobdesc_cards || []).map(c => `<span style="padding:5px 10px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; border-radius:99px; font-size:0.74rem; font-weight:700;">${escapeHtml(c.title)}</span>`).join('');
+                    }
+                    const roleBody = document.getElementById('b8RoleMatrixBody');
+                    if (roleBody) {
+                        roleBody.innerHTML = (roleRes.matrix || []).map(m => `<tr style="border-top:1px solid #e2e8f0;">
+                            <td style="padding:6px 8px; font-weight:700;">${escapeHtml(m.role)}</td>
+                            <td style="padding:6px 8px;">${escapeHtml(m.scope)}</td>
+                            <td style="padding:6px 8px;">${escapeHtml(m.modules)}</td>
+                            <td style="padding:6px 8px;">${escapeHtml(m.exports)}</td>
+                            <td style="padding:6px 8px;">${escapeHtml(m.finance_valuation)}</td>
+                        </tr>`).join('');
+                    }
+                } catch (err) {
+                    const strip = document.getElementById('b8ControlStrip');
+                    if (strip) strip.innerHTML = `<div style="padding:10px; background:#fef2f2; color:#b91c1c; border-radius:8px;">${escapeHtml(err.message)}</div>`;
+                }
             }
         </script>
 <script src="scripts/mobile-responsive.js?v=20260929-2"></script>
