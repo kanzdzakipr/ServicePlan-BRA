@@ -1051,7 +1051,7 @@ try {
                     </div>
                 </div>
 
-                <div class="warehouse-ledger-heading">
+                <div class="warehouse-ledger-heading" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
                     <div>
                         <h2 class="page-title" style="margin-bottom:4px; font-size:1.25rem;"><i class="fa-solid fa-book"
                                 style="color:var(--primary);"></i> Buku Harian Warehouse</h2>
@@ -1059,6 +1059,9 @@ try {
                             Data lokal tersinkronisasi dari Bank Data Equipment dan Pemakaian Filter DT Januari 2026
                         </p>
                     </div>
+                    <button type="button" class="btn btn-sm" id="btnB5WarehouseProcurement" onclick="openB5WarehouseProcurementModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#fff7ed; border:1px solid #fdba74; color:#c2410c; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;" title="Alokasi Stok 2 Cabang, Rekonsiliasi Part &amp; Monitoring Pengadaan SLA &gt; 2 Hari">
+                        <i class="fa-solid fa-truck-fast"></i> Monitoring Pengadaan (SLA &gt; 2 Hari) &amp; Alokasi WO
+                    </button>
                 </div>
 
                 <div id="logisticsSyncSummary" class="panel warehouse-sync-summary" style="margin-bottom:12px;">
@@ -17132,6 +17135,350 @@ try {
                     await mtPostJson({ action: 'verify_close', wo_id: woId, notes });
                     await loadMechanicMyTasks();
                     alert('WO berhasil diverifikasi dan ditutup.');
+                } catch (err) { alert(err.message); }
+            }
+        </script>
+        <!-- Modal Gudang 2 Cabang, Rekonsiliasi Part & Monitoring Pengadaan SLA > 2 Hari (B5) -->
+        <div id="b5WarehouseProcurementModal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10075; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:1120px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#fff7ed;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#9a3412;"><i class="fa-solid fa-boxes-packing"></i> Gudang 2 Cabang, Rekonsiliasi Part &amp; Monitoring Pengadaan (B5)</h3>
+                        <small id="b5StatusSubtitle" style="color:#7c2d12;">Alokasi stok WO, penerimaan PO → buka WO otomatis, dan antrean follow-up SLA &gt; 2 hari.</small>
+                    </div>
+                    <button type="button" onclick="closeB5WarehouseProcurementModal()" style="border:none; background:none; font-size:1.25rem; color:#9a3412; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+                        <div style="padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#64748b; font-weight:600;">Pengadaan Aktif</div>
+                            <div id="b5KpiActive" style="font-size:1.2rem; font-weight:800; color:#0f172a;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#991b1b; font-weight:600;">Stagnan &gt; SLA</div>
+                            <div id="b5KpiStagnant" style="font-size:1.2rem; font-weight:800; color:#dc2626;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#92400e; font-weight:600;">Lewat Target / Overdue</div>
+                            <div id="b5KpiOverdue" style="font-size:1.2rem; font-weight:800; color:#d97706;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#1e40af; font-weight:600;">Transaksi Alokasi WO</div>
+                            <div id="b5KpiAlloc" style="font-size:1.2rem; font-weight:800; color:#1d4ed8;">0</div>
+                        </div>
+                        <div style="padding:10px 12px; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px;">
+                            <div style="font-size:0.72rem; color:#5b21b6; font-weight:600;">Isu Rekonsiliasi Part</div>
+                            <div id="b5KpiRecon" style="font-size:1.2rem; font-weight:800; color:#7c3aed;">0</div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" id="b5TabBtnProc" onclick="switchB5Tab('procurement')" class="btn btn-sm btn-primary" style="font-size:0.8rem;">1. Monitoring &amp; Follow-Up SLA</button>
+                            <button type="button" id="b5TabBtnAlloc" onclick="switchB5Tab('allocations')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.8rem;">2. Alokasi Stok 2 Cabang &amp; Reversal</button>
+                            <button type="button" id="b5TabBtnRecon" onclick="switchB5Tab('reconciliation')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.8rem;">3. Rekonsiliasi Part &amp; UOM</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; font-size:0.8rem;">
+                            <label>SLA (hari): <input type="number" id="b5SlaDays" min="1" max="30" value="2" style="width:54px; padding:3px 6px; border:1px solid #cbd5e1; border-radius:6px;"></label>
+                            <label style="display:inline-flex; align-items:center; gap:4px;"><input type="checkbox" id="b5OnlyStagnant"> Hanya Follow-Up</label>
+                            <button type="button" onclick="loadB5WarehouseProcurement()" class="btn btn-sm" style="background:#fff; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;"><i class="fa-solid fa-rotate"></i> Muat Ulang</button>
+                        </div>
+                    </div>
+
+                    <div id="b5PanelProcurement" style="display:block;">
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:8px;">SPB / PO</th>
+                                        <th style="padding:8px;">WO &amp; Unit</th>
+                                        <th style="padding:8px;">PIC</th>
+                                        <th style="padding:8px;">Barang</th>
+                                        <th style="padding:8px;">Status &amp; Umur</th>
+                                        <th style="padding:8px;">Target / ETA &amp; Alasan</th>
+                                        <th style="padding:8px; text-align:right;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b5ProcurementTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="b5PanelAllocations" style="display:none;">
+                        <form onsubmit="submitB5WoAllocation(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">WO ID</label>
+                                <input type="text" id="b5AllocWoId" required placeholder="Contoh: WO-..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">Part Number</label>
+                                <input type="text" id="b5AllocPartNumber" required placeholder="Part Number master" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">Qty Dibutuhkan</label>
+                                <input type="number" id="b5AllocQty" min="1" step="1" value="1" required style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div>
+                                <label style="font-size:0.72rem; font-weight:600;">Target Selesai (Opsional)</label>
+                                <input type="date" id="b5AllocTargetDate" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                            </div>
+                            <div style="display:flex; align-items:flex-end;">
+                                <button type="submit" class="btn btn-sm btn-primary" style="width:100%; font-size:0.8rem;"><i class="fa-solid fa-code-branch"></i> Proses 2 Cabang</button>
+                            </div>
+                        </form>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:8px;">ID / Tanggal</th>
+                                        <th style="padding:8px;">WO / SPB / PO</th>
+                                        <th style="padding:8px;">Part</th>
+                                        <th style="padding:8px;">Cabang</th>
+                                        <th style="padding:8px;">Req / Alokasi / Kurang</th>
+                                        <th style="padding:8px;">Saldo Awal → Akhir</th>
+                                        <th style="padding:8px;">Status</th>
+                                        <th style="padding:8px; text-align:right;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b5AllocationsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="b5PanelReconciliation" style="display:none;">
+                        <div id="b5ReconSummary" style="font-size:0.82rem; color:#334155; margin-bottom:8px;"></div>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+                                <thead style="background:#f8fafc; color:#475569; text-align:left;">
+                                    <tr>
+                                        <th style="padding:8px;">Kategori Isu</th>
+                                        <th style="padding:8px;">Referensi</th>
+                                        <th style="padding:8px;">Detail</th>
+                                        <th style="padding:8px; text-align:right;">Tindak Lanjut</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b5ReconTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            async function b5PostJson(payload) {
+                const csrf = window.CSRF_TOKEN || (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+                const res = await fetch('api/warehouse_procurement.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Gagal memproses permintaan B5.');
+                return json;
+            }
+
+            function openB5WarehouseProcurementModal() {
+                const modal = document.getElementById('b5WarehouseProcurementModal');
+                if (modal) modal.style.display = 'flex';
+                loadB5WarehouseProcurement();
+            }
+
+            function closeB5WarehouseProcurementModal() {
+                const modal = document.getElementById('b5WarehouseProcurementModal');
+                if (modal) modal.style.display = 'none';
+            }
+
+            function switchB5Tab(tab) {
+                const map = {
+                    procurement: ['b5PanelProcurement', 'b5TabBtnProc'],
+                    allocations: ['b5PanelAllocations', 'b5TabBtnAlloc'],
+                    reconciliation: ['b5PanelReconciliation', 'b5TabBtnRecon']
+                };
+                Object.entries(map).forEach(([key, [panelId, btnId]]) => {
+                    const p = document.getElementById(panelId);
+                    const b = document.getElementById(btnId);
+                    if (p) p.style.display = key === tab ? 'block' : 'none';
+                    if (b) {
+                        b.className = key === tab ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+                        if (key !== tab) { b.style.background = '#f1f5f9'; b.style.color = '#334155'; }
+                        else { b.style.background = ''; b.style.color = ''; }
+                    }
+                });
+            }
+
+            async function loadB5WarehouseProcurement() {
+                const slaDays = parseInt(document.getElementById('b5SlaDays')?.value || '2', 10) || 2;
+                const onlyStagnant = document.getElementById('b5OnlyStagnant')?.checked ? '1' : '';
+                const project = (typeof window.getSelectedProjectFilter === 'function') ? (window.getSelectedProjectFilter() || '') : '';
+                const qs = new URLSearchParams({ action: 'monitor', sla_days: String(slaDays) });
+                if (onlyStagnant) qs.set('only_stagnant', '1');
+                if (project) qs.set('project', project);
+
+                try {
+                    const res = await fetch('api/warehouse_procurement.php?' + qs.toString(), { credentials: 'same-origin' });
+                    const json = await res.json();
+                    if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Gagal memuat monitoring B5.');
+
+                    const s = json.summary || {};
+                    document.getElementById('b5KpiActive').textContent = s.active_procurement_count ?? 0;
+                    document.getElementById('b5KpiStagnant').textContent = s.stagnant_gt_sla_count ?? 0;
+                    document.getElementById('b5KpiOverdue').textContent = s.overdue_count ?? 0;
+                    document.getElementById('b5KpiAlloc').textContent = s.allocations_count ?? 0;
+                    document.getElementById('b5KpiRecon').textContent = s.reconciliation_issues_count ?? 0;
+
+                    renderB5ProcurementTable(json.procurement_rows || []);
+                    renderB5AllocationsTable(json.allocations || []);
+                    renderB5ReconTable(json.reconciliation || {});
+                } catch (err) {
+                    const body = document.getElementById('b5ProcurementTableBody');
+                    if (body) body.innerHTML = `<tr><td colspan="7" style="padding:12px; color:#dc2626;">${err.message}</td></tr>`;
+                }
+            }
+
+            function renderB5ProcurementTable(rows) {
+                const tbody = document.getElementById('b5ProcurementTableBody');
+                if (!tbody) return;
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="padding:14px; text-align:center; color:#64748b;">Tidak ada data pengadaan pada filter ini.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map(r => {
+                    const ageColor = r.is_stagnant ? '#dc2626' : (r.is_overdue ? '#d97706' : '#15803d');
+                    const flag = r.is_stagnant ? `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:99px; font-size:0.7rem; font-weight:700;">STAGNAN &gt; ${r.sla_threshold_days}H</span>`
+                        : (r.is_overdue ? '<span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:99px; font-size:0.7rem; font-weight:700;">OVERDUE</span>' : '');
+                    const canReceivePo = r.ppb_id && ['Approved', 'Ordered'].includes(r.po_status);
+                    return `<tr style="border-top:1px solid #e2e8f0; background:${r.needs_followup ? '#fff7ed' : '#fff'};">
+                        <td style="padding:8px;"><strong>${r.spb_id}</strong>${r.ppb_id ? `<div style="color:#0369a1; font-size:0.72rem;">PO: ${r.ppb_id}</div>` : ''}</td>
+                        <td style="padding:8px;">${r.wo_id || '-'}<div style="color:#64748b; font-size:0.72rem;">${r.asset_code || r.asset_id || '-'}</div></td>
+                        <td style="padding:8px;">${r.pic_name || '-'}</td>
+                        <td style="padding:8px; max-width:220px;">${r.items_summary || '-'}</td>
+                        <td style="padding:8px;"><div><strong>${r.current_status}</strong></div><div style="color:${ageColor}; font-weight:700; font-size:0.73rem;">Umur: ${r.status_age_days} hari</div>${flag}</td>
+                        <td style="padding:8px;"><div>Target: ${r.target_date || '-'} · ETA: ${r.eta_date || '-'}</div><div style="color:#64748b; font-size:0.72rem;">${r.delay_reason || r.last_followup_note || '-'}</div></td>
+                        <td style="padding:8px; text-align:right; white-space:nowrap;">
+                            <button type="button" onclick="promptB5Followup('${r.spb_id}', '${(r.current_status || '').replace(/'/g, '')}')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.72rem; padding:3px 7px;">Follow-Up</button>
+                            ${canReceivePo ? `<button type="button" onclick="promptB5ReceivePo('${r.ppb_id}')" class="btn btn-sm" style="background:#ecfdf5; border:1px solid #6ee7b7; color:#047857; font-size:0.72rem; padding:3px 7px; margin-left:4px;">Terima &amp; Serah</button>` : ''}
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            function renderB5AllocationsTable(rows) {
+                const tbody = document.getElementById('b5AllocationsTableBody');
+                if (!tbody) return;
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="padding:14px; text-align:center; color:#64748b;">Belum ada riwayat alokasi stok 2 cabang.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map(a => `<tr style="border-top:1px solid #e2e8f0;">
+                    <td style="padding:8px;">#${a.allocation_id}<div style="color:#64748b; font-size:0.7rem;">${a.created_at || ''}</div></td>
+                    <td style="padding:8px;"><strong>${a.wo_id}</strong>${a.spb_id ? `<div style="font-size:0.7rem; color:#0369a1;">${a.spb_id}${a.ppb_id ? ' / ' + a.ppb_id : ''}</div>` : ''}</td>
+                    <td style="padding:8px;">${a.part_number}<div style="color:#64748b; font-size:0.7rem;">${a.part_name || ''}</div></td>
+                    <td style="padding:8px;">${a.branch_type}</td>
+                    <td style="padding:8px;">${Number(a.qty_requested)} / <strong>${Number(a.qty_allocated)}</strong> / <span style="color:#dc2626;">${Number(a.qty_shortage)}</span> ${a.uom}</td>
+                    <td style="padding:8px;">${a.stock_before} → <strong>${a.stock_after}</strong></td>
+                    <td style="padding:8px;"><strong>${a.status}</strong></td>
+                    <td style="padding:8px; text-align:right;">
+                        ${a.status !== 'REVERSED' ? `<button type="button" onclick="promptB5ReverseAlloc(${a.allocation_id})" class="btn btn-sm" style="background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c; font-size:0.72rem; padding:3px 7px;">Reversal</button>` : '<span style="color:#94a3b8; font-size:0.72rem;">Reversed</span>'}
+                    </td>
+                </tr>`).join('');
+            }
+
+            function renderB5ReconTable(recon) {
+                const counts = recon.counts || {};
+                const sumEl = document.getElementById('b5ReconSummary');
+                if (sumEl) {
+                    sumEl.innerHTML = `SPB belum tertaut SKU: <strong>${counts.unlinked_spb_items || 0}</strong> · Part tanpa nomor: <strong>${counts.missing_part_number || 0}</strong> · Duplikat nama part: <strong>${counts.duplicate_part_names || 0}</strong> · Anomali UOM cair: <strong>${counts.uom_conversion_issues || 0}</strong>`;
+                }
+                const tbody = document.getElementById('b5ReconTableBody');
+                if (!tbody) return;
+                const rows = [];
+                (recon.unlinked_spb_items || []).forEach(it => {
+                    rows.push(`<tr style="border-top:1px solid #e2e8f0;">
+                        <td style="padding:8px; color:#b45309; font-weight:700;">SPB Tanpa Master Part</td>
+                        <td style="padding:8px;">${it.spb_id} (${it.id})</td>
+                        <td style="padding:8px;">PN: ${it.part_number || '-'} · ${it.description || '-'} (Qty ${it.qty_requested})</td>
+                        <td style="padding:8px; text-align:right;"><button type="button" onclick="promptB5ReconcileItem('${it.id}')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.72rem; padding:3px 7px;">Tautkan Part ID</button></td>
+                    </tr>`);
+                });
+                (recon.duplicate_part_names || []).forEach(d => {
+                    rows.push(`<tr style="border-top:1px solid #e2e8f0;">
+                        <td style="padding:8px; color:#7c3aed; font-weight:700;">Duplikat Nama Part</td>
+                        <td style="padding:8px;">${d.norm_name} (${d.dup_count}x)</td>
+                        <td style="padding:8px;">${d.part_entries}</td>
+                        <td style="padding:8px; text-align:right; color:#64748b;">Audit Gudang</td>
+                    </tr>`);
+                });
+                (recon.uom_conversion_issues || []).forEach(u => {
+                    rows.push(`<tr style="border-top:1px solid #e2e8f0;">
+                        <td style="padding:8px; color:#dc2626; font-weight:700;">Anomali UOM Cair</td>
+                        <td style="padding:8px;">#${u.part_id} ${u.part_number}</td>
+                        <td style="padding:8px;">${u.part_name} · UOM ${u.transaction_uom || u.unit_measure}, faktor=${u.conversion_factor}</td>
+                        <td style="padding:8px; text-align:right; color:#64748b;">Perlu Verifikasi</td>
+                    </tr>`);
+                });
+                tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="4" style="padding:14px; text-align:center; color:#15803d;">Tidak ditemukan isu rekonsiliasi part/UOM.</td></tr>';
+            }
+
+            async function promptB5Followup(spbId, currentStatus) {
+                const note = prompt(`Catatan follow-up / pembaruan status untuk ${spbId} (akan mereset umur status ke 0 hari):`, 'Sudah follow-up ke vendor/pengadaan.');
+                if (!note || !note.trim()) return;
+                const newStatus = prompt('Status terbaru (kosongkan untuk tetap ' + currentStatus + '):', currentStatus) || currentStatus;
+                const etaDate = prompt('ETA barang (YYYY-MM-DD, opsional):', '') || '';
+                const delayReason = prompt('Alasan keterlambatan (opsional):', '') || '';
+                try {
+                    await b5PostJson({ action: 'log_followup', spb_id: spbId, current_status: newStatus.trim(), eta_date: etaDate.trim(), delay_reason: delayReason.trim(), followup_note: note.trim() });
+                    await loadB5WarehouseProcurement();
+                    alert('Follow-up tersimpan dan umur status berhasil di-reset ke 0 hari.');
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB5ReceivePo(ppbId) {
+                if (!confirm(`Terima PO ${ppbId}, serahkan barang ke WO, dan buka kembali WO jika seluruh part terpenuhi?`)) return;
+                const notes = prompt('Catatan penerimaan & penyerahan:', 'Barang diterima lengkap di gudang dan diserahkan ke mekanik.') || '';
+                try {
+                    const res = await b5PostJson({ action: 'receive_po_handover', ppb_id: ppbId, notes });
+                    await loadB5WarehouseProcurement();
+                    alert(`PO ${ppbId} diterima. Status WO sekarang: ${res.handover?.wo_status_after || '-'} (reopened: ${res.handover?.wo_reopened ? 'YA' : 'TIDAK'}).`);
+                } catch (err) { alert(err.message); }
+            }
+
+            async function submitB5WoAllocation(event) {
+                event.preventDefault();
+                const woId = document.getElementById('b5AllocWoId').value.trim();
+                const partNumber = document.getElementById('b5AllocPartNumber').value.trim();
+                const qty = parseInt(document.getElementById('b5AllocQty').value, 10) || 1;
+                const targetDate = document.getElementById('b5AllocTargetDate').value || null;
+                try {
+                    const res = await b5PostJson({
+                        action: 'allocate_wo_parts',
+                        wo_id: woId,
+                        target_date: targetDate,
+                        items: [{ part_number: partNumber, qty_requested: qty }]
+                    });
+                    await loadB5WarehouseProcurement();
+                    const r = res.result || {};
+                    alert(`Alokasi selesai. Cabang 1: ${(r.branch1_allocations || []).length} item, SPB Cabang 2: ${r.created_spb_id || 'Tidak perlu'}, Status WO: ${r.wo_status_after}`);
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB5ReverseAlloc(allocationId) {
+                const reason = prompt(`Alasan reversal alokasi stok #${allocationId} (wajib):`, 'Koreksi salah input pengeluaran');
+                if (!reason || !reason.trim()) return;
+                try {
+                    const res = await b5PostJson({ action: 'reverse_allocation', allocation_id: allocationId, reason: reason.trim() });
+                    await loadB5WarehouseProcurement();
+                    alert(`Reversal berhasil. Saldo part kembali dari ${res.reversal?.stock_before} menjadi ${res.reversal?.stock_after}.`);
+                } catch (err) { alert(err.message); }
+            }
+
+            async function promptB5ReconcileItem(spbItemId) {
+                const pid = parseInt(prompt(`Masukkan part_id master untuk menautkan item SPB ${spbItemId}:`, '') || '', 10);
+                if (!pid || pid <= 0) return;
+                try {
+                    await b5PostJson({ action: 'reconcile_spb_item', spb_item_id: spbItemId, part_id: pid });
+                    await loadB5WarehouseProcurement();
+                    alert('Item SPB berhasil ditautkan ke master part.');
                 } catch (err) { alert(err.message); }
             }
         </script>
