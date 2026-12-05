@@ -8663,7 +8663,7 @@
             <div class="sl-shell">
                 <header class="sl-page-header">
                     <div><span class="sl-eyebrow">WAREHOUSE · PROCUREMENT · MAINTENANCE</span><h1>Spare Part & Logistik</h1><p>Tabulasi kebutuhan per unit, ketersediaan, SPB, pengadaan, dan dampaknya terhadap kesiapan alat.</p></div>
-                    <div class="sl-modal-actions"><button type="button" class="sl-access-button" data-sl-action="open-master-catalog" style="background:#2563eb; color:#fff; border:none; margin-right:6px;"><i class="fa-solid fa-boxes-stacked"></i><span>Katalog Master Part</span></button><button type="button" data-sl-action="unfulfilled"><i class="fa-solid fa-hourglass-half"></i><span>Part belum terpenuhi</span></button><a class="sl-access-button" href="api/exports.php?module=unfulfilled-parts"><i class="fa-solid fa-file-csv"></i>Ekspor aging</a></div>
+                    <div class="sl-modal-actions"><button type="button" class="sl-access-button" data-sl-action="open-master-catalog" style="background:#2563eb; color:#fff; border:none; margin-right:6px;"><i class="fa-solid fa-boxes-stacked"></i><span>Katalog Master Part</span></button><button type="button" data-sl-action="procurement-monitoring" style="background:#fff7ed; color:#9a3412; border:1px solid #fdba74; font-weight:700;"><i class="fa-solid fa-bell-concierge"></i><span>Monitoring SLA</span><span id="slProcStagnantBadge" class="badge badge-danger" style="display:none; margin-left:4px; font-size:0.7rem;">0</span></button><button type="button" data-sl-action="unfulfilled"><i class="fa-solid fa-hourglass-half"></i><span>Part belum terpenuhi</span></button><a class="sl-access-button" href="api/exports.php?module=unfulfilled-parts" data-project-export><i class="fa-solid fa-file-csv"></i>Ekspor aging</a></div>
                 </header>
                 ${renderKpis()}
                 ${renderToolbar()}
@@ -9617,6 +9617,10 @@
     }
     if (action === "open-catalog-picker") {
       openMasterPartsCatalogModal(Number(control.dataset.index));
+      return;
+    }
+    if (action === "procurement-monitoring") {
+      window.openProcurementMonitoringModal?.();
       return;
     }
     if (action === "unfulfilled") {
@@ -32978,7 +32982,12 @@ window.renderArchiveTables = function () {
       setVal("cfg-fuel-price-per-liter", s.cfg_fuel_price_per_liter);
       setVal("cfg-idling-limit", s.cfg_idling_limit);
       setVal("cfg-cuttingbit-safety", s.cfg_cuttingbit_safety);
+      setVal("cfg-procurement-sla-days", s.cfg_procurement_sla_days);
+      setVal("cfg-gps-stale-hours", s.cfg_gps_stale_hours);
       setVal("cfg-idle-timeout", s.cfg_idle_timeout);
+      if (s.cfg_procurement_sla_days) window.APP_PROCUREMENT_SLA_DAYS = parseInt(s.cfg_procurement_sla_days, 10) || 2;
+      if (s.cfg_gps_stale_hours) window.APP_GPS_STALE_HOURS = parseInt(s.cfg_gps_stale_hours, 10) || 24;
+      if (s.cfg_fuel_price_per_liter) window.APP_FUEL_PRICE_PER_LITER = parseFloat(s.cfg_fuel_price_per_liter) || 14500;
       setVal("cfg-backup-frequency", s.cfg_backup_frequency);
       setVal("cfg-wo-prefix", s.cfg_wo_prefix);
       setVal("cfg-po-prefix", s.cfg_po_prefix);
@@ -33007,6 +33016,8 @@ window.renderArchiveTables = function () {
       cfg_fuel_price_per_liter: document.getElementById("cfg-fuel-price-per-liter")?.value,
       cfg_idling_limit: document.getElementById("cfg-idling-limit")?.value,
       cfg_cuttingbit_safety: document.getElementById("cfg-cuttingbit-safety")?.value,
+      cfg_procurement_sla_days: document.getElementById("cfg-procurement-sla-days")?.value,
+      cfg_gps_stale_hours: document.getElementById("cfg-gps-stale-hours")?.value,
     };
 
     try {
@@ -33043,6 +33054,8 @@ window.renderArchiveTables = function () {
       cfg_fuel_price_per_liter: document.getElementById("cfg-fuel-price-per-liter")?.value,
       cfg_idling_limit: document.getElementById("cfg-idling-limit")?.value,
       cfg_cuttingbit_safety: document.getElementById("cfg-cuttingbit-safety")?.value,
+      cfg_procurement_sla_days: document.getElementById("cfg-procurement-sla-days")?.value,
+      cfg_gps_stale_hours: document.getElementById("cfg-gps-stale-hours")?.value,
       cfg_idle_timeout: document.getElementById("cfg-idle-timeout")?.value,
       cfg_backup_frequency: document.getElementById("cfg-backup-frequency")?.value,
       cfg_wo_prefix: document.getElementById("cfg-wo-prefix")?.value,

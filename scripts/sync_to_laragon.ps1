@@ -68,7 +68,9 @@ $migrationPaths = @(
     (Join-Path $srcDir "scripts\migrate_client_feedback_privacy_20261101.sql"),
     (Join-Path $srcDir "scripts\migrate_client_feedback_operations_20261101.sql"),
     (Join-Path $srcDir "scripts\migrate_dumptruck_update_20261109.sql"),
-    (Join-Path $srcDir "scripts\migrate_fix_wo_downtime_and_pa_20261204.sql")
+    (Join-Path $srcDir "scripts\migrate_fix_wo_downtime_and_pa_20261204.sql"),
+    (Join-Path $srcDir "scripts\migrate_fix_7_technical_bugs_20261205.sql"),
+    (Join-Path $srcDir "scripts\migrate_gelombang1_20261205.sql")
 )
 
 if (-not (Test-Path -LiteralPath $laragonRootPath -PathType Container) -or

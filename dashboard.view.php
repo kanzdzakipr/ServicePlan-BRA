@@ -41,11 +41,25 @@ try {
         window.APP_CAN_READ_VALUATION = <?= api_can_read_valuation() ? 'true' : 'false' ?>;
         window.APP_IS_ADMIN = <?= api_is_admin() ? 'true' : 'false' ?>;
         window.APP_FUEL_PRICE_PER_LITER = <?= json_encode((float) ($settingsMap['cfg_fuel_price_per_liter'] ?? 14500)) ?>;
+        window.APP_PROCUREMENT_SLA_DAYS = <?= json_encode(max(1, (int) ($settingsMap['cfg_procurement_sla_days'] ?? 2))) ?>;
+        window.APP_GPS_STALE_HOURS = <?= json_encode(max(1, (int) ($settingsMap['cfg_gps_stale_hours'] ?? 24))) ?>;
         window.getFuelPricePerLiter = function () {
             const inputVal = parseFloat(document.getElementById('cfg-fuel-price-per-liter')?.value);
             if (Number.isFinite(inputVal) && inputVal > 0) return inputVal;
             const appVal = Number(window.APP_FUEL_PRICE_PER_LITER);
             return Number.isFinite(appVal) && appVal > 0 ? appVal : 14500;
+        };
+        window.getProcurementSlaDays = function () {
+            const inputVal = parseInt(document.getElementById('cfg-procurement-sla-days')?.value || '', 10);
+            if (Number.isFinite(inputVal) && inputVal >= 1 && inputVal <= 30) return inputVal;
+            const appVal = parseInt(String(window.APP_PROCUREMENT_SLA_DAYS ?? '2'), 10);
+            return Number.isFinite(appVal) && appVal >= 1 ? appVal : 2;
+        };
+        window.getGpsStaleHours = function () {
+            const inputVal = parseInt(document.getElementById('cfg-gps-stale-hours')?.value || '', 10);
+            if (Number.isFinite(inputVal) && inputVal >= 1 && inputVal <= 720) return inputVal;
+            const appVal = parseInt(String(window.APP_GPS_STALE_HOURS ?? '24'), 10);
+            return Number.isFinite(appVal) && appVal >= 1 ? appVal : 24;
         };
         window._lazyScriptPromises = window._lazyScriptPromises || {};
         window.ensureScriptLoaded = function (src, checkReady) {
@@ -394,19 +408,24 @@ try {
                                         </select>
                                     </div>
 
-                                    <!-- Location Filter -->
+                                    <!-- Location Filter (populated dynamically from active assets) -->
                                     <div class="map-filter-group">
                                         <label class="map-filter-label">Lokasi / Cabang:</label>
                                         <select id="mapLocationFilter" class="form-control map-filter-input"
                                             onchange="applyMapFilters()">
                                             <option value="ALL">Semua Lokasi / Cabang</option>
-                                            <option value="pekanbaru">Pekanbaru Branch</option>
-                                            <option value="duri">Duri Branch</option>
-                                            <option value="perawang">Perawang Branch</option>
-                                            <option value="dumai">Dumai Branch</option>
-                                            <option value="pelalawan">Pelalawan Branch</option>
-                                            <option value="kuansing">Kuansing Branch</option>
-                                            <option value="rohil">Rohil Branch</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- GPS Health Filter -->
+                                    <div class="map-filter-group">
+                                        <label class="map-filter-label">Kesehatan Sinyal GPS:</label>
+                                        <select id="mapGpsFilter" class="form-control map-filter-input"
+                                            onchange="applyMapFilters()">
+                                            <option value="ALL">Semua Kondisi GPS</option>
+                                            <option value="LIVE_GPS">GPS Live (Aktif &le; Batas Jam)</option>
+                                            <option value="STALE_GPS">GPS Basi / Hilang Sinyal</option>
+                                            <option value="NO_GPS">Tanpa GPS Individual</option>
                                         </select>
                                     </div>
 
@@ -444,7 +463,23 @@ try {
                             </div>
                         </div>
                         <div class="panel-body" style="padding: 0;">
-                            <div id="map" style="height: 530px; border-radius: 0 0 8px 8px;"></div>
+                            <div class="map-gps-health-strip" id="mapGpsHealthStrip" aria-label="Ringkasan kesehatan GPS armada">
+                                <div class="map-gps-pills">
+                                    <button type="button" class="map-gps-pill live" onclick="window.quickFilterMapGps('LIVE_GPS')" title="Filter peta ke unit dengan sinyal GPS aktif">
+                                        <i class="fa-solid fa-satellite-dish"></i> GPS Live: <strong id="mapGpsLiveCount">0</strong>
+                                    </button>
+                                    <button type="button" class="map-gps-pill stale" onclick="window.openNoGpsAssetsModal('STALE_GPS')" title="Lihat daftar unit dengan sinyal GPS basi">
+                                        <i class="fa-solid fa-clock-rotate-left"></i> GPS Basi (&gt;<span id="mapGpsStaleLabel">24</span>j): <strong id="mapGpsStaleCount">0</strong>
+                                    </button>
+                                    <button type="button" class="map-gps-pill missing" onclick="window.openNoGpsAssetsModal('NO_GPS')" title="Lihat daftar unit tanpa GPS individual">
+                                        <i class="fa-solid fa-location-crosshairs"></i> Tanpa GPS: <strong id="mapGpsMissingCount">0</strong>
+                                    </button>
+                                </div>
+                                <button type="button" class="btn btn-sm map-no-gps-btn" onclick="window.openNoGpsAssetsModal('ALL')">
+                                    <i class="fa-solid fa-list-ul"></i> Daftar Tanpa GPS
+                                </button>
+                            </div>
+                            <div id="map" style="height: 510px; border-radius: 0 0 8px 8px;"></div>
                         </div>
                     </div>
                     <div class="panel">
@@ -678,7 +713,8 @@ try {
                     <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
                         <span><i class="fa-solid fa-list-check"></i> Daftar Unit Armada & Linkage Sistem
                             Integrasi</span>
-                        <div style="display:flex; align-items:center; gap:10px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button class="btn btn-sm" style="background:#0f766e; color:#fff; border:1px solid #0f766e;" onclick="window.openBatchQrPrint()" title="Cetak label QR massal untuk seluruh unit pada filter aktif"><i class="fa-solid fa-qrcode"></i> Cetak QR Massal</button>
                             <button class="btn btn-sm btn-primary" onclick="window.openMasterAssetPrintDialog()"><i class="fa-solid fa-print"></i> Cetak Laporan</button>
                             <button class="btn btn-sm"
                                 style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;"
@@ -2330,7 +2366,16 @@ try {
 
             <!-- VIEW: APPROVAL -->
             <div id="view-approval" class="view-section">
-                <h1 class="page-title">Approval Inbox</h1>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                    <h1 class="page-title" style="margin:0;">Approval Inbox</h1>
+                    <button type="button" class="btn btn-sm" id="btnOpenProcMonitoringApproval"
+                        onclick="window.openProcurementMonitoringModal()"
+                        style="background:#fff7ed; color:#9a3412; border:1px solid #fdba74; font-weight:700; display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:8px;">
+                        <i class="fa-solid fa-bell-concierge"></i>
+                        <span>Monitoring Pengadaan (SLA &gt; <span class="proc-sla-days-label">2</span> Hari)</span>
+                        <span id="approvalProcStagnantBadge" class="badge badge-danger" style="display:none; font-size:0.74rem;">0</span>
+                    </button>
+                </div>
                 <div class="panel">
                     <div class="panel-header">
                         <span><i class="fa-solid fa-inbox"></i> Menunggu Persetujuan Anda</span>
@@ -2596,6 +2641,16 @@ try {
                                     <input type="number" id="cfg-cuttingbit-safety" class="form-control" value="<?= htmlspecialchars((string) ($settingsMap['cfg_cuttingbit_safety'] ?? '380'), ENT_QUOTES, 'UTF-8') ?>">
                                     <small style="color:var(--text-muted);">Persediaan 20% unit RM XCMG
                                         BRR-RM-4101</small>
+                                </div>
+                                <div class="form-group">
+                                    <label style="font-weight:600; font-size:0.85rem;">SLA Pengadaan Tanpa Update (Hari)</label>
+                                    <input type="number" id="cfg-procurement-sla-days" class="form-control" min="1" max="30" value="<?= htmlspecialchars((string) ($settingsMap['cfg_procurement_sla_days'] ?? '2'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <small style="color:var(--text-muted);">SPB/PO tanpa update melebihi batas hari masuk antrean follow-up pimpinan</small>
+                                </div>
+                                <div class="form-group">
+                                    <label style="font-weight:600; font-size:0.85rem;">Batas GPS Basi / Hilang Sinyal (Jam)</label>
+                                    <input type="number" id="cfg-gps-stale-hours" class="form-control" min="1" max="720" value="<?= htmlspecialchars((string) ($settingsMap['cfg_gps_stale_hours'] ?? '24'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <small style="color:var(--text-muted);">Unit dengan update GPS lebih lama dari batas jam ditandai GPS Basi di Live Map</small>
                                 </div>
                             </div>
                             <div style="margin-top:15px;">
@@ -2919,9 +2974,9 @@ try {
                 </div>
 
                 <nav class="prop-field-actions" aria-label="Aksi lapangan">
-                    <a class="btn btn-secondary btn-sm" href="#propUnitModel" data-prop-target="propUnitModel">Identitas</a>
-                    <a class="btn btn-secondary btn-sm" href="#propDocsStrip" data-prop-target="propDocsStrip">Detail &amp; Dokumen</a>
-                    <button type="button" class="btn btn-primary btn-sm" id="propReportStatus" hidden>Lapor Status</button>
+                    <a class="btn btn-secondary btn-sm prop-field-btn" href="#propUnitModel" data-prop-target="propUnitModel"><i class="fa-solid fa-id-card"></i> <span>Lihat Identitas</span></a>
+                    <a class="btn btn-secondary btn-sm prop-field-btn" href="#propDocsStrip" data-prop-target="propDocsStrip"><i class="fa-solid fa-clipboard-list"></i> <span>Detail &amp; Kondisi</span></a>
+                    <button type="button" class="btn btn-primary btn-sm prop-field-btn" id="propReportStatus" hidden><i class="fa-solid fa-pen-to-square"></i> <span>Ubah / Lapor Status</span></button>
                 </nav>
 
                 <!-- Industrial Equipment Identity Card & Vitals -->
@@ -7874,6 +7929,7 @@ try {
             };
 
             window.getActiveProject = () => activeProject;
+            window.getActiveProjectFilter = () => activeProject || document.getElementById('globalProjectFilter')?.value || '';
             window.projectScopedUrl = function (path) {
                 const url = new URL(path, window.location.href);
                 if (activeProject) url.searchParams.set('project', activeProject);
@@ -7969,6 +8025,13 @@ try {
                 window.SpareLogistics?.refresh?.();
                 if (document.getElementById('view-biaya')?.classList.contains('active')) window.loadCostDashboard?.();
                 renderProjectMaster();
+                window.refreshProcurementMonitoringBadge?.();
+                if (document.getElementById('modalProcurementMonitoring')?.classList.contains('active')) {
+                    window.loadProcurementMonitoring?.();
+                }
+                if (document.getElementById('modalNoGpsAssets')?.classList.contains('active')) {
+                    window.renderNoGpsAssetsTable?.();
+                }
                 document.dispatchEvent(new CustomEvent('fleetproject:change', {
                     detail: { project: activeProject, assets: scopedData.assets, workOrders: scopedData.work_orders }
                 }));
@@ -11648,9 +11711,203 @@ try {
                 }
             });
 
+            function classifyAssetGpsHealth(asset) {
+                const staleHours = typeof window.getGpsStaleHours === 'function' ? window.getGpsStaleHours() : 24;
+                const pairs = [
+                    [asset?.last_latitude, asset?.last_longitude],
+                    [asset?.lastLatitude, asset?.lastLongitude],
+                    [asset?.latitude, asset?.longitude],
+                    [asset?.lat, asset?.lng]
+                ];
+                let hasIndividualGps = false;
+                for (const [rawLat, rawLng] of pairs) {
+                    if (rawLat === null || rawLat === undefined || rawLat === ''
+                        || rawLng === null || rawLng === undefined || rawLng === '') continue;
+                    if (validMapCoordinate(Number(rawLat), Number(rawLng))) {
+                        hasIndividualGps = true;
+                        break;
+                    }
+                }
+                const lastUpdated = asset?.gps_updated_at || asset?.last_gps_update || null;
+                if (!hasIndividualGps) {
+                    return {
+                        category: 'NO_GPS',
+                        hasIndividualGps: false,
+                        ageHours: null,
+                        lastUpdated,
+                        label: 'Tanpa GPS Individual'
+                    };
+                }
+                if (!lastUpdated) {
+                    return {
+                        category: 'STALE_GPS',
+                        hasIndividualGps: true,
+                        ageHours: null,
+                        lastUpdated: null,
+                        label: 'Timestamp GPS Kosong'
+                    };
+                }
+                const parsed = new Date(String(lastUpdated).replace(' ', 'T'));
+                if (isNaN(parsed.getTime())) {
+                    return {
+                        category: 'STALE_GPS',
+                        hasIndividualGps: true,
+                        ageHours: null,
+                        lastUpdated,
+                        label: 'Format Waktu GPS Tidak Valid'
+                    };
+                }
+                const ageHours = Math.max(0, (Date.now() - parsed.getTime()) / (1000 * 60 * 60));
+                if (ageHours > staleHours) {
+                    return {
+                        category: 'STALE_GPS',
+                        hasIndividualGps: true,
+                        ageHours,
+                        lastUpdated,
+                        label: `GPS Basi (${Math.round(ageHours)} jam lalu)`
+                    };
+                }
+                return {
+                    category: 'LIVE_GPS',
+                    hasIndividualGps: true,
+                    ageHours,
+                    lastUpdated,
+                    label: `GPS Live (${ageHours < 1 ? '<1' : Math.round(ageHours)} jam lalu)`
+                };
+            }
+
+            function populateMapLocationFilter(assets) {
+                const select = document.getElementById('mapLocationFilter');
+                if (!select) return;
+                const prev = select.value || 'ALL';
+                const locCounts = new Map();
+                (Array.isArray(assets) ? assets : []).forEach(asset => {
+                    const loc = String(asset.location || asset.location_name || '').trim();
+                    if (!loc) return;
+                    const key = loc.toLowerCase();
+                    if (!locCounts.has(key)) locCounts.set(key, { label: loc, count: 0 });
+                    locCounts.get(key).count++;
+                });
+                const sorted = Array.from(locCounts.entries()).sort((a, b) => b[1].count - a[1].count || a[1].label.localeCompare(b[1].label, 'id'));
+                select.innerHTML = `<option value="ALL">Semua Lokasi / Cabang (${(assets || []).length})</option>` +
+                    sorted.map(([key, item]) => `<option value="${escapeHtml(key)}">${escapeHtml(item.label)} (${item.count})</option>`).join('');
+                select.value = sorted.some(([key]) => key === prev) ? prev : 'ALL';
+            }
+
+            function updateMapGpsHealthStrip(assets) {
+                const list = Array.isArray(assets) ? assets : [];
+                let liveCount = 0;
+                let staleCount = 0;
+                let missingCount = 0;
+                list.forEach(asset => {
+                    const health = classifyAssetGpsHealth(asset);
+                    if (health.category === 'LIVE_GPS') liveCount++;
+                    else if (health.category === 'STALE_GPS') staleCount++;
+                    else missingCount++;
+                });
+                const staleHours = typeof window.getGpsStaleHours === 'function' ? window.getGpsStaleHours() : 24;
+                const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+                setText('mapGpsLiveCount', liveCount);
+                setText('mapGpsStaleCount', staleCount);
+                setText('mapGpsMissingCount', missingCount);
+                setText('mapGpsStaleLabel', staleHours);
+            }
+
+            window.quickFilterMapGps = function (mode) {
+                const el = document.getElementById('mapGpsFilter');
+                if (el) {
+                    el.value = el.value === mode ? 'ALL' : mode;
+                    applyMapFilters(true);
+                }
+            };
+
+            let noGpsModalFilterMode = 'ALL';
+            window.openNoGpsAssetsModal = function (mode = 'ALL') {
+                noGpsModalFilterMode = mode || 'ALL';
+                document.querySelectorAll('#modalNoGpsAssets [data-nogps-tab]').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.nogpsTab === noGpsModalFilterMode);
+                });
+                window.renderNoGpsAssetsTable();
+                openModal('modalNoGpsAssets');
+            };
+
+            window.setNoGpsModalTab = function (mode) {
+                noGpsModalFilterMode = mode || 'ALL';
+                document.querySelectorAll('#modalNoGpsAssets [data-nogps-tab]').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.nogpsTab === noGpsModalFilterMode);
+                });
+                window.renderNoGpsAssetsTable();
+            };
+
+            window.renderNoGpsAssetsTable = function () {
+                const tbody = document.getElementById('noGpsAssetsTableBody');
+                const summaryEl = document.getElementById('noGpsAssetsSummary');
+                if (!tbody) return;
+                const search = (document.getElementById('noGpsAssetsSearch')?.value || '').trim().toLowerCase();
+                const sourceAssets = typeof window.getProjectScopedAssets === 'function'
+                    ? window.getProjectScopedAssets()
+                    : (currentRawAssets || []);
+
+                const rows = [];
+                let totalNoGps = 0;
+                let totalStale = 0;
+                sourceAssets.forEach(asset => {
+                    const health = classifyAssetGpsHealth(asset);
+                    if (health.category === 'NO_GPS') totalNoGps++;
+                    if (health.category === 'STALE_GPS') totalStale++;
+                    if (health.category === 'LIVE_GPS') return;
+                    if (noGpsModalFilterMode === 'NO_GPS' && health.category !== 'NO_GPS') return;
+                    if (noGpsModalFilterMode === 'STALE_GPS' && health.category !== 'STALE_GPS') return;
+                    if (search) {
+                        const hay = [
+                            asset.id, asset.asset_id, asset.hull_number, asset.category,
+                            asset.location, asset.location_name, asset.project_name, asset.status
+                        ].filter(Boolean).join(' ').toLowerCase();
+                        if (!hay.includes(search)) return;
+                    }
+                    rows.push({ asset, health });
+                });
+
+                const activeProj = typeof window.getActiveProjectFilter === 'function' ? window.getActiveProjectFilter() : '';
+                if (summaryEl) {
+                    const scopeLabel = activeProj ? `Project: ${activeProj}` : 'Semua Project';
+                    summaryEl.textContent = `${rows.length} unit ditampilkan (${totalNoGps} tanpa GPS, ${totalStale} GPS basi) · ${scopeLabel}`;
+                }
+
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Semua unit pada cakupan aktif memiliki sinyal GPS sehat.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(({ asset, health }) => {
+                    const assetId = String(asset.id || asset.asset_id || '');
+                    const loc = String(asset.location || asset.location_name || 'Belum ditetapkan');
+                    const proj = String(asset.project_name || '-');
+                    const badgeStyle = health.category === 'NO_GPS'
+                        ? 'background:#fee2e2; color:#991b1b;'
+                        : 'background:#fef3c7; color:#92400e;';
+                    return `<tr>
+                        <td><strong>${escapeHtml(assetId)}</strong><br><small style="color:#64748b;">${escapeHtml(asset.hull_number || asset.category || '-')}</small></td>
+                        <td>${escapeHtml(proj)}</td>
+                        <td>${escapeHtml(loc)}</td>
+                        <td><span class="badge" style="font-size:0.74rem;">${escapeHtml(asset.status || 'READY')}</span></td>
+                        <td><span class="badge" style="${badgeStyle} font-size:0.74rem;">${escapeHtml(health.label)}</span><br><small style="color:#64748b;">${escapeHtml(health.lastUpdated || 'Belum ada timestamp GPS')}</small></td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="btn btn-sm btn-primary" style="padding:3px 8px; font-size:0.75rem;" onclick="closeModal('modalNoGpsAssets'); window.openRelocateAssetModal('${escapeHtml(assetId)}', '${escapeHtml(loc)}')">
+                                <i class="fa-solid fa-location-dot"></i> Update Lokasi
+                            </button>
+                            <button type="button" class="btn btn-sm" style="padding:3px 8px; font-size:0.75rem; background:#f1f5f9; border:1px solid #cbd5e1;" onclick="closeModal('modalNoGpsAssets'); window.openUnitProperties('${escapeHtml(assetId)}')">
+                                <i class="fa-solid fa-cube"></i> 360&deg;
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            };
+
             function resetMapFilters() {
                 if (document.getElementById('mapStatusFilter')) document.getElementById('mapStatusFilter').value = 'ALL';
                 if (document.getElementById('mapLocationFilter')) document.getElementById('mapLocationFilter').value = 'ALL';
+                if (document.getElementById('mapGpsFilter')) document.getElementById('mapGpsFilter').value = 'ALL';
                 if (document.getElementById('mapTimeFilter')) document.getElementById('mapTimeFilter').value = 'ALL';
                 if (document.getElementById('mapSearchInput')) document.getElementById('mapSearchInput').value = '';
                 if (document.getElementById('mapClusterToggle')) document.getElementById('mapClusterToggle').checked = true;
@@ -11662,6 +11919,7 @@ try {
 
                 const statusVal = document.getElementById('mapStatusFilter')?.value || 'ALL';
                 const locationVal = document.getElementById('mapLocationFilter')?.value || 'ALL';
+                const gpsVal = document.getElementById('mapGpsFilter')?.value || 'ALL';
                 const timeVal = document.getElementById('mapTimeFilter')?.value || 'ALL';
                 const isCluster = document.getElementById('mapClusterToggle')?.checked ?? true;
                 const searchVal = (document.getElementById('mapSearchInput')?.value || '').trim().toLowerCase();
@@ -11669,6 +11927,7 @@ try {
                 let activeFilterCount = 0;
                 if (statusVal !== 'ALL') activeFilterCount++;
                 if (locationVal !== 'ALL') activeFilterCount++;
+                if (gpsVal !== 'ALL') activeFilterCount++;
                 if (timeVal !== 'ALL') activeFilterCount++;
                 if (searchVal) activeFilterCount++;
 
@@ -11697,6 +11956,12 @@ try {
                         const loc = String(asset.location || asset.location_name || '').toLowerCase();
                         const keyword = locationVal.toLowerCase().replace(/\s*branch\s*/g, '').trim();
                         if (!loc.includes(keyword)) return false;
+                    }
+
+                    // 2b. GPS Health Filter
+                    if (gpsVal !== 'ALL') {
+                        const gpsHealth = classifyAssetGpsHealth(asset);
+                        if (gpsHealth.category !== gpsVal) return false;
                     }
 
                     // 3. Search Filter
@@ -11919,6 +12184,8 @@ try {
                 if (!mapContainer || typeof L === 'undefined') return;
 
                 currentRawAssets = Array.isArray(assets) ? assets : [];
+                populateMapLocationFilter(currentRawAssets);
+                updateMapGpsHealthStrip(currentRawAssets);
 
                 if (dashboardMapInstance) {
                     dashboardMapInstance.remove();
@@ -16206,6 +16473,346 @@ try {
                 </div>
             </div>
         </div>
+        <!-- Modal Daftar Aset Tanpa GPS / GPS Basi (Gelombang 1 #11) -->
+        <div class="modal-overlay" id="modalNoGpsAssets">
+            <div class="modal-content" style="max-width: 980px; width: 96%;">
+                <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2 style="margin:0; font-size:1.15rem;"><i class="fa-solid fa-location-crosshairs" style="color:#dc2626;"></i> Daftar Aset Tanpa GPS &amp; Sinyal GPS Basi</h2>
+                    <button type="button" onclick="closeModal('modalNoGpsAssets')" style="border:none; background:none; font-size:1.5rem; cursor:pointer;" aria-label="Tutup">&times;</button>
+                </div>
+                <div class="modal-body" style="padding:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm op-sub-btn active" data-nogps-tab="ALL" onclick="window.setNoGpsModalTab('ALL')">Semua Bermasalah</button>
+                            <button type="button" class="btn btn-sm op-sub-btn" data-nogps-tab="NO_GPS" onclick="window.setNoGpsModalTab('NO_GPS')">Tanpa GPS</button>
+                            <button type="button" class="btn btn-sm op-sub-btn" data-nogps-tab="STALE_GPS" onclick="window.setNoGpsModalTab('STALE_GPS')">GPS Basi</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <input type="text" id="noGpsAssetsSearch" class="form-control" placeholder="Cari unit / lokasi / project..." style="width:220px; margin:0;" oninput="window.renderNoGpsAssetsTable()">
+                            <a href="api/exports.php?module=no-gps-assets" data-project-export class="btn btn-sm btn-primary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-file-csv"></i> Ekspor CSV
+                            </a>
+                        </div>
+                    </div>
+                    <div id="noGpsAssetsSummary" style="font-size:0.82rem; color:#475569; margin-bottom:10px; font-weight:600;">Memuat data...</div>
+                    <div class="table-responsive" style="max-height:55vh; overflow:auto;">
+                        <table style="margin:0;">
+                            <thead>
+                                <tr>
+                                    <th>Unit / Lambung</th>
+                                    <th>Project</th>
+                                    <th>Lokasi Tercatat</th>
+                                    <th>Status</th>
+                                    <th>Kondisi GPS</th>
+                                    <th>Aksi Cepat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="noGpsAssetsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Monitoring Pengadaan SLA > 2 Hari & Follow-Up Pimpinan (Gelombang 1 #17) -->
+        <div class="modal-overlay" id="modalProcurementMonitoring">
+            <div class="modal-content" style="max-width: 1120px; width: 96%;">
+                <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2 style="margin:0; font-size:1.15rem;"><i class="fa-solid fa-bell-concierge" style="color:#c2410c;"></i> Monitoring Pengadaan &amp; Antrean Follow-Up (SLA &gt; <span class="proc-sla-days-label">2</span> Hari)</h2>
+                    <button type="button" onclick="closeModal('modalProcurementMonitoring')" style="border:none; background:none; font-size:1.5rem; cursor:pointer;" aria-label="Tutup">&times;</button>
+                </div>
+                <div class="modal-body" style="padding:16px;">
+                    <div class="proc-kpi-grid" id="procMonitoringKpis">
+                        <div class="proc-kpi-card"><small>Total SPB/PO Aktif</small><strong id="procKpiTotal">0</strong></div>
+                        <div class="proc-kpi-card danger"><small>Stagnan &ge; <span class="proc-sla-days-label">2</span> Hari</small><strong id="procKpiStagnant">0</strong></div>
+                        <div class="proc-kpi-card warning"><small>Lewat Target / Deadline</small><strong id="procKpiOverdue">0</strong></div>
+                        <div class="proc-kpi-card info"><small>Follow-Up Hari Ini</small><strong id="procKpiFollowupsToday">0</strong></div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+                                <input type="checkbox" id="procFilterStagnantOnly" onchange="window.loadProcurementMonitoring()">
+                                Hanya Stagnan (&ge; SLA Hari)
+                            </label>
+                            <input type="text" id="procMonitoringSearch" class="form-control" placeholder="Cari SPB / PO / Unit / Part..." style="width:230px; margin:0;" oninput="window.renderProcurementMonitoringTable()">
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm" style="background:#f1f5f9; border:1px solid #cbd5e1;" onclick="window.loadProcurementMonitoring()"><i class="fa-solid fa-rotate"></i> Muat Ulang</button>
+                            <a href="api/exports.php?module=procurement-monitoring" data-project-export class="btn btn-sm btn-primary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-file-csv"></i> Ekspor CSV
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Inline Follow-Up Composer -->
+                    <div id="procFollowupFormWrap" style="display:none; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:12px; margin-bottom:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong style="color:#9a3412; font-size:0.9rem;"><i class="fa-solid fa-pen-to-square"></i> Catat Follow-Up: <span id="procFuTitle">-</span></strong>
+                            <button type="button" class="btn btn-sm" onclick="document.getElementById('procFollowupFormWrap').style.display='none'" style="background:none; border:none; font-size:1.1rem;">&times;</button>
+                        </div>
+                        <input type="hidden" id="procFuSpbId">
+                        <input type="hidden" id="procFuPpbId">
+                        <div class="proc-followup-grid">
+                            <div>
+                                <label style="font-size:0.76rem; font-weight:700;">Status Terbaru</label>
+                                <select id="procFuStatus" class="form-control">
+                                    <option value="Waiting Review">Menunggu Review</option>
+                                    <option value="Waiting Approval">Menunggu Approval</option>
+                                    <option value="Waiting Vendor Quote">Menunggu Penawaran Vendor</option>
+                                    <option value="PO Issued / Ordered">PO Terbit / Dipesan</option>
+                                    <option value="In Transit">Dalam Pengiriman</option>
+                                    <option value="Delayed / Escalated">Tertunda / Eskalasi Pimpinan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size:0.76rem; font-weight:700;">PIC Pengadaan</label>
+                                <input type="text" id="procFuPic" class="form-control" placeholder="Nama PIC / Pembeli">
+                            </div>
+                            <div>
+                                <label style="font-size:0.76rem; font-weight:700;">Estimasi Tiba (ETA)</label>
+                                <input type="date" id="procFuEta" class="form-control">
+                            </div>
+                            <div>
+                                <label style="font-size:0.76rem; font-weight:700;">Alasan Keterlambatan (jika ada)</label>
+                                <input type="text" id="procFuDelayReason" class="form-control" placeholder="Stok vendor kosong, tunggu persetujuan, dll.">
+                            </div>
+                        </div>
+                        <div style="margin-top:8px;">
+                            <label style="font-size:0.76rem; font-weight:700;">Catatan Follow-Up <span style="color:#dc2626;">*</span></label>
+                            <textarea id="procFuNote" class="form-control" rows="2" placeholder="Tuliskan hasil koordinasi, langkah lanjutan, atau keputusan pimpinan..."></textarea>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
+                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; color:#9a3412; cursor:pointer;">
+                                <input type="checkbox" id="procFuEscalate"> Eskalasi ke Pimpinan / Manajemen
+                            </label>
+                            <button type="button" class="btn btn-sm btn-primary" id="btnSubmitProcFollowup" onclick="window.submitProcurementFollowup()">
+                                <i class="fa-solid fa-paper-plane"></i> Simpan Follow-Up
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="max-height:52vh; overflow:auto;">
+                        <table style="margin:0;">
+                            <thead>
+                                <tr>
+                                    <th>SPB / PO</th>
+                                    <th>Unit &amp; Project</th>
+                                    <th>Item / Vendor</th>
+                                    <th>Status &amp; SLA</th>
+                                    <th>Follow-Up Terakhir &amp; ETA</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="procMonitoringTableBody">
+                                <tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Klik Muat Ulang untuk mengambil data pengadaan aktif.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        (function initProcurementMonitoringUi() {
+            let procRecords = [];
+            let procSlaDays = typeof window.getProcurementSlaDays === 'function' ? window.getProcurementSlaDays() : 2;
+            const escapeHtml = (str) => typeof window.escapeHtml === 'function'
+                ? window.escapeHtml(str)
+                : String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[ch]));
+
+            function syncSlaLabels(days) {
+                procSlaDays = Number(days) >= 1 ? Number(days) : 2;
+                document.querySelectorAll('.proc-sla-days-label').forEach(el => {
+                    el.textContent = String(procSlaDays);
+                });
+            }
+
+            function updateStagnantBadges(stagnantCount) {
+                const count = Number(stagnantCount || 0);
+                ['approvalProcStagnantBadge', 'slProcStagnantBadge'].forEach(id => {
+                    const badge = document.getElementById(id);
+                    if (!badge) return;
+                    badge.textContent = String(count);
+                    badge.style.display = count > 0 ? 'inline-flex' : 'none';
+                });
+            }
+
+            window.refreshProcurementMonitoringBadge = async function () {
+                try {
+                    const project = typeof window.getActiveProjectFilter === 'function' ? window.getActiveProjectFilter() : '';
+                    const url = new URL('api/procurement_monitoring.php', window.location.href);
+                    if (project) url.searchParams.set('project', project);
+                    const res = await fetch(url.href, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    const summary = json.summary || json.data?.summary || null;
+                    if (json.status === 'success' && summary) {
+                        syncSlaLabels(summary.slaDays || 2);
+                        updateStagnantBadges(summary.stagnantCount || 0);
+                    }
+                } catch (_) {
+                    // Badge refresh is non-blocking
+                }
+            };
+
+            window.renderProcurementMonitoringTable = function () {
+                const tbody = document.getElementById('procMonitoringTableBody');
+                if (!tbody) return;
+                const search = (document.getElementById('procMonitoringSearch')?.value || '').trim().toLowerCase();
+                const filtered = procRecords.filter(r => {
+                    if (!search) return true;
+                    const hay = [
+                        r.spbId, r.ppbId, r.woId, r.assetId, r.assetCode, r.hullNumber,
+                        r.projectName, r.vendor, r.itemsSummary, r.effectiveStatus, r.picName
+                    ].filter(Boolean).join(' ').toLowerCase();
+                    return hay.includes(search);
+                });
+
+                if (!filtered.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Tidak ada antrean pengadaan pada filter saat ini.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(r => {
+                    const slaBadge = r.isStagnant
+                        ? `<span class="badge badge-danger" style="font-size:0.72rem;"><i class="fa-solid fa-fire"></i> Stagnan ${r.daysWithoutUpdate}h (${r.workingDaysWithoutUpdate}hk)</span>`
+                        : `<span class="badge badge-success" style="font-size:0.72rem;">On-Track (${r.daysWithoutUpdate}h)</span>`;
+                    const overdueBadge = r.isOverdue
+                        ? ` <span class="badge" style="background:#7c2d12; color:#fff; font-size:0.7rem;">Lewat Deadline</span>`
+                        : '';
+                    const escBadge = r.escalatedToManagement
+                        ? ` <span class="badge" style="background:#dc2626; color:#fff; font-size:0.7rem;">Eskalasi</span>`
+                        : '';
+                    const fuInfo = r.latestFollowupNote
+                        ? `<div style="font-size:0.78rem; color:#0f172a;">${escapeHtml(r.latestFollowupNote)}</div>
+                           <small style="color:#64748b;">${escapeHtml(r.latestFollowupBy || 'Catatan SPB')} ${r.latestFollowupAt ? '· ' + escapeHtml(r.latestFollowupAt) : ''}</small>`
+                        : '<small style="color:#94a3b8;">Belum ada catatan follow-up</small>';
+                    const etaInfo = r.etaDate ? `<div style="font-size:0.75rem; color:#0369a1; font-weight:600;">ETA: ${escapeHtml(r.etaDate)}</div>` : '';
+                    const delayInfo = r.delayReason ? `<div style="font-size:0.74rem; color:#b91c1c;">Kendala: ${escapeHtml(r.delayReason)}</div>` : '';
+                    return `<tr>
+                        <td><strong>${escapeHtml(r.spbId)}</strong>${r.ppbId ? `<br><small style="color:#0369a1;">${escapeHtml(r.ppbId)}</small>` : ''}${r.woId ? `<br><small style="color:#64748b;">WO: ${escapeHtml(r.woId)}</small>` : ''}</td>
+                        <td><strong>${escapeHtml(r.assetCode || r.assetId)}</strong>${r.hullNumber ? `<br><small>${escapeHtml(r.hullNumber)}</small>` : ''}<br><small style="color:#64748b;">${escapeHtml(r.projectName || '-')}</small></td>
+                        <td style="max-width:220px;"><div style="font-size:0.8rem;">${escapeHtml(r.itemsSummary || '-')}</div><small style="color:#64748b;">Vendor: ${escapeHtml(r.vendor || 'Belum ditentukan')} · Sisa: ${Number(r.outstandingQty || 0)}</small></td>
+                        <td><div style="font-weight:700; font-size:0.8rem; margin-bottom:4px;">${escapeHtml(r.effectiveStatus || r.spbStatus || '-')}</div>${slaBadge}${overdueBadge}${escBadge}<br><small style="color:#64748b;">Update terakhir: ${escapeHtml(r.lastUpdateAt || '-')}</small></td>
+                        <td style="max-width:240px;">${fuInfo}${etaInfo}${delayInfo}</td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="btn btn-sm btn-primary" style="padding:4px 9px; font-size:0.75rem;" onclick="window.openProcurementFollowupForm('${escapeHtml(r.spbId)}')">
+                                <i class="fa-solid fa-comment-medical"></i> Follow-Up
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            };
+
+            window.loadProcurementMonitoring = async function () {
+                const tbody = document.getElementById('procMonitoringTableBody');
+                if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat monitoring pengadaan...</td></tr>';
+                try {
+                    const project = typeof window.getActiveProjectFilter === 'function' ? window.getActiveProjectFilter() : '';
+                    const stagnantOnly = document.getElementById('procFilterStagnantOnly')?.checked ? '1' : '';
+                    const url = new URL('api/procurement_monitoring.php', window.location.href);
+                    if (project) url.searchParams.set('project', project);
+                    if (stagnantOnly) url.searchParams.set('stagnant_only', '1');
+                    const res = await fetch(url.href, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                    const json = await res.json();
+                    if (!res.ok || json.status !== 'success') {
+                        throw new Error(json.message || 'Gagal memuat monitoring pengadaan.');
+                    }
+                    const summary = json.summary || {};
+                    procRecords = Array.isArray(json.data) ? json.data : [];
+                    syncSlaLabels(summary.slaDays || 2);
+                    updateStagnantBadges(summary.stagnantCount || 0);
+                    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val ?? 0); };
+                    setText('procKpiTotal', summary.totalActive ?? procRecords.length);
+                    setText('procKpiStagnant', summary.stagnantCount ?? 0);
+                    setText('procKpiOverdue', summary.overdueCount ?? 0);
+                    setText('procKpiFollowupsToday', summary.followedUpTodayCount ?? 0);
+                    window.renderProcurementMonitoringTable();
+                } catch (err) {
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:#b91c1c;">${escapeHtml(err.message || 'Gagal memuat data.')}</td></tr>`;
+                }
+            };
+
+            window.openProcurementMonitoringModal = function () {
+                const formWrap = document.getElementById('procFollowupFormWrap');
+                if (formWrap) formWrap.style.display = 'none';
+                openModal('modalProcurementMonitoring');
+                window.loadProcurementMonitoring();
+            };
+
+            window.openProcurementFollowupForm = function (spbId) {
+                const rec = procRecords.find(r => String(r.spbId) === String(spbId));
+                if (!rec) return;
+                document.getElementById('procFuSpbId').value = rec.spbId || '';
+                document.getElementById('procFuPpbId').value = rec.ppbId || '';
+                document.getElementById('procFuTitle').textContent = `${rec.spbId}${rec.ppbId ? ' / ' + rec.ppbId : ''} — ${rec.assetCode || rec.assetId}`;
+                document.getElementById('procFuPic').value = rec.picName || '';
+                document.getElementById('procFuEta').value = rec.etaDate || '';
+                document.getElementById('procFuDelayReason').value = rec.delayReason || '';
+                document.getElementById('procFuNote').value = '';
+                document.getElementById('procFuEscalate').checked = Boolean(rec.isStagnant || rec.escalatedToManagement);
+                const wrap = document.getElementById('procFollowupFormWrap');
+                if (wrap) {
+                    wrap.style.display = 'block';
+                    wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            };
+
+            window.submitProcurementFollowup = async function () {
+                const spbId = document.getElementById('procFuSpbId')?.value || '';
+                const ppbId = document.getElementById('procFuPpbId')?.value || '';
+                const statusSnapshot = document.getElementById('procFuStatus')?.value || 'In Progress';
+                const picName = document.getElementById('procFuPic')?.value || '';
+                const etaDate = document.getElementById('procFuEta')?.value || '';
+                const delayReason = document.getElementById('procFuDelayReason')?.value || '';
+                const followupNote = (document.getElementById('procFuNote')?.value || '').trim();
+                const escalated = Boolean(document.getElementById('procFuEscalate')?.checked);
+                if (!spbId || !followupNote) {
+                    alert('Catatan follow-up wajib diisi.');
+                    return;
+                }
+                const btn = document.getElementById('btnSubmitProcFollowup');
+                if (btn) btn.disabled = true;
+                try {
+                    const csrf = window.APP_CSRF_TOKEN || (typeof window.getCsrfToken === 'function' ? await window.getCsrfToken() : '');
+                    const res = await fetch('api/procurement_monitoring.php', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-Token': csrf || ''
+                        },
+                        body: JSON.stringify({
+                            spb_id: spbId,
+                            ppb_id: ppbId || null,
+                            status_snapshot: statusSnapshot,
+                            pic_name: picName,
+                            eta_date: etaDate || null,
+                            delay_reason: delayReason,
+                            followup_note: followupNote,
+                            escalated_to_management: escalated
+                        })
+                    });
+                    const json = await res.json();
+                    if (!res.ok || json.status !== 'success') {
+                        throw new Error(json.message || 'Gagal menyimpan follow-up.');
+                    }
+                    document.getElementById('procFollowupFormWrap').style.display = 'none';
+                    await window.loadProcurementMonitoring();
+                } catch (err) {
+                    alert(err.message || 'Terjadi kesalahan saat menyimpan follow-up.');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => setTimeout(window.refreshProcurementMonitoringBadge, 900));
+            } else {
+                setTimeout(window.refreshProcurementMonitoringBadge, 900);
+            }
+        })();
+        </script>
 <script src="scripts/mobile-responsive.js?v=20260929-2"></script>
 </body>
 
