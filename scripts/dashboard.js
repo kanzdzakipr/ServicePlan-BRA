@@ -8421,13 +8421,21 @@
 
   function renderKpis() {
     const snapshot = kpiSnapshot();
-    const card = (key, tone, label, value, note, icon) => `
-            <button type="button" class="sl-kpi-card ${tone} ${state.activeKpi === key ? "active" : ""}" data-sl-action="kpi" data-kpi="${key}" aria-expanded="${state.activeKpi === key}" aria-controls="slKpiDetail">
-                <div><span>${label}</span><strong>${value}</strong><small>${note}</small></div><i class="fa-solid ${icon}"></i>
+    const card = (key, toneVar, label, value, note, icon) => `
+            <button type="button" class="telemetry-metric-item telemetry-metric-btn ${state.activeKpi === key ? "active" : ""}" data-sl-action="kpi" data-kpi="${key}" aria-expanded="${state.activeKpi === key}" aria-controls="slKpiDetail">
+                <div class="telemetry-metric-header">
+                    <span class="telemetry-metric-label">${label}</span>
+                    <i class="fa-solid ${icon}" style="color:var(--${toneVar}); font-size:0.9rem;"></i>
+                </div>
+                <div class="telemetry-metric-value tabular-nums" style="color:var(--${toneVar});">${value}</div>
+                <div class="telemetry-metric-footer">
+                    <span style="font-size:0.75rem; color:var(--text-muted);">${note}</span>
+                    <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
             </button>`;
     return `
-            <section class="sl-kpi-grid">
-                ${card("units", "primary", "Unit Dengan Part", snapshot.units.length, `dari ${snapshot.assets.length} unit tertabulasi`, "fa-boxes-stacked")}
+            <section class="telemetry-status-grid kpi-grid-4">
+                ${card("units", "text-main", "Unit Dengan Part", snapshot.units.length, `dari ${snapshot.assets.length} unit tertabulasi`, "fa-boxes-stacked")}
                 ${card("items", "info", "Total Item Terpantau", snapshot.items.length, "baris kebutuhan / pengadaan", "fa-list-ol")}
                 ${card("ready", "success", "Part Siap", snapshot.ready.length, "tiba atau telah diserahkan", "fa-circle-check")}
                 ${card("rtw", "danger", "RTW Terdampak", snapshot.rtw.length, `${snapshot.delayedLines} item berstatus tertunda`, "fa-triangle-exclamation")}
@@ -8665,9 +8673,14 @@
     }
     root.innerHTML = `
             <div class="sl-shell">
-                <header class="sl-page-header">
-                    <div><span class="sl-eyebrow">WAREHOUSE · PROCUREMENT · MAINTENANCE</span><h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-boxes-stacked" style="color:var(--primary);"></i> Spare Part &amp; Logistik</h1><p>Tabulasi kebutuhan per unit, ketersediaan, SPB, pengadaan, dan dampaknya terhadap kesiapan alat.</p></div>
-                    <div class="sl-modal-actions"><button type="button" class="btn btn-primary btn-sm" data-sl-action="open-master-catalog" style="display:inline-flex; align-items:center; gap:6px;"><i class="fa-solid fa-boxes-stacked"></i><span>Katalog Master Part</span></button><button type="button" class="btn-benchmark-tool" data-sl-action="procurement-monitoring"><i class="fa-solid fa-bell-concierge tool-icon-warning"></i><span>Monitoring SLA</span><span id="slProcStagnantBadge" class="btn-benchmark-badge badge-alert" style="display:none;">0</span></button><button type="button" class="btn-benchmark-tool" data-sl-action="unfulfilled"><i class="fa-solid fa-hourglass-half tool-icon-primary"></i><span>Part belum terpenuhi</span></button><a class="btn-benchmark-tool" href="api/exports.php?module=unfulfilled-parts" data-project-export style="text-decoration:none;"><i class="fa-solid fa-file-csv tool-icon-success"></i><span>Ekspor aging</span></a></div>
+                <header class="sl-page-header" style="align-items:center; margin-bottom:16px; gap:12px;">
+                    <h1 class="page-title" style="margin:0;">Spare Part &amp; Logistik</h1>
+                    <div class="sl-header-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                        <button type="button" class="btn btn-primary" data-sl-action="open-master-catalog" style="height:34px; display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; padding:0 12px; white-space:nowrap;"><i class="fa-solid fa-boxes-stacked"></i><span>Katalog Master Part</span></button>
+                        <button type="button" class="btn-benchmark-tool" data-sl-action="procurement-monitoring" style="height:34px; padding:0 12px;"><i class="fa-solid fa-bell-concierge tool-icon-warning"></i><span>Monitoring SLA</span><span id="slProcStagnantBadge" class="btn-benchmark-badge badge-alert" style="display:none;">0</span></button>
+                        <button type="button" class="btn-benchmark-tool" data-sl-action="unfulfilled" style="height:34px; padding:0 12px;"><i class="fa-solid fa-hourglass-half tool-icon-primary"></i><span>Part belum terpenuhi</span></button>
+                        <a class="btn-benchmark-tool" href="api/exports.php?module=unfulfilled-parts" data-project-export style="height:34px; padding:0 12px; text-decoration:none;"><i class="fa-solid fa-file-csv tool-icon-success"></i><span>Ekspor aging</span></a>
+                    </div>
                 </header>
                 ${renderKpis()}
                 ${renderToolbar()}
@@ -10798,11 +10811,51 @@
 
     return `
             ${state.notice && !detailOpen ? `<div class="cm-notice ${esc(state.notice.type)}"><i class="fa-solid ${state.notice.type === "danger" ? "fa-triangle-exclamation" : "fa-circle-check"}"></i><span>${esc(state.notice.text)}</span><button type="button" onclick="ConditionMonitoring.dismissNotice()" aria-label="Tutup">&times;</button></div>` : ""}
-            <section class="cm-catalog-kpis">
-                <button type="button" class="cm-catalog-kpi info ${catalogState.activeKpi === "all" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('all')" aria-expanded="${catalogState.activeKpi === "all"}" aria-controls="cm-kpi-drilldown"><div><span>Unit Tertabulasi</span><strong>${rows.length}</strong><small>Satu baris per kode lambung</small><em>Lihat tabulasi lengkap <i class="fa-solid fa-arrow-right"></i></em></div><i class="fa-solid fa-truck-fast"></i></button>
-                <button type="button" class="cm-catalog-kpi danger ${catalogState.activeKpi === "danger" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('danger')" aria-expanded="${catalogState.activeKpi === "danger"}" aria-controls="cm-kpi-drilldown"><div><span>Unit Kondisi Kritis</span><strong>${totalCritical}</strong><small>Perlu validasi / tindak lanjut</small><em>Lihat tabulasi lengkap <i class="fa-solid fa-arrow-right"></i></em></div><i class="fa-solid fa-triangle-exclamation"></i></button>
-                <button type="button" class="cm-catalog-kpi warning ${catalogState.activeKpi === "warning" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('warning')" aria-expanded="${catalogState.activeKpi === "warning"}" aria-controls="cm-kpi-drilldown"><div><span>Perlu Perhatian</span><strong>${totalWarning}</strong><small>Rotasi, load test, atau jadwal</small><em>Lihat tabulasi lengkap <i class="fa-solid fa-arrow-right"></i></em></div><i class="fa-solid fa-screwdriver-wrench"></i></button>
-                <button type="button" class="cm-catalog-kpi success ${catalogState.activeKpi === "success" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('success')" aria-expanded="${catalogState.activeKpi === "success"}" aria-controls="cm-kpi-drilldown"><div><span>Dalam Batas Aman</span><strong>${totalSafe}</strong><small>Monitoring rutin dilanjutkan</small><em>Lihat tabulasi lengkap <i class="fa-solid fa-arrow-right"></i></em></div><i class="fa-solid fa-shield-check"></i></button>
+            <section class="telemetry-status-grid kpi-grid-4">
+                <button type="button" class="telemetry-metric-item telemetry-metric-btn ${catalogState.activeKpi === "all" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('all')" aria-expanded="${catalogState.activeKpi === "all"}" aria-controls="cm-kpi-drilldown">
+                    <div class="telemetry-metric-header">
+                        <span class="telemetry-metric-label">Unit Tertabulasi</span>
+                        <i class="fa-solid fa-truck-fast" style="color:var(--text-muted); font-size:0.9rem;"></i>
+                    </div>
+                    <div class="telemetry-metric-value tabular-nums">${rows.length}</div>
+                    <div class="telemetry-metric-footer">
+                        <span style="font-size:0.75rem; color:var(--text-muted);">Satu baris per kode lambung</span>
+                        <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                </button>
+                <button type="button" class="telemetry-metric-item telemetry-metric-btn ${catalogState.activeKpi === "danger" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('danger')" aria-expanded="${catalogState.activeKpi === "danger"}" aria-controls="cm-kpi-drilldown">
+                    <div class="telemetry-metric-header">
+                        <span class="telemetry-metric-label">Unit Kondisi Kritis</span>
+                        <i class="fa-solid fa-triangle-exclamation" style="color:var(--danger); font-size:0.9rem;"></i>
+                    </div>
+                    <div class="telemetry-metric-value tabular-nums" style="color:var(--danger);">${totalCritical}</div>
+                    <div class="telemetry-metric-footer">
+                        <span style="font-size:0.75rem; color:var(--text-muted);">Perlu validasi / tindak lanjut</span>
+                        <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                </button>
+                <button type="button" class="telemetry-metric-item telemetry-metric-btn ${catalogState.activeKpi === "warning" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('warning')" aria-expanded="${catalogState.activeKpi === "warning"}" aria-controls="cm-kpi-drilldown">
+                    <div class="telemetry-metric-header">
+                        <span class="telemetry-metric-label">Perlu Perhatian</span>
+                        <i class="fa-solid fa-screwdriver-wrench" style="color:var(--warning); font-size:0.9rem;"></i>
+                    </div>
+                    <div class="telemetry-metric-value tabular-nums" style="color:var(--warning);">${totalWarning}</div>
+                    <div class="telemetry-metric-footer">
+                        <span style="font-size:0.75rem; color:var(--text-muted);">Rotasi, load test, atau jadwal</span>
+                        <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                </button>
+                <button type="button" class="telemetry-metric-item telemetry-metric-btn ${catalogState.activeKpi === "success" ? "active" : ""}" onclick="ConditionMonitoring.toggleKpiTable('success')" aria-expanded="${catalogState.activeKpi === "success"}" aria-controls="cm-kpi-drilldown">
+                    <div class="telemetry-metric-header">
+                        <span class="telemetry-metric-label">Dalam Batas Aman</span>
+                        <i class="fa-solid fa-shield-check" style="color:var(--success); font-size:0.9rem;"></i>
+                    </div>
+                    <div class="telemetry-metric-value tabular-nums" style="color:var(--success);">${totalSafe}</div>
+                    <div class="telemetry-metric-footer">
+                        <span style="font-size:0.75rem; color:var(--text-muted);">Monitoring rutin dilanjutkan</span>
+                        <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                </button>
             </section>
 
             ${activeKpi
@@ -21159,19 +21212,15 @@
       conditionContext = null;
     }
     root.innerHTML = `
-            <div class="pm-page-header">
-                <div>
-                    <div class="pm-eyebrow">Maintenance Planning · M05</div>
-                    <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-regular fa-calendar-check" style="color:var(--primary);"></i> Preventive Maintenance Control Center</h1>
-                    <p>Forecast interval HM/KM, realisasi service, kualitas histori, dan kesiapan referensi filter dalam satu tampilan kerja planner.</p>
-                </div>
-                <div class="pm-header-actions">
-                    <button class="pm-button primary" id="pmEnrollUnitButton" style="background:var(--primary); border-color:var(--primary);"><i class="fa-solid fa-calendar-plus"></i> Masukkan Unit ke Tabel PM</button>
-                    <button class="pm-button primary" id="pmAddAssetButton" style="background:var(--success); border-color:var(--success);" onclick="window.openModal ? window.openModal('modalNewAsset') : null"><i class="fa-solid fa-plus"></i> Tambah Unit Baru</button>
-                    <button class="pm-button secondary" id="pmMethodButton"><i class="fa-solid fa-calculator"></i> Metodologi</button>
-                    <button class="pm-button secondary" id="pmPreviewNextMonth"><i class="fa-solid fa-eye"></i> Preview Bulan Depan</button>
-                    <button class="pm-button secondary" id="pmPublishNextMonth"><i class="fa-solid fa-calendar-check"></i> Publish Bulan Depan</button>
-                    <button class="pm-button primary" id="pmExportButton"><i class="fa-solid fa-file-export"></i> Export Tracker</button>
+            <div class="pm-page-header" style="align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap;">
+                <h1 class="page-title" style="margin:0; white-space:nowrap;">Preventive Maintenance</h1>
+                <div class="pm-header-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                    <button type="button" class="btn btn-primary" id="pmEnrollUnitButton" style="height:34px; display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; padding:0 12px; white-space:nowrap;"><i class="fa-solid fa-calendar-plus"></i> Masukkan Unit ke Tabel PM</button>
+                    <button type="button" class="btn btn-primary" id="pmAddAssetButton" style="height:34px; display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; padding:0 12px; white-space:nowrap; background:var(--success); border-color:var(--success);" onclick="window.openModal ? window.openModal('modalNewAsset') : null"><i class="fa-solid fa-plus"></i> Tambah Unit Baru</button>
+                    <button type="button" class="btn-benchmark-tool" id="pmMethodButton" style="height:34px; padding:0 12px;"><i class="fa-solid fa-calculator tool-icon-primary"></i> Metodologi</button>
+                    <button type="button" class="btn-benchmark-tool" id="pmPreviewNextMonth" style="height:34px; padding:0 12px;"><i class="fa-solid fa-eye tool-icon-primary"></i> Preview Bulan Depan</button>
+                    <button type="button" class="btn-benchmark-tool" id="pmPublishNextMonth" style="height:34px; padding:0 12px;"><i class="fa-solid fa-calendar-check tool-icon-primary"></i> Publish Bulan Depan</button>
+                    <button type="button" class="btn btn-primary" id="pmExportButton" style="height:34px; display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; padding:0 12px; white-space:nowrap;"><i class="fa-solid fa-file-export"></i> Export Tracker</button>
                 </div>
             </div>
             ${conditionContext
@@ -21357,7 +21406,7 @@
     const panel = document.getElementById("pmPanelForecast");
     const summary = metrics();
     panel.innerHTML = `
-            <div class="pm-kpi-grid">
+            <div class="telemetry-status-grid" style="grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 18px;">
                 ${kpiCard("blue", "Rencana Service", summary.total, "unit periode Juli", "fa-calendar-check", null, "RENCANA")}
                 ${kpiCard("green", "Realisasi", summary.completed, `${summary.achievement.toFixed(1).replace(".", ",")}% ketercapaian`, "fa-circle-check", summary.achievement, "REALISASI")}
                 ${kpiCard("red", "Overdue Aktif", summary.overdue, "belum direalisasikan", "fa-triangle-exclamation", null, "OVERDUE")}
@@ -21479,12 +21528,28 @@
   }
 
   function kpiCard(color, label, value, sub, icon, progress, type) {
-    return `<div class="pm-kpi ${color}" style="cursor:pointer;" onclick="window.openPmCardModal('${type}')" title="Klik untuk melihat tabulasi data">
-            <i class="fa-solid ${icon} pm-kpi-icon"></i>
-            <div class="pm-kpi-label">${label}</div>
-            <div class="pm-kpi-value">${value}</div>
-            <div class="pm-kpi-sub">${sub}</div>
-            ${progress == null ? "" : `<div class="pm-progress-track"><span style="width:${Math.min(100, progress)}%"></span></div>`}
+    const colorMap = {
+      blue: "var(--primary)",
+      green: "var(--success)",
+      red: "var(--danger)",
+      amber: "var(--warning)",
+      purple: "#7c3aed"
+    };
+    const accent = colorMap[color] || "var(--text-main)";
+    const valueColor = color === "blue" ? "var(--text-main)" : accent;
+    return `<div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openPmCardModal('${type}')" title="Klik untuk melihat tabulasi data">
+            <div class="telemetry-metric-header">
+                <span class="telemetry-metric-label">${label}</span>
+                <i class="fa-solid ${icon}" style="color:${accent}; font-size:0.9rem;"></i>
+            </div>
+            <div class="telemetry-metric-value" style="color:${valueColor};">${value}</div>
+            <div class="telemetry-metric-footer" style="flex-direction:column; align-items:stretch; gap:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                    <span>${sub}</span>
+                    <span class="telemetry-action-link" style="color:var(--primary); font-weight:700;">Detail &rarr;</span>
+                </div>
+                ${progress == null ? "" : `<div class="pm-progress-track"><span style="width:${Math.min(100, progress)}%"></span></div>`}
+            </div>
         </div>`;
   }
 
@@ -26736,17 +26801,16 @@
     container.innerHTML = `
             <div class="prod-container">
                 <!-- Header -->
-                <div class="prod-header">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:2px;">
                     <div class="prod-header-title">
-                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> Manajemen Produktivitas &amp; Fleet Availability (Telematics &amp; KPI)</h1>
-                        <p>Monitoring Physical Availability (PA), Use of Availability (UA), Rekonsiliasi Telematika KOMTRAX, dan Audit Fleet Standby</p>
+                        <h1 class="page-title" style="margin:0;">Manajemen Produktivitas &amp; Fleet Availability (Telematics &amp; KPI)</h1>
                     </div>
-                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <div style="display:flex; align-items:center; gap:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 12px; box-shadow:0 1px 2px rgba(15,23,42,0.04);">
-                            <label for="prodPeriodFilter" style="font-size:0.82rem; font-weight:700; color:#334155; margin:0; white-space:nowrap;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div style="display:inline-flex; align-items:center; gap:8px; height:34px; background:#ffffff; border:1px solid var(--border); border-radius:8px; padding:0 12px;">
+                            <label for="prodPeriodFilter" style="font-size:0.8rem; font-weight:700; color:var(--text-main); margin:0; white-space:nowrap;">
                                 <i class="fa-solid fa-calendar-days" style="color:var(--primary); margin-right:4px;"></i> Periode KOMTRAX:
                             </label>
-                            <select id="prodPeriodFilter" aria-label="Filter Periode Telematika KOMTRAX" style="border:none; background:transparent; font-weight:700; font-size:0.86rem; color:#0f172a; outline:none; cursor:pointer; padding-right:4px;">
+                            <select id="prodPeriodFilter" aria-label="Filter Periode Telematika KOMTRAX" style="border:none; background:transparent; font-weight:700; font-size:0.82rem; color:var(--text-main); outline:none; cursor:pointer; padding-right:4px;">
                                 <option value="September 2026" selected>September 2026 (Terbaru)</option>
                                 <option value="Agustus 2026">Agustus 2026</option>
                                 <option value="Juli 2026">Juli 2026</option>
@@ -26754,7 +26818,7 @@
                                 <option value="all">Semua Periode (Kumulatif)</option>
                             </select>
                         </div>
-                        <button class="btn btn-primary" onclick="window.exportProductivityReport()"><i class="fa-solid fa-file-csv"></i> Ekspor Laporan Produktivitas</button>
+                        <button class="btn btn-primary" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="window.exportProductivityReport()"><i class="fa-solid fa-file-csv"></i> Ekspor Laporan Produktivitas</button>
                     </div>
                 </div>
 

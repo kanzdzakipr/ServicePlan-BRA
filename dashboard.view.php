@@ -1284,16 +1284,15 @@ try {
 
             <!-- VIEW: CONDITION MONITORING -->
             <div id="view-condition" class="view-section">
-                <div class="cm-page-heading">
-                    <div class="cm-page-heading-copy">
-                        <h1 class="page-title"><i class="fa-solid fa-stethoscope"></i> Condition Monitoring</h1>
-                        <p>Inspeksi komponen kritis per-unit dan tindak lanjut terintegrasi.</p>
-                    </div>
-                    <div class="cm-direct-inspection" role="search" aria-label="Cek inspeksi Dump Truck">
-                        <label for="cm-direct-input"><i class="fa-solid fa-truck-moving" aria-hidden="true"></i><span>Cek inspeksi DT</span></label>
+                <div style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <h1 class="page-title" style="margin:0;">Condition Monitoring</h1>
+                    <div class="cm-direct-inspection" role="search" aria-label="Cek inspeksi Dump Truck" style="background:transparent; border:none; padding:0; box-shadow:none; flex:0 1 auto; max-width:none;">
+                        <label for="cm-direct-input" style="margin:0;"><i class="fa-solid fa-truck-moving" aria-hidden="true"></i><span>Cek inspeksi DT</span></label>
                         <input type="text" id="cm-direct-input" class="form-control" placeholder="Contoh: DT-00049"
+                            style="width:200px; height:34px; margin:0;"
                             onkeydown="if (event.key === 'Enter') ConditionMonitoring.openDirectUnit()">
-                        <button type="button" class="btn btn-primary" onclick="ConditionMonitoring.openDirectUnit()"><i
+                        <button type="button" class="btn btn-primary" style="height:34px; display:inline-flex; align-items:center; gap:6px; padding:0 12px; font-size:0.82rem;"
+                            onclick="ConditionMonitoring.openDirectUnit()"><i
                                 class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Lihat hasil</span></button>
                     </div>
                 </div>
@@ -1305,22 +1304,16 @@ try {
 
             <!-- VIEW: FUEL MANAGEMENT -->
             <div id="view-fuel" class="view-section">
-                <div
-                    style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
                     <div>
-                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-gas-pump"
-                                style="color:var(--primary);"></i> Monitoring & Efisiensi BBM Unit</h1>
-                        <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
-                            Pencatatan Penyaluran (FRM-BBM-01), Deteksi Anomali Konsumsi, Rekonsiliasi Tangki
-                            (FRM-STK-02) & Integration Audit Trail
-                        </p>
+                        <h1 class="page-title" style="margin:0;">Fuel Monitoring</h1>
                     </div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-sm" onclick="openB7FuelInvestigationModal()" style="background:#fff7ed; border:1px solid #fdba74; color:#9a3412; font-weight:700; border-radius:6px; padding:6px 12px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass-chart"></i> Baseline &amp; Investigasi BBM (B7)</button>
-                        <button class="btn btn-primary rbac-create-only" data-rbac-menu="fuel" data-rbac-action="C" onclick="openFuelInputModal()"><i class="fa-solid fa-plus"></i>
-                            Input Pengisian (FRM-BBM-01)</button>
-                        <button class="btn btn-success rbac-create-only" data-rbac-menu="fuel" data-rbac-action="C" onclick="openStockSoundingModal()"><i
-                                class="fa-solid fa-droplet"></i> Sounding Stok (FRM-STK-02)</button>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm" onclick="openB7FuelInvestigationModal()" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:#fff7ed; border:1px solid #fdba74; color:#9a3412; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass-chart"></i> Baseline &amp; Investigasi BBM</button>
+                        <button class="btn btn-primary rbac-create-only" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" data-rbac-menu="fuel" data-rbac-action="C" onclick="openFuelInputModal()"><i class="fa-solid fa-plus"></i>
+                            Input Pengisian</button>
+                        <button class="btn btn-success rbac-create-only" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" data-rbac-menu="fuel" data-rbac-action="C" onclick="openStockSoundingModal()"><i
+                                class="fa-solid fa-droplet"></i> Sounding Stok</button>
                     </div>
                 </div>
 
@@ -1366,85 +1359,74 @@ try {
                     </div>
                 </div>
 
-                <!-- Analytics Reconciliation & Source Data Transparency Banner (Batch F6) -->
-                <div id="fuelReconciliationBanner" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #0284c7; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:0.83rem; color:#334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <div>
-                        <i class="fa-solid fa-circle-check" style="color:#0284c7;"></i>
-                        <strong>Rekonsiliasi Analitik BBM (FRM-BBM-01 & DB):</strong>
-                        <span id="lblFuelSourceRows">Memuat baris log BBM...</span>
-                        <span style="color:#64748b; margin-left:8px;">| Rumus Biaya: <code>Total Liter × Standar Rp 12.000/L</code> | Deviasi Anomali: <code>((LPH - Baseline) / Baseline) &gt; 20%</code></span>
-                    </div>
-                    <div id="lblFuelDataQuality" style="font-weight:600; color:#0f766e;">
-                        <i class="fa-solid fa-database"></i> Sumber Terverifikasi
-                    </div>
-                </div>
-
                 <!-- Synchronized Telemetry Status Strip (6 Columns) -->
-                <div class="telemetry-status-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                <div class="telemetry-status-grid" style="grid-template-columns: repeat(6, minmax(0, 1fr));">
                     <div class="telemetry-metric-item">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Liter Hari Ini</span>
+                            <i class="fa-solid fa-gas-pump" style="color:var(--primary); font-size:0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value" id="kpiFuelToday">2,450 L</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.75rem; color:var(--text-muted);"><i
-                                    class="fa-solid fa-gas-pump"></i> Consumed</span>
+                            <span>Consumed</span>
                         </div>
                     </div>
                     <div class="telemetry-metric-item">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Liter Bulan Ini</span>
+                            <i class="fa-solid fa-droplet" style="color:var(--primary); font-size:0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value" id="kpiFuelMonth">45,200 L</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.75rem; color:var(--text-muted);"><i
-                                    class="fa-solid fa-droplet"></i> MTD Total</span>
+                            <span>MTD Total</span>
                         </div>
                     </div>
                     <div class="telemetry-metric-item">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Biaya BBM Bulan Ini</span>
+                            <i class="fa-solid fa-coins" style="color:var(--success); font-size:0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value font-mono" id="kpiFuelCost"
-                            style="font-size: 1.25rem; color: var(--success);">Rp 542,4 Jt</div>
+                            style="font-size: 1.45rem; color: var(--success);">Rp 542,4 Jt</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.75rem; color:var(--text-muted);"><i class="fa-solid fa-coins"></i>
-                                Valuation</span>
+                            <span>Valuation</span>
                         </div>
                     </div>
                     <div class="telemetry-metric-item" style="cursor:pointer;" onclick="filterFuelByAnomaly('RED')"
                         title="Klik untuk filter unit boros">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Unit Boros (Anomali)</span>
+                            <i class="fa-solid fa-triangle-exclamation" style="color:var(--danger); font-size:0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value font-mono" id="kpiFuelBoros" style="color: var(--danger);">4
                             Unit</div>
                         <div class="telemetry-metric-footer">
-                            <button class="telemetry-action-link"><i class="fa-solid fa-triangle-exclamation"></i>
-                                Filter Anomali</button>
+                            <span>Anomali</span>
+                            <button class="telemetry-action-link">Filter Anomali &rarr;</button>
                         </div>
                     </div>
                     <div class="telemetry-metric-item" style="cursor:pointer;" onclick="filterFuelByStatus('Diajukan')"
                         title="Klik untuk filter transaksi belum diverifikasi">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Belum Diverifikasi</span>
+                            <i class="fa-solid fa-clock-rotate-left" style="color:var(--warning); font-size:0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value font-mono" id="kpiFuelUnverified"
                             style="color: var(--warning);">12 Trx</div>
                         <div class="telemetry-metric-footer">
-                            <button class="telemetry-action-link"><i class="fa-solid fa-clock-rotate-left"></i> Review
-                                Trx</button>
+                            <span>Pending</span>
+                            <button class="telemetry-action-link">Review Trx &rarr;</button>
                         </div>
                     </div>
                     <div class="telemetry-metric-item">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label">Stok Tangki Site</span>
+                            <i class="fa-solid fa-warehouse" style="color:var(--primary); font-size:0.9rem;"></i>
                         </div>
                         <div class="telemetry-metric-value font-mono" id="kpiFuelStock"
-                            style="font-size:1.25rem; color:var(--primary);">32.810 L</div>
+                            style="font-size:1.45rem; color:var(--primary);">32.810 L</div>
                         <div class="telemetry-metric-footer">
-                            <span style="font-size:0.75rem; color:var(--text-muted);"><i
-                                    class="fa-solid fa-warehouse"></i> Storage Tank</span>
+                            <span>Storage Tank</span>
                         </div>
                     </div>
                 </div>
@@ -1499,7 +1481,7 @@ try {
                                 </div>
                             </div>
                             <div class="table-responsive">
-                                <table style="margin: 0; font-size: 0.85rem;" id="fuelTable">
+                                <table class="dashboard-data-table" style="margin: 0; font-size: 0.85rem;" id="fuelTable">
                                     <thead>
                                         <tr>
                                             <th>No. Voucher / Jam</th>
@@ -1528,7 +1510,7 @@ try {
                             <h3 style="margin-bottom:12px; font-size:1.05rem;"><i class="fa-solid fa-warehouse"></i>
                                 Status Tangki Dispensasi & Rekonsiliasi Sounding Fisik</h3>
                             <div class="table-responsive" style="margin-bottom:20px;">
-                                <table style="margin: 0; font-size: 0.88rem;">
+                                <table class="dashboard-data-table" style="margin: 0; font-size: 0.88rem;">
                                     <thead>
                                         <tr>
                                             <th>Kode Tangki / Sumber</th>
@@ -1558,7 +1540,7 @@ try {
                             </div>
 
                             <div class="table-responsive">
-                                <table style="margin: 0; font-size: 0.88rem;">
+                                <table class="dashboard-data-table" style="margin: 0; font-size: 0.88rem;">
                                     <thead>
                                         <tr>
                                             <th>Kategori / Model Unit</th>
