@@ -228,8 +228,8 @@ try {
                         </div>
                         <div class="notification-panel-footer" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                             <small><i class="fa-solid fa-shield-halved"></i> Audit Trail &amp; Activity Log</small>
-                            <button type="button" onclick="openB6EscalationModal()" class="btn btn-sm" style="font-size:0.75rem; padding:3px 8px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412; border-radius:6px; font-weight:700; cursor:pointer;">
-                                <i class="fa-solid fa-clock-rotate-left"></i> Reminder &amp; Eskalasi
+                            <button type="button" onclick="openB6EscalationModal()" class="btn-benchmark-tool" style="font-size:0.75rem; padding:4px 10px;">
+                                <i class="fa-solid fa-clock-rotate-left tool-icon-warning"></i> Reminder &amp; Eskalasi
                             </button>
                         </div>
                     </div>
@@ -248,14 +248,14 @@ try {
                 <div class="profile-wrapper" style="position: relative;">
                     <button type="button" class="btn-profile-avatar" id="btnProfileAvatar"
                         onclick="toggleProfileDropdown(event)" title="Profil Pengguna & Sesi Login">
-                        <img src="https://ui-avatars.com/api/?name=Admin+Manager&background=0284c7&color=fff&font-weight=700"
+                        <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2232%22%20fill%3D%22%230284C7%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2252%25%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Inter%2CSegoe%20UI%2Csans-serif%22%20font-size%3D%2224%22%20font-weight%3D%22700%22%3EAM%3C%2Ftext%3E%3C%2Fsvg%3E"
                             alt="User" id="headerProfileAvatarImg">
                     </button>
                     <!-- Floating Profile Popover Panel -->
                     <div class="profile-dropdown-panel" id="profileDropdownPanel" style="display: none;"
                         onclick="event.stopPropagation()">
                         <div class="profile-dropdown-header">
-                            <img src="https://ui-avatars.com/api/?name=Admin+Manager&background=0284c7&color=fff&font-weight=700"
+                            <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2232%22%20fill%3D%22%230284C7%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2252%25%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Inter%2CSegoe%20UI%2Csans-serif%22%20font-size%3D%2224%22%20font-weight%3D%22700%22%3EAM%3C%2Ftext%3E%3C%2Fsvg%3E"
                                 alt="User" id="profileDropdownAvatarImg" class="profile-dropdown-avatar">
                             <div class="profile-dropdown-info">
                                 <strong id="profileDropdownName">Memuat pengguna...</strong>
@@ -379,19 +379,15 @@ try {
                             <!-- Compact Filter Button & Dropdown Popover -->
                             <div style="display:flex; align-items:center; gap:8px; position:relative;">
                                 <button type="button" id="btnGpsFollowUpToggle" onclick="openGpsFollowUpModal()"
-                                    class="btn btn-sm"
-                                    style="font-size:0.8rem; font-weight:600; padding:5px 10px; display:inline-flex; align-items:center; gap:6px; background:#fff7ed; border:1px solid #fdba74; border-radius:6px; cursor:pointer; color:#9a3412;"
+                                    class="btn-benchmark-tool"
                                     title="Daftar Aset Tanpa GPS, Pemetaan Cartrack &amp; Status Sinkronisasi">
-                                    <i class="fa-solid fa-satellite-dish"></i> GPS &amp; Tanpa GPS
-                                    <span id="gpsFollowUpHeaderBadge"
-                                        style="background:#ea580c; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; display:none;">0</span>
+                                    <i class="fa-solid fa-satellite-dish tool-icon-primary"></i> GPS &amp; Tanpa GPS
+                                    <span id="gpsFollowUpHeaderBadge" class="btn-benchmark-badge badge-alert" style="display:none;">0</span>
                                 </button>
                                 <button type="button" id="btnMapFilterToggle" onclick="toggleMapFilterPopover(event)"
-                                    class="btn btn-sm"
-                                    style="font-size:0.82rem; font-weight:600; padding:5px 12px; display:inline-flex; align-items:center; gap:6px; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; color:#334155; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
-                                    <i class="fa-solid fa-sliders" style="color:var(--primary);"></i> Filter...
-                                    <span id="mapFilterBadge"
-                                        style="background:var(--primary); color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; display:none;">0</span>
+                                    class="btn-benchmark-tool">
+                                    <i class="fa-solid fa-sliders tool-icon-primary"></i> Filter...
+                                    <span id="mapFilterBadge" class="btn-benchmark-badge" style="display:none;">0</span>
                                 </button>
 
                                 <!-- Floating Popover Card -->
@@ -428,8 +424,8 @@ try {
                                         </select>
                                     </div>
 
-                                    <!-- GPS Health Filter -->
-                                    <div class="map-filter-group">
+                                    <!-- GPS Health Filter (used programmatically by quickFilterMapGps pills) -->
+                                    <div class="map-filter-group" style="display:none;">
                                         <label class="map-filter-label">Kesehatan Sinyal GPS:</label>
                                         <select id="mapGpsFilter" class="form-control map-filter-input"
                                             onchange="applyMapFilters()">
@@ -608,57 +604,86 @@ try {
                 <div id="dashAnalyticsPanelsContainer"></div>
             </div>
 
-            <!-- VIEW: MONITORING UNIT (Sesuai Permintaan User) -->
+            <!-- VIEW: MONITORING UNIT -->
             <div id="view-monitoring" class="view-section">
-                <div class="monitoring-title-row" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <div>
-                        <h1 class="page-title" style="margin:0;">View Monitor &amp; Status Harian</h1>
-                        <small style="color:#64748b;">Rekap pagi per proyek, missing report, unit PA &lt; 90%, warning operasional, dan tindak lanjut PIC.</small>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <input type="date" id="b3MonitorDate" class="form-control" style="padding:5px 10px; font-size:0.82rem; border-radius:6px; border:1px solid #cbd5e1;" onchange="loadB3ViewMonitor()">
-                        <button type="button" onclick="openB3DailyStatusModal()" class="btn btn-sm btn-primary" style="font-size:0.82rem; padding:6px 12px;"><i class="fa-solid fa-clipboard-check"></i> Catat Status Harian</button>
-                        <button type="button" onclick="evaluateB3Warnings()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412;"><i class="fa-solid fa-triangle-exclamation"></i> Evaluasi Warning</button>
-                        <button type="button" onclick="openB8ExecutiveExportModal()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; font-weight:700;"><i class="fa-solid fa-file-excel"></i> Laporan &amp; Ekspor (B8)</button>
-                        <button type="button" onclick="openB9TrialGoLiveModal()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 12px; background:#f5f3ff; border:1px solid #c4b5fd; color:#5b21b6; font-weight:700;"><i class="fa-solid fa-rocket"></i> Trial &amp; Go-Live (B9)</button>
-                        <button type="button" onclick="loadB3ViewMonitor()" class="btn btn-sm" style="font-size:0.82rem; padding:6px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;"><i class="fa-solid fa-rotate"></i></button>
+                <div class="monitoring-title-row" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <h1 class="page-title" style="margin:0;">Monitoring Unit</h1>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                        <input type="date" id="b3MonitorDate" class="form-control" style="margin-bottom:0; height:34px; padding:0 10px; font-size:0.82rem; line-height:1.2; border-radius:var(--radius-md); border:1px solid var(--border-strong); width:auto;" onchange="loadB3ViewMonitor()">
+                        <button type="button" onclick="openB3DailyStatusModal()" class="btn btn-sm btn-primary" style="height:34px; display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; padding:0 12px; white-space:nowrap;"><i class="fa-solid fa-clipboard-check"></i> Catat Status Harian</button>
+                        <button type="button" onclick="evaluateB3Warnings()" class="btn-benchmark-tool" style="height:34px; padding:0 12px;"><i class="fa-solid fa-triangle-exclamation tool-icon-warning"></i> Evaluasi Warning</button>
+                        <button type="button" onclick="openB8ExecutiveExportModal()" class="btn-benchmark-tool" style="height:34px; padding:0 12px;"><i class="fa-solid fa-file-excel tool-icon-success"></i> Laporan &amp; Ekspor</button>
+                        <button type="button" onclick="openB9TrialGoLiveModal()" class="btn-benchmark-tool" style="height:34px; padding:0 12px;"><i class="fa-solid fa-rocket tool-icon-primary"></i> Trial &amp; Go-Live</button>
+                        <button type="button" onclick="loadB3ViewMonitor()" class="btn-benchmark-tool" style="height:34px; width:34px; padding:0; justify-content:center;" title="Muat ulang data monitor harian"><i class="fa-solid fa-rotate"></i></button>
                     </div>
                 </div>
 
-                <!-- B3 View Monitor KPI & Status Strip -->
-                <div id="b3MonitorKpiStrip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:14px;">
-                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
-                        <div style="font-size:0.74rem; color:#64748b; font-weight:600;">Aktif / Nonaktif</div>
-                        <div id="b3KpiActiveInactive" style="font-size:1.15rem; font-weight:800; color:#0f172a;">- / -</div>
+                <!-- B3 View Monitor KPI & Status Strip (Executive Dashboard Benchmark) -->
+                <div id="b3MonitorKpiStrip" class="telemetry-status-grid" style="margin-bottom:16px;">
+                    <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Aktif / Nonaktif</span>
+                            <i class="fa-solid fa-circle-check" style="color:var(--success); font-size:0.9rem;"></i>
+                        </div>
+                        <div id="b3KpiActiveInactive" class="telemetry-metric-value tabular-nums">- / -</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-info">Status Harian</span>
+                        </div>
                     </div>
-                    <div style="background:#fff; border:1px solid #fecaca; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('pa90')">
-                        <div style="font-size:0.74rem; color:#b91c1c; font-weight:600;">Unit PA &lt; 90%</div>
-                        <div id="b3KpiBelowPa90" style="font-size:1.15rem; font-weight:800; color:#b91c1c;">-</div>
+                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="switchB3Tab('pa90')">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Unit PA &lt; 90%</span>
+                            <i class="fa-solid fa-gauge-simple" style="color:var(--danger); font-size:0.9rem;"></i>
+                        </div>
+                        <div id="b3KpiBelowPa90" class="telemetry-metric-value tabular-nums" style="color:var(--danger);">-</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-danger">Evaluasi PA</span>
+                            <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                        </div>
                     </div>
-                    <div style="background:#fff; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('recap')">
-                        <div style="font-size:0.74rem; color:#b45309; font-weight:600;">Missing Report Harian</div>
-                        <div id="b3KpiMissingReport" style="font-size:1.15rem; font-weight:800; color:#b45309;">-</div>
+                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="switchB3Tab('recap')">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Missing Report Harian</span>
+                            <i class="fa-solid fa-clipboard-question" style="color:var(--warning); font-size:0.9rem;"></i>
+                        </div>
+                        <div id="b3KpiMissingReport" class="telemetry-metric-value tabular-nums" style="color:var(--warning);">-</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-warning">Belum Lapor</span>
+                            <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                        </div>
                     </div>
-                    <div style="background:#fff; border:1px solid #fed7aa; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="switchB3Tab('warnings')">
-                        <div style="font-size:0.74rem; color:#9a3412; font-weight:600;">Warning Terbuka</div>
-                        <div id="b3KpiOpenWarnings" style="font-size:1.15rem; font-weight:800; color:#9a3412;">-</div>
+                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="switchB3Tab('warnings')">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Warning Terbuka</span>
+                            <i class="fa-solid fa-bell" style="color:var(--danger); font-size:0.9rem;"></i>
+                        </div>
+                        <div id="b3KpiOpenWarnings" class="telemetry-metric-value tabular-nums" style="color:var(--danger);">-</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-danger">Tindak Lanjut</span>
+                            <span class="telemetry-action-link">Detail <i class="fa-solid fa-arrow-right"></i></span>
+                        </div>
                     </div>
-                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
-                        <div style="font-size:0.74rem; color:#64748b; font-weight:600;">WO / Pengadaan Terlambat</div>
-                        <div id="b3KpiOverdueOps" style="font-size:1.05rem; font-weight:800; color:#334155;">- / -</div>
-                        <div id="b3KpiCostRevStatus" style="font-size:0.68rem; color:#64748b; margin-top:2px;">Biaya-Pendapatan: Menunggu B7</div>
+                    <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">WO / Pengadaan Terlambat</span>
+                            <i class="fa-solid fa-clock" style="color:var(--info); font-size:0.9rem;"></i>
+                        </div>
+                        <div id="b3KpiOverdueOps" class="telemetry-metric-value tabular-nums" style="font-size:1.25rem;">- / -</div>
+                        <div class="telemetry-metric-footer">
+                            <span id="b3KpiCostRevStatus" style="font-size:0.72rem; color:var(--text-muted); font-weight:500;">Biaya-Pendapatan: Menunggu B7</span>
+                        </div>
                     </div>
                 </div>
 
                 <!-- B3 View Monitor Tabs Panel -->
-                <div class="panel" style="margin-bottom:14px;">
-                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button type="button" id="b3TabBtnRecap" onclick="switchB3Tab('recap')" class="btn btn-sm btn-primary" style="font-size:0.8rem; padding:5px 10px;">Rekap Pagi &amp; Missing Report</button>
-                            <button type="button" id="b3TabBtnPa90" onclick="switchB3Tab('pa90')" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;">Unit PA &lt; 90%</button>
-                            <button type="button" id="b3TabBtnWarnings" onclick="switchB3Tab('warnings')" class="btn btn-sm" style="font-size:0.8rem; padding:5px 10px; background:#fff; border:1px solid #cbd5e1; color:#334155;">Warning &amp; Tindak Lanjut</button>
+                <div class="panel" style="margin-bottom:16px;">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:0;">
+                        <div class="b3-benchmark-tabs" role="tablist">
+                            <button type="button" id="b3TabBtnRecap" onclick="switchB3Tab('recap')" class="b3-benchmark-tab active"><i class="fa-solid fa-sun"></i> Rekap Pagi &amp; Missing Report</button>
+                            <button type="button" id="b3TabBtnPa90" onclick="switchB3Tab('pa90')" class="b3-benchmark-tab"><i class="fa-solid fa-chart-line"></i> Unit PA &lt; 90%</button>
+                            <button type="button" id="b3TabBtnWarnings" onclick="switchB3Tab('warnings')" class="b3-benchmark-tab"><i class="fa-solid fa-triangle-exclamation"></i> Warning &amp; Tindak Lanjut</button>
                         </div>
-                        <span id="b3MonitorPeriodLabel" style="font-size:0.78rem; color:#64748b;">Periode: -</span>
+                        <span id="b3MonitorPeriodLabel" style="font-size:0.78rem; color:var(--text-muted); padding-bottom:8px;">Periode: -</span>
                     </div>
                     <div class="panel-body" style="padding:12px;">
                         <div id="b3TabRecap" style="display:block;">
@@ -725,11 +750,9 @@ try {
                 </div>
             </div>
 
-            <!-- VIEW: MASTER ASSET (MVP 1) -->
             <!-- VIEW: MASTER ASSET -->
             <div id="view-asset" class="view-section">
-                <div
-                    style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
                     <h1 class="page-title" style="margin:0;">Master Asset Armada</h1>
                     <div>
                         <button class="btn btn-primary rbac-create-only" data-rbac-menu="asset" data-rbac-action="C" onclick="openModal('modalNewAsset')"><i
@@ -875,33 +898,27 @@ try {
 
             <!-- VIEW: WORK ORDER (MVP 2) -->
             <div id="view-wo" class="view-section">
-                <div class="wo-workspace-header">
-                    <div>
-                        <span class="wo-workspace-eyebrow">Corrective maintenance &middot; data WO aktif</span>
-                        <h1 class="page-title">Manajemen Work Order</h1>
-                        <p>WO dipertahankan sebagai tiket kerusakan. Nomor JO lama tidak diubah menjadi SPK secara
-                            otomatis.</p>
-                    </div>
-                    <div class="wo-workspace-actions">
-                        <div class="wo-view-switch" role="group" aria-label="Mode tampilan Work Order">
+                <div style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <h1 class="page-title" style="margin:0;">Manajemen Work Order</h1>
+                    <div class="wo-workspace-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                        <div class="wo-view-switch" role="group" aria-label="Mode tampilan Work Order" style="height:34px; align-items:center;">
                             <button type="button" class="active" data-wo-mode="kanban"
                                 onclick="switchWorkOrderMode('kanban')"><i class="fa-solid fa-table-columns"></i>
                                 Kanban</button>
                             <button type="button" data-wo-mode="table" onclick="switchWorkOrderMode('table')"><i
                                     class="fa-solid fa-table-list"></i> Tabel</button>
                         </div>
-                        <button type="button" class="btn btn-sm" id="btnMechanicMyTasks" onclick="openMechanicMyTasksModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;" title="Tugas Saya Mekanik &amp; Antrean Offline">
-                            <i class="fa-solid fa-wrench"></i> Tugas Saya (Offline)
-                            <span id="offlineQueueHeaderBadge" style="background:#dc2626; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; display:none;">0</span>
+                        <button type="button" class="btn-benchmark-tool" id="btnMechanicMyTasks" onclick="openMechanicMyTasksModal()" style="height:34px; padding:0 12px;" title="Tugas Saya Mekanik &amp; Antrean Offline">
+                            <i class="fa-solid fa-wrench tool-icon-primary"></i> Tugas Saya (Offline)
+                            <span id="offlineQueueHeaderBadge" class="btn-benchmark-badge badge-alert" style="display:none;">0</span>
                         </button>
-                        <button type="button" class="btn btn-sm" id="btnWoDailyRecap" onclick="openWoDailyRecapModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; cursor:pointer;" title="Lihat Rekapitulasi Harian Work Order">
-                            <i class="fa-solid fa-calendar-day" style="color:#2563eb;"></i> Rekap Harian WO
+                        <button type="button" class="btn-benchmark-tool" id="btnWoDailyRecap" onclick="openWoDailyRecapModal()" style="height:34px; padding:0 12px;" title="Lihat Rekapitulasi Harian Work Order">
+                            <i class="fa-solid fa-calendar-day tool-icon-primary"></i> Rekap Harian WO
                         </button>
-                        <a href="api/exports.php?module=work-orders" data-project-export class="btn btn-sm" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-weight:600; border-radius:6px; padding:0 12px; text-decoration:none;" title="Ekspor Work Order sesuai proyek ke CSV">
-                            <i class="fa-solid fa-file-csv" style="color:#16a34a;"></i> Ekspor WO
+                        <a href="api/exports.php?module=work-orders" data-project-export class="btn-benchmark-tool" style="height:34px; padding:0 12px; text-decoration:none;" title="Ekspor Work Order sesuai proyek ke CSV">
+                            <i class="fa-solid fa-file-csv tool-icon-success"></i> Ekspor WO
                         </a>
-                        <button class="btn btn-danger rbac-create-only" data-rbac-menu="wo" data-rbac-action="C" onclick="openNewWOModal()"><i class="fa-solid fa-plus"></i> Buat
-                            Tiket WO</button>
+                        <button type="button" class="btn btn-danger rbac-create-only" data-rbac-menu="wo" data-rbac-action="C" onclick="openNewWOModal()" style="height:34px; display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; padding:0 12px; white-space:nowrap;"><i class="fa-solid fa-plus"></i> Buat Tiket WO</button>
                     </div>
                 </div>
 
@@ -1007,101 +1024,16 @@ try {
                     </div>
                 </div>
 
-                <div class="panel" style="margin-bottom: 20px;">
-                    <div class="panel-header">
-                        <span><i class="fa-solid fa-file-pen"></i> Input Administrasi & Logistik</span>
-                    </div>
-                    <div class="panel-body" style="padding: 16px;">
-                        <div
-                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-
-                            <!-- 1. SPB & No Polisi -->
-                            <div class="panel" style="padding: 16px; margin: 0; background: var(--bg-subtle);">
-                                <h4
-                                    style="margin-top: 0; margin-bottom: 12px; font-size: 0.92rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                                    <i class="fa-solid fa-truck" style="color: var(--primary);"></i> Input SPB & Unit
-                                </h4>
-                                <div class="form-group" style="margin-bottom: 10px;">
-                                    <label
-                                        style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 4px; display: block;">Kode
-                                        Nomor SPB</label>
-                                    <input type="text" class="form-control" placeholder="Contoh: SPB-2026-001">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label
-                                        style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 4px; display: block;">No
-                                        Polisi / Unit</label>
-                                    <input type="text" class="form-control" placeholder="Contoh: B 1234 XYZ / DT-001">
-                                </div>
-                                <button class="btn btn-primary" style="margin-top: 12px; width: 100%;"><i
-                                        class="fa-solid fa-save"></i> Simpan Data SPB</button>
-                            </div>
-
-                            <!-- 2. Sheet Oli -->
-                            <div class="panel" style="padding: 16px; margin: 0; background: var(--bg-subtle);">
-                                <h4
-                                    style="margin-top: 0; margin-bottom: 12px; font-size: 0.92rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                                    <i class="fa-solid fa-oil-can" style="color: var(--warning);"></i> Sheet Oli
-                                    (Pemakaian/Pemasukan)
-                                </h4>
-                                <div class="form-group" style="margin-bottom: 10px;">
-                                    <label
-                                        style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 4px; display: block;">Jenis
-                                        Transaksi</label>
-                                    <select class="form-control">
-                                        <option>Pemakaian Oli</option>
-                                        <option>Pemasukan Oli</option>
-                                    </select>
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label
-                                        style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 4px; display: block;">Upload
-                                        Sheet (Excel/CSV)</label>
-                                    <input type="file" class="form-control" accept=".xlsx,.xls,.csv"
-                                        style="background: white;">
-                                </div>
-                                <button class="btn btn-primary" style="margin-top: 12px; width: 100%;"><i
-                                        class="fa-solid fa-upload"></i> Upload Sheet Oli</button>
-                            </div>
-
-                            <!-- 3. Upload Foto & PDF -->
-                            <div class="panel" style="padding: 16px; margin: 0; background: var(--bg-subtle);">
-                                <h4
-                                    style="margin-top: 0; margin-bottom: 12px; font-size: 0.92rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                                    <i class="fa-solid fa-file-pdf" style="color: var(--danger);"></i> Upload
-                                    Administrasi Logistik
-                                </h4>
-                                <div class="form-group" style="margin-bottom: 10px;">
-                                    <label
-                                        style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 4px; display: block;">Foto
-                                        Barang Keluar & Masuk</label>
-                                    <input type="file" class="form-control" accept="image/*" multiple
-                                        style="background: white;" title="Pilih foto barang masuk/keluar">
-                                </div>
-                                <div class="form-group" style="margin-bottom: 0;">
-                                    <label
-                                        style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 4px; display: block;">Laporan
-                                        PDF Administrasi</label>
-                                    <input type="file" class="form-control" accept=".pdf" style="background: white;">
-                                </div>
-                                <button class="btn btn-primary" style="margin-top: 12px; width: 100%;"><i
-                                        class="fa-solid fa-cloud-arrow-up"></i> Upload Berkas</button>
-                            </div>
-
-                        </div>
-                    </div>
-                </div>
-
-                <div class="warehouse-ledger-heading" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+                <div class="warehouse-ledger-heading" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
                     <div>
-                        <h2 class="page-title" style="margin-bottom:4px; font-size:1.25rem;"><i class="fa-solid fa-book"
+                        <h2 style="margin:0 0 4px 0; font-size:1.12rem; font-weight:800; color:var(--text-main); display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-book"
                                 style="color:var(--primary);"></i> Buku Harian Warehouse</h2>
-                        <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
+                        <p style="color:var(--text-muted); font-size:0.86rem; margin:0;">
                             Data lokal tersinkronisasi dari Bank Data Equipment dan Pemakaian Filter DT Januari 2026
                         </p>
                     </div>
-                    <button type="button" class="btn btn-sm" id="btnB5WarehouseProcurement" onclick="openB5WarehouseProcurementModal()" style="height:38px; display:inline-flex; align-items:center; gap:6px; background:#fff7ed; border:1px solid #fdba74; color:#c2410c; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;" title="Alokasi Stok 2 Cabang, Rekonsiliasi Part &amp; Monitoring Pengadaan SLA &gt; 2 Hari">
-                        <i class="fa-solid fa-truck-fast"></i> Monitoring Pengadaan (SLA &gt; 2 Hari) &amp; Alokasi WO
+                    <button type="button" class="btn-benchmark-tool" id="btnB5WarehouseProcurement" onclick="openB5WarehouseProcurementModal()" title="Alokasi Stok 2 Cabang, Rekonsiliasi Part &amp; Monitoring Pengadaan SLA &gt; 2 Hari">
+                        <i class="fa-solid fa-truck-fast tool-icon-primary"></i> Monitoring Pengadaan (SLA &gt; 2 Hari) &amp; Alokasi WO
                     </button>
                 </div>
 
@@ -1139,28 +1071,22 @@ try {
 
                         <!-- TAB BARANG MASUK -->
                         <div id="logistics-tab-masuk" class="logistics-tab-content active" style="display: block;">
-                            <div class="table-toolbar logistics-data-toolbar"
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                                <div class="search-box logistics-search-box"
-                                    style="flex: 1; max-width: 400px; position: relative;">
-                                    <i class="fa-solid fa-search"
-                                        style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
-                                    <input type="text" id="search-logistics-masuk"
-                                        placeholder="Cari Nama Parts, No SPB, atau Merk..."
-                                        style="width: 100%; padding: 10px 15px 10px 40px; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit;">
+                            <div class="table-toolbar logistics-data-toolbar">
+                                <div class="search-box logistics-search-box">
+                                    <i class="fa-solid fa-search"></i>
+                                    <input type="search" id="search-logistics-masuk"
+                                        placeholder="Cari Nama Parts, No SPB, atau Merk...">
                                 </div>
                                 <div>
-                                    <button class="btn btn-primary" onclick="loadLogisticsData()"
-                                        style="padding: 10px 15px;">
-                                        <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
+                                    <button type="button" class="btn-benchmark-tool" onclick="loadLogisticsData()">
+                                        <i class="fa-solid fa-arrows-rotate tool-icon-primary"></i> Refresh Data
                                     </button>
                                 </div>
                             </div>
 
-                            <div id="logistics-masuk-loader" class="logistics-data-loader"
-                                style="text-align: center; padding: 40px; color: var(--text-light);">
+                            <div id="logistics-masuk-loader" class="logistics-data-loader">
                                 <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
-                                <p style="margin-top: 10px;">Memuat Bank Data Equipment...</p>
+                                <p>Memuat Bank Data Equipment...</p>
                             </div>
 
                             <div class="table-responsive logistics-data-table-wrap">
@@ -1190,28 +1116,22 @@ try {
 
                         <!-- TAB BARANG KELUAR -->
                         <div id="logistics-tab-keluar" class="logistics-tab-content" style="display: none;">
-                            <div class="table-toolbar logistics-data-toolbar"
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                                <div class="search-box logistics-search-box"
-                                    style="flex: 1; max-width: 400px; position: relative;">
-                                    <i class="fa-solid fa-search"
-                                        style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
-                                    <input type="text" id="search-logistics-keluar"
-                                        placeholder="Cari Nama Parts, ID Unit, atau No SPB..."
-                                        style="width: 100%; padding: 10px 15px 10px 40px; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit;">
+                            <div class="table-toolbar logistics-data-toolbar">
+                                <div class="search-box logistics-search-box">
+                                    <i class="fa-solid fa-search"></i>
+                                    <input type="search" id="search-logistics-keluar"
+                                        placeholder="Cari Nama Parts, ID Unit, atau No SPB...">
                                 </div>
                                 <div>
-                                    <button class="btn btn-primary" onclick="loadLogisticsData()"
-                                        style="padding: 10px 15px;">
-                                        <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
+                                    <button type="button" class="btn-benchmark-tool" onclick="loadLogisticsData()">
+                                        <i class="fa-solid fa-arrows-rotate tool-icon-primary"></i> Refresh Data
                                     </button>
                                 </div>
                             </div>
 
-                            <div id="logistics-keluar-loader" class="logistics-data-loader"
-                                style="text-align: center; padding: 40px; color: var(--text-light);">
+                            <div id="logistics-keluar-loader" class="logistics-data-loader">
                                 <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
-                                <p style="margin-top: 10px;">Mengunduh data Barang Keluar...</p>
+                                <p>Mengunduh data Barang Keluar...</p>
                             </div>
 
                             <div class="table-responsive logistics-data-table-wrap">
@@ -1243,23 +1163,17 @@ try {
 
                         <!-- TAB SALDO STOK -->
                         <div id="logistics-tab-stock" class="logistics-tab-content" style="display: none;">
-                            <div class="table-toolbar logistics-data-toolbar"
-                                style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; gap:12px;">
-                                <div class="search-box logistics-search-box"
-                                    style="flex:1; max-width:400px; position:relative;">
-                                    <i class="fa-solid fa-search"
-                                        style="position:absolute; left:15px; top:50%; transform:translateY(-50%); color:var(--text-light);"></i>
-                                    <input type="text" id="search-logistics-stock"
-                                        placeholder="Cari nama parts atau part number..."
-                                        style="width:100%; padding:10px 15px 10px 40px; border:1px solid var(--border-color); border-radius:8px; font-family:inherit;">
+                            <div class="table-toolbar logistics-data-toolbar">
+                                <div class="search-box logistics-search-box">
+                                    <i class="fa-solid fa-search"></i>
+                                    <input type="search" id="search-logistics-stock"
+                                        placeholder="Cari nama parts atau part number...">
                                 </div>
-                                <span style="font-size:0.78rem; color:var(--text-muted);">Periode sumber: 26 April-25
-                                    Mei 2026</span>
+                                <span class="logistics-source-note"><i class="fa-regular fa-calendar"></i> Periode sumber: 26 April–25 Mei 2026</span>
                             </div>
-                            <div id="logistics-stock-loader" class="logistics-data-loader"
-                                style="text-align:center; padding:40px; color:var(--text-light);">
+                            <div id="logistics-stock-loader" class="logistics-data-loader">
                                 <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
-                                <p style="margin-top:10px;">Memuat saldo stok...</p>
+                                <p>Memuat saldo stok...</p>
                             </div>
                             <div class="table-responsive logistics-data-table-wrap">
                                 <table class="table logistics-data-table" id="table-logistics-stock"
@@ -2456,12 +2370,11 @@ try {
             <div id="view-approval" class="view-section">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                     <h1 class="page-title" style="margin:0;">Approval Inbox</h1>
-                    <button type="button" class="btn btn-sm" id="btnOpenProcMonitoringApproval"
-                        onclick="window.openProcurementMonitoringModal()"
-                        style="background:#fff7ed; color:#9a3412; border:1px solid #fdba74; font-weight:700; display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:8px;">
-                        <i class="fa-solid fa-bell-concierge"></i>
+                    <button type="button" class="btn-benchmark-tool" id="btnOpenProcMonitoringApproval"
+                        onclick="window.openProcurementMonitoringModal()">
+                        <i class="fa-solid fa-bell-concierge tool-icon-warning"></i>
                         <span>Monitoring Pengadaan (SLA &gt; <span class="proc-sla-days-label">2</span> Hari)</span>
-                        <span id="approvalProcStagnantBadge" class="badge badge-danger" style="display:none; font-size:0.74rem;">0</span>
+                        <span id="approvalProcStagnantBadge" class="btn-benchmark-badge badge-alert" style="display:none;">0</span>
                     </button>
                 </div>
                 <div class="panel">
@@ -17246,16 +17159,7 @@ try {
                     const btn = document.getElementById('b3TabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
                     if (panel) panel.style.display = t === tab ? 'block' : 'none';
                     if (btn) {
-                        btn.className = t === tab ? 'btn btn-sm btn-primary' : 'btn btn-sm';
-                        if (t !== tab) {
-                            btn.style.background = '#fff';
-                            btn.style.border = '1px solid #cbd5e1';
-                            btn.style.color = '#334155';
-                        } else {
-                            btn.style.background = '';
-                            btn.style.border = '';
-                            btn.style.color = '';
-                        }
+                        btn.classList.toggle('active', t === tab);
                     }
                 });
             }

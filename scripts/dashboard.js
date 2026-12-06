@@ -3011,6 +3011,10 @@
     if (!module) return;
     loadReportReferences();
     module.innerHTML = `
+            <div style="margin-bottom:14px;">
+                <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-file-invoice" style="color:var(--primary);"></i> Laporan &amp; Form</h1>
+                <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">Pilih form standar operasional, impor dokumen, tinjau riwayat arsip, atau cetak laporan resmi PT BRA.</p>
+            </div>
             <nav class="report-view-tabs" aria-label="Navigasi laporan">
                 <button class="report-view-tab active" type="button" role="tab" aria-selected="true" data-report-panel="templates">
                     <i class="fa-regular fa-file-lines"></i> Template Form
@@ -3030,7 +3034,7 @@
             <section class="catalog-workspace" id="reportCatalog">
                 <div class="report-heading">
                     <div>
-                        <h1>Laporan & Form</h1>
+                        <h2 style="font-size:1.02rem; font-weight:700; color:var(--text-main); margin:0 0 2px 0;">Katalog Template Form</h2>
                         <p>Pilih form, lengkapi data, lalu simpan atau cetak laporan.</p>
                     </div>
                     <div class="report-counter">
@@ -8662,8 +8666,8 @@
     root.innerHTML = `
             <div class="sl-shell">
                 <header class="sl-page-header">
-                    <div><span class="sl-eyebrow">WAREHOUSE · PROCUREMENT · MAINTENANCE</span><h1>Spare Part & Logistik</h1><p>Tabulasi kebutuhan per unit, ketersediaan, SPB, pengadaan, dan dampaknya terhadap kesiapan alat.</p></div>
-                    <div class="sl-modal-actions"><button type="button" class="sl-access-button" data-sl-action="open-master-catalog" style="background:#2563eb; color:#fff; border:none; margin-right:6px;"><i class="fa-solid fa-boxes-stacked"></i><span>Katalog Master Part</span></button><button type="button" data-sl-action="procurement-monitoring" style="background:#fff7ed; color:#9a3412; border:1px solid #fdba74; font-weight:700;"><i class="fa-solid fa-bell-concierge"></i><span>Monitoring SLA</span><span id="slProcStagnantBadge" class="badge badge-danger" style="display:none; margin-left:4px; font-size:0.7rem;">0</span></button><button type="button" data-sl-action="unfulfilled"><i class="fa-solid fa-hourglass-half"></i><span>Part belum terpenuhi</span></button><a class="sl-access-button" href="api/exports.php?module=unfulfilled-parts" data-project-export><i class="fa-solid fa-file-csv"></i>Ekspor aging</a></div>
+                    <div><span class="sl-eyebrow">WAREHOUSE · PROCUREMENT · MAINTENANCE</span><h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-boxes-stacked" style="color:var(--primary);"></i> Spare Part &amp; Logistik</h1><p>Tabulasi kebutuhan per unit, ketersediaan, SPB, pengadaan, dan dampaknya terhadap kesiapan alat.</p></div>
+                    <div class="sl-modal-actions"><button type="button" class="btn btn-primary btn-sm" data-sl-action="open-master-catalog" style="display:inline-flex; align-items:center; gap:6px;"><i class="fa-solid fa-boxes-stacked"></i><span>Katalog Master Part</span></button><button type="button" class="btn-benchmark-tool" data-sl-action="procurement-monitoring"><i class="fa-solid fa-bell-concierge tool-icon-warning"></i><span>Monitoring SLA</span><span id="slProcStagnantBadge" class="btn-benchmark-badge badge-alert" style="display:none;">0</span></button><button type="button" class="btn-benchmark-tool" data-sl-action="unfulfilled"><i class="fa-solid fa-hourglass-half tool-icon-primary"></i><span>Part belum terpenuhi</span></button><a class="btn-benchmark-tool" href="api/exports.php?module=unfulfilled-parts" data-project-export style="text-decoration:none;"><i class="fa-solid fa-file-csv tool-icon-success"></i><span>Ekspor aging</span></a></div>
                 </header>
                 ${renderKpis()}
                 ${renderToolbar()}
@@ -21158,12 +21162,12 @@
             <div class="pm-page-header">
                 <div>
                     <div class="pm-eyebrow">Maintenance Planning · M05</div>
-                    <h1>Preventive Maintenance Control Center</h1>
+                    <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-regular fa-calendar-check" style="color:var(--primary);"></i> Preventive Maintenance Control Center</h1>
                     <p>Forecast interval HM/KM, realisasi service, kualitas histori, dan kesiapan referensi filter dalam satu tampilan kerja planner.</p>
                 </div>
                 <div class="pm-header-actions">
-                    <button class="pm-button primary" id="pmEnrollUnitButton" style="background:#0284c7; border-color:#0284c7;"><i class="fa-solid fa-calendar-plus"></i> Masukkan Unit ke Tabel PM</button>
-                    <button class="pm-button primary" id="pmAddAssetButton" style="background:#16a34a; border-color:#16a34a;" onclick="window.openModal ? window.openModal('modalNewAsset') : null"><i class="fa-solid fa-plus"></i> Tambah Unit Baru</button>
+                    <button class="pm-button primary" id="pmEnrollUnitButton" style="background:var(--primary); border-color:var(--primary);"><i class="fa-solid fa-calendar-plus"></i> Masukkan Unit ke Tabel PM</button>
+                    <button class="pm-button primary" id="pmAddAssetButton" style="background:var(--success); border-color:var(--success);" onclick="window.openModal ? window.openModal('modalNewAsset') : null"><i class="fa-solid fa-plus"></i> Tambah Unit Baru</button>
                     <button class="pm-button secondary" id="pmMethodButton"><i class="fa-solid fa-calculator"></i> Metodologi</button>
                     <button class="pm-button secondary" id="pmPreviewNextMonth"><i class="fa-solid fa-eye"></i> Preview Bulan Depan</button>
                     <button class="pm-button secondary" id="pmPublishNextMonth"><i class="fa-solid fa-calendar-check"></i> Publish Bulan Depan</button>
@@ -23694,7 +23698,7 @@
                 <!-- Header -->
                 <div class="pk-header">
                     <div class="pk-header-title">
-                        <h2><i class="fa-solid fa-users-gear text-primary"></i> Manajemen People, Performa & KPI Tim Maintenance</h2>
+                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-users-gear" style="color:var(--primary);"></i> Manajemen People, Performa &amp; KPI Tim Maintenance</h1>
                         <p>Integrasi terpadu Penilaian Head of Equipment, Produktivitas Mekanik, Evaluasi Planner, dan Audit Lembur SPL</p>
                     </div>
                     <div class="pk-header-controls">
@@ -25685,7 +25689,7 @@
                 <!-- Header -->
                 <div class="hse-header">
                     <div class="hse-header-title">
-                        <h2><i class="fa-solid fa-triangle-exclamation text-danger"></i> Manajemen HSE & Laporan Insiden Kecelakaan Unit</h2>
+                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);"></i> Manajemen HSE &amp; Laporan Insiden Kecelakaan Unit</h1>
                         <p>Pencatatan resmi insiden, kronologi, kondisi lingkungan, analisa akar penyebab, dan kontrol penahanan unit (ACCIDENT_HOLD)</p>
                     </div>
                     <div style="display:flex; gap:10px;">
@@ -26734,7 +26738,7 @@
                 <!-- Header -->
                 <div class="prod-header">
                     <div class="prod-header-title">
-                        <h2><i class="fa-solid fa-chart-line text-primary"></i> Manajemen Produktivitas & Fleet Availability (Telematics & KPI)</h2>
+                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> Manajemen Produktivitas &amp; Fleet Availability (Telematics &amp; KPI)</h1>
                         <p>Monitoring Physical Availability (PA), Use of Availability (UA), Rekonsiliasi Telematika KOMTRAX, dan Audit Fleet Standby</p>
                     </div>
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -28618,88 +28622,99 @@
     if (!container) return;
 
     container.innerHTML = `
-            <div class="p2h-container">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <div>
-                        <h1 class="page-title" style="margin-bottom:5px;">Modul Inspeksi & Pelaksanaan Perawatan Harian (P2H)</h1>
-                        <p style="color:var(--text-muted); font-size:0.9rem;">Pemeriksaan Kesiapan Alat Berat Sebelum & Sesudah Operasi Berdasarkan SOP Enterprise PT BRA.</p>
-                    </div>
-                    <div style="display:flex; gap:10px;">
-                        <button class="btn btn-primary" onclick="window.switchP2HTab('form')">
+            <div class="p2h-container" style="gap:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                    <h1 class="page-title" style="margin:0;">Inspeksi &amp; P2H</h1>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                        <button type="button" class="btn btn-primary" onclick="window.switchP2HTab('form')" style="height:34px; display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; padding:0 12px; white-space:nowrap;">
                             <i class="fa-solid fa-plus-circle"></i> Input P2H Baru
                         </button>
-                        <button class="btn" style="background:#6c757d; color:#fff;" onclick="window.exportP2HReport()">
-                            <i class="fa-solid fa-file-excel"></i> Ekspor CSV
+                        <button type="button" class="btn-benchmark-tool" onclick="window.exportP2HReport()" style="height:34px; padding:0 12px;">
+                            <i class="fa-solid fa-file-excel tool-icon-success"></i> Ekspor CSV
                         </button>
                     </div>
                 </div>
 
-                <!-- KPI Summary Cards -->
-                <div class="p2h-kpi-grid">
-                    <div class="p2h-kpi-card info">
-                        <div class="p2h-kpi-info">
-                            <h4>Total P2H Bulan Ini</h4>
-                            <div class="value" id="p2hKpiTotal">142</div>
+                <!-- KPI Summary Cards (Executive Dashboard Benchmark) -->
+                <div class="telemetry-status-grid" style="margin-bottom:20px;">
+                    <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Total P2H Bulan Ini</span>
+                            <i class="fa-solid fa-clipboard-check" style="color:var(--info); font-size:0.9rem;"></i>
                         </div>
-                        <div class="p2h-kpi-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+                        <div class="telemetry-metric-value tabular-nums" id="p2hKpiTotal">142</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-info">Semua Inspeksi</span>
+                        </div>
                     </div>
-                    <div class="p2h-kpi-card pass">
-                        <div class="p2h-kpi-info">
-                            <h4>Lulus Operasional (PASS)</h4>
-                            <div class="value" id="p2hKpiPass">134</div>
+                    <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Lulus Operasional (PASS)</span>
+                            <i class="fa-solid fa-circle-check" style="color:var(--success); font-size:0.9rem;"></i>
                         </div>
-                        <div class="p2h-kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="telemetry-metric-value tabular-nums" id="p2hKpiPass" style="color:var(--success);">134</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-success">Siap Operasi</span>
+                        </div>
                     </div>
-                    <div class="p2h-kpi-card fail">
-                        <div class="p2h-kpi-info">
-                            <h4>Critical Fail (Auto-WO)</h4>
-                            <div class="value" id="p2hKpiFail">5</div>
+                    <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Critical Fail (Auto-WO)</span>
+                            <i class="fa-solid fa-triangle-exclamation" style="color:var(--danger); font-size:0.9rem;"></i>
                         </div>
-                        <div class="p2h-kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="telemetry-metric-value tabular-nums" id="p2hKpiFail" style="color:var(--danger);">5</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-danger">Butuh Perbaikan</span>
+                        </div>
                     </div>
-                    <div class="p2h-kpi-card warn">
-                        <div class="p2h-kpi-info">
-                            <h4>Peringatan (Warning)</h4>
-                            <div class="value" id="p2hKpiWarn">3</div>
+                    <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-header">
+                            <span class="telemetry-metric-label">Peringatan (Warning)</span>
+                            <i class="fa-solid fa-wrench" style="color:var(--warning); font-size:0.9rem;"></i>
                         </div>
-                        <div class="p2h-kpi-icon"><i class="fa-solid fa-wrench"></i></div>
+                        <div class="telemetry-metric-value tabular-nums" id="p2hKpiWarn" style="color:var(--warning);">3</div>
+                        <div class="telemetry-metric-footer">
+                            <span class="badge badge-warning">Dalam Pantauan</span>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Navigation Tabs -->
                 <div class="panel" style="margin-bottom: 0;">
-                    <div class="p2h-nav-tabs">
-                        <button class="p2h-tab-btn active" id="p2hTabBtnHistory" onclick="window.switchP2HTab('history')">
-                            <i class="fa-solid fa-list-check"></i> Riwayat & Tabulasi P2H
-                        </button>
-                        <button class="p2h-tab-btn" id="p2hTabBtnForm" onclick="window.switchP2HTab('form')">
-                            <i class="fa-solid fa-pen-to-square"></i> Formulir Pengisian P2H
-                        </button>
-                        <button class="p2h-tab-btn" id="p2hTabBtnSop" onclick="window.switchP2HTab('sop')">
-                            <i class="fa-solid fa-book"></i> Acuan SOP & Checksheet Material
-                        </button>
+                    <div class="panel-header" style="padding: 0 12px;">
+                        <div class="p2h-nav-tabs" style="margin-bottom:0; border-bottom:none;">
+                            <button class="p2h-tab-btn active" id="p2hTabBtnHistory" onclick="window.switchP2HTab('history')">
+                                <i class="fa-solid fa-list-check"></i> Riwayat & Tabulasi P2H
+                            </button>
+                            <button class="p2h-tab-btn" id="p2hTabBtnForm" onclick="window.switchP2HTab('form')">
+                                <i class="fa-solid fa-pen-to-square"></i> Formulir Pengisian P2H
+                            </button>
+                            <button class="p2h-tab-btn" id="p2hTabBtnSop" onclick="window.switchP2HTab('sop')">
+                                <i class="fa-solid fa-book"></i> Acuan SOP & Checksheet Material
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="panel-body" style="padding: 20px;">
+                    <div class="panel-body" style="padding: 0;">
                         <!-- TAB 1: HISTORY -->
                         <div id="p2hSectionHistory">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
-                                <div class="search-bar" style="max-width:300px; width:100%;">
-                                    <input type="text" id="searchP2HHistory" placeholder="Cari Unit ID, Operator, atau Site..." onkeyup="window.filterP2HHistoryTable()" style="width:100%;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:10px; background:var(--bg-subtle);">
+                                <div class="search-bar" style="max-width:300px; width:100%; margin:0;">
+                                    <input type="text" id="searchP2HHistory" placeholder="Cari Unit ID, Operator, atau Site..." onkeyup="window.filterP2HHistoryTable()" style="width:100%; margin:0;">
                                 </div>
-                                <div style="display:flex; gap:10px; align-items:center;">
-                                    <label style="font-size:0.85rem; font-weight:bold;">Filter Status:</label>
-                                    <select id="filterP2HStatus" class="form-control" style="width:auto; margin-bottom:0;" onchange="window.filterP2HHistoryTable()">
+                                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                    <label for="filterP2HStatus" style="font-size:0.82rem; font-weight:600; color:var(--text-secondary); margin:0;">Status:</label>
+                                    <select id="filterP2HStatus" class="form-control" style="width:auto; margin-bottom:0; height:34px; padding:0 10px; font-size:0.82rem;" onchange="window.filterP2HHistoryTable()">
                                         <option value="ALL">Semua Status</option>
                                         <option value="PASS">LULUS (PASS)</option>
                                         <option value="FAIL">GAGAL (CRITICAL FAIL)</option>
                                     </select>
-                                    <button class="btn btn-sm" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;" onclick="showView('archive'); window.switchArchiveTab('p2h');"><i class="fa-solid fa-box-archive"></i> Lihat Arsip</button>
+                                    <button type="button" class="btn-benchmark-tool" style="height:34px; padding:0 12px;" onclick="showView('archive'); window.switchArchiveTab('p2h');"><i class="fa-solid fa-box-archive tool-icon-primary"></i> Lihat Arsip</button>
                                 </div>
                             </div>
 
-                            <div class="table-responsive">
-                                <table id="tbP2HHistory" style="width:100%;">
+                            <div class="table-responsive dashboard-data-table-wrap">
+                                <table id="tbP2HHistory" class="dashboard-data-table" style="width:100%; table-layout:auto;">
                                     <thead>
                                         <tr>
                                             <th>No. Tiket P2H</th>
@@ -28721,7 +28736,7 @@
                         </div>
 
                         <!-- TAB 2: FORM INPUT -->
-                        <div id="p2hSectionForm" style="display:none;">
+                        <div id="p2hSectionForm" style="display:none; padding:20px;">
                             <div class="p2h-form-header">
                                 <div>
                                     <label style="font-size:0.85rem; font-weight:bold;">Pilih Unit Alat Berat (*)</label>
@@ -28785,7 +28800,7 @@
                         </div>
 
                         <!-- TAB 3: SOP REFERENCE -->
-                        <div id="p2hSectionSop" style="display:none;">
+                        <div id="p2hSectionSop" style="display:none; padding:20px;">
                             <h3 style="margin-bottom:15px;"><i class="fa-solid fa-book-open"></i> Katalog SOP & Acuan Checksheet Material</h3>
                             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:15px;">
                                 <div style="border:1px solid var(--p2h-border); border-radius:8px; padding:15px; background:#fff;">

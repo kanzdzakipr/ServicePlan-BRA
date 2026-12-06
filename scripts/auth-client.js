@@ -86,12 +86,22 @@
         throw new Error('Logout gagal');
     }
 
+    function buildInitialsAvatarDataUri(name) {
+        const parts = String(name || 'User').trim().split(/\s+/).filter(Boolean);
+        const initials = (parts.length >= 2
+            ? (parts[0][0] + parts[parts.length - 1][0])
+            : String(parts[0] || 'U').slice(0, 2)
+        ).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'U';
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#0284C7"/><text x="50%" y="52%" dominant-baseline="central" text-anchor="middle" fill="#FFFFFF" font-family="Inter,Segoe UI,sans-serif" font-size="24" font-weight="700">${initials}</text></svg>`;
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         authReady.then(function (auth) {
             window.authenticatedUser = auth.user;
             const displayName = auth.user.full_name || auth.user.username;
             const displayRole = auth.user.primary_role || '';
-            const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=0284c7&color=fff&font-weight=700`;
+            const avatarUrl = buildInitialsAvatarDataUri(displayName);
 
             const profileName = document.getElementById('authenticatedUserName');
             const profileRole = document.getElementById('authenticatedUserRole');

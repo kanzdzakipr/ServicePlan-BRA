@@ -1,30 +1,42 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
-/* FleetMonitor Global Semantic Design Tokens */
+/* FleetMonitor Global Semantic Design Tokens (Executive Dashboard Benchmark) */
 :root {
+    /* Typography Tokens */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+
     /* Brand Sidebar Palette */
     --bg-sidebar: #343a40;
     --bg-sidebar-header: #23272b;
     --bg-sidebar-active: #0F172A; /* Deep Navy Blue for Active Menu */
     --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
 
-    /* Primary Blue Accent Family */
-    --primary: #007bff;
-    --primary-hover: #0056b3;
-    --primary-active: #004085;
-    --primary-subtle: #EFF6FF;
-    --primary-border: #BFDBFE;
+    /* Primary Blue Accent Family (Unified Corporate Sky-Ocean Blue) */
+    --primary: #0284C7;
+    --primary-hover: #0369A1;
+    --primary-active: #075985;
+    --primary-dark: #075985;
+    --primary-subtle: #F0F9FF;
+    --primary-border: #BAE6FD;
 
     /* Neutral Family */
     --bg-body: #F8FAFC;
+    --bg-app: #F8FAFC;
     --bg-surface: #FFFFFF;
+    --bg-card: #FFFFFF;
     --bg-subtle: #F1F5F9;
+    --bg-hover: #F1F5F9;
+    --bg-muted: #F1F5F9;
     --text-main: #0F172A;
+    --text-dark: #0F172A;
     --text-secondary: #475569;
     --text-muted: #64748B;
+    --text-light: #64748B;
     --border: #E2E8F0;
     --border-strong: #CBD5E1;
-    --border-focus: #2563EB;
+    --border-color: #CBD5E1;
+    --border-focus: #0284C7;
 
     /* Operational Status Colors */
     --success: #16A34A;
@@ -40,7 +52,7 @@
     --dark: #343a40;
     --light: #F8FAFC;
 
-    /* Layout & Sizing Primitives */
+    /* Layout, Radius & Z-Index Primitives */
     --sidebar-width: 260px;
     --sidebar-collapsed-width: 64px;
     --header-height: 56px;
@@ -48,7 +60,11 @@
     --radius-sm: 4px;
     --radius-md: 6px;
     --radius-lg: 8px;
+    --radius-panel: 8px;
     --shadow-subtle: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+    --z-dropdown: 1000;
+    --z-sticky: 1020;
+    --z-popover: 1050;
 }
 
 * {
@@ -207,11 +223,12 @@
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     background-color: var(--bg-body);
     color: var(--text-main);
     display: flex;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -250,6 +267,52 @@ body {
     background-color: var(--bg-subtle);
     border-color: var(--primary);
     color: var(--primary);
+}
+
+/* Unified Benchmark Header & Toolbar Action Button */
+.btn-benchmark-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    box-shadow: var(--shadow-subtle);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.btn-benchmark-tool:hover {
+    background-color: var(--bg-subtle);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.btn-benchmark-tool .tool-icon-primary { color: var(--primary); }
+.btn-benchmark-tool .tool-icon-warning { color: var(--warning); }
+.btn-benchmark-tool .tool-icon-success { color: var(--success); }
+.btn-benchmark-tool .tool-icon-danger { color: var(--danger); }
+
+.btn-benchmark-badge {
+    background-color: var(--primary);
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    line-height: 1.3;
+}
+
+.btn-benchmark-badge.badge-alert {
+    background-color: var(--danger);
 }
 
 /* Monospace & Numerical Data Utility */
@@ -2209,16 +2272,17 @@ body.sidebar-collapsed .sidebar-menu li a i {
 /* Laporan & Form module
    Scoped to #reportModule so the existing dashboard remains unchanged. */
 #reportModule {
-    --report-primary: #2457c5;
-    --report-primary-dark: #173f99;
-    --report-ink: #172033;
-    --report-muted: #657083;
-    --report-line: #dfe4ec;
-    --report-soft: #f6f8fc;
-    --report-success: #16855b;
-    max-width: 1380px;
-    margin: 0 auto;
-    color: var(--report-ink);
+    --report-primary: var(--primary);
+    --report-primary-dark: var(--primary-active);
+    --report-ink: var(--text-main);
+    --report-muted: var(--text-muted);
+    --report-line: var(--border);
+    --report-soft: var(--bg-subtle);
+    --report-success: var(--success);
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    color: var(--text-main);
 }
 
 /* ========================================================================== */
@@ -8937,20 +9001,21 @@ body.cm-modal-open {
 }
 /* Preventive Maintenance module — scoped to avoid changing existing views. */
 #preventiveMaintenanceModule {
-    --pm-blue: #2457c5;
-    --pm-blue-dark: #183f99;
-    --pm-ink: #172033;
-    --pm-muted: #667186;
-    --pm-border: #dfe4ec;
-    --pm-surface: #fff;
-    --pm-soft: #f6f8fc;
-    --pm-green: #17855c;
-    --pm-amber: #d88a0a;
-    --pm-red: #d83b4b;
-    --pm-purple: #7449b8;
-    color: var(--pm-ink);
-    margin: 0 auto;
-    max-width: 1450px;
+    --pm-blue: var(--primary);
+    --pm-blue-dark: var(--primary-active);
+    --pm-ink: var(--text-main);
+    --pm-muted: var(--text-muted);
+    --pm-border: var(--border);
+    --pm-surface: var(--bg-surface);
+    --pm-soft: var(--bg-subtle);
+    --pm-green: var(--success);
+    --pm-amber: var(--warning);
+    --pm-red: var(--danger);
+    --pm-purple: #6366f1;
+    color: var(--text-main);
+    margin: 0;
+    width: 100%;
+    max-width: none;
 }
 
 #preventiveMaintenanceModule button,
@@ -12961,12 +13026,12 @@ body.cm-modal-open {
    ========================================================================== */
 
 :root {
-    --p2h-pass: #28a745;
-    --p2h-fail: #dc3545;
-    --p2h-warn: #ffc107;
-    --p2h-bg: #f8f9fa;
-    --p2h-border: #dee2e6;
-    --p2h-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --p2h-pass: var(--success);
+    --p2h-fail: var(--danger);
+    --p2h-warn: var(--warning);
+    --p2h-bg: var(--bg-subtle);
+    --p2h-border: var(--border);
+    --p2h-card-shadow: var(--shadow-subtle);
 }
 
 .p2h-container {
@@ -15137,21 +15202,22 @@ body.sl-modal-open {
 }
 
 .sl-shell {
-    --sl-border: #dce4ee;
-    --sl-ink: #172033;
-    --sl-muted: #66758b;
-    --sl-soft: #f7f9fc;
-    margin: 0 auto;
-    max-width: 1480px;
-    padding-bottom: 30px;
+    --sl-border: var(--border);
+    --sl-ink: var(--text-main);
+    --sl-muted: var(--text-muted);
+    --sl-soft: var(--bg-subtle);
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    padding-bottom: 24px;
 }
 
 .sl-eyebrow {
-    color: #2457c5;
+    color: var(--primary);
     display: block;
-    font-size: .64rem;
-    font-weight: 850;
-    letter-spacing: .08em;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
     margin-bottom: 4px;
     text-transform: uppercase;
 }
@@ -18227,13 +18293,13 @@ body.sl-modal-open {
 }
 
 #view-fuel .page-title {
-    color: #0f172a;
-    font-size: 1.65rem;
+    color: var(--text-main);
+    font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 #view-fuel .page-title i {
@@ -18414,13 +18480,13 @@ body.sl-modal-open {
 }
 
 #view-settings .page-title {
-    color: #0f172a;
-    font-size: 1.65rem;
+    color: var(--text-main);
+    font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 #view-settings .page-title i {
@@ -22351,13 +22417,13 @@ body.sl-modal-open {
 
 .wo-tab-btn:hover {
     color: var(--primary);
-    background: rgba(0, 123, 255, 0.04);
+    background: rgba(2, 132, 199, 0.05);
 }
 
 .wo-tab-btn.active {
     color: var(--primary);
     border-bottom-color: var(--primary);
-    background: rgba(0, 123, 255, 0.06);
+    background: rgba(2, 132, 199, 0.08);
 }
 
 .wo-tab-pane {
@@ -23367,7 +23433,7 @@ body.sl-modal-open {
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
-    font-family: Arial, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     font-size: 0.79rem;
     line-height: 1.4;
 }
@@ -23510,7 +23576,7 @@ body.sl-modal-open {
 #assetTableBody td > strong {
     display: block !important;
     color: #0f172a !important;
-    font-family: Arial, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     font-size: 0.82rem !important;
     font-weight: 700 !important;
     line-height: 1.35 !important;
@@ -23553,7 +23619,7 @@ body.sl-modal-open {
     border: 1px solid #a7f3d0 !important;
     border-radius: 4px !important;
     color: #065f46 !important;
-    font-family: Arial, "Segoe UI", sans-serif !important;
+    font-family: var(--font-sans) !important;
     font-size: 0.74rem !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
@@ -25431,4 +25497,139 @@ body.sl-modal-open {
         max-height: 94vh;
         overflow-y: auto;
     }
+}
+
+/* ==========================================================================
+   Executive Dashboard Design System Benchmark — Global Menu & Submenu Unification
+   ========================================================================== */
+
+/* 1. Unified Page Titles Across All 16 Views */
+.page-title,
+.pm-page-header h1.page-title,
+.sl-page-header h1.page-title,
+.pk-header-title h1.page-title,
+.hse-header-title h1.page-title,
+.prod-header-title h1.page-title {
+    font-family: var(--font-sans);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 2. Unified Horizontal Submenu Tab Bars (.asset-tabs Benchmark) */
+.asset-tabs,
+.p2h-nav-tabs,
+.pm-tabs,
+.report-view-tabs,
+.pk-nav-tabs,
+.hse-nav-tabs,
+.prod-nav-tabs,
+.logistics-ledger-tabs,
+.b3-benchmark-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background-color: var(--bg-surface);
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding: 6px 10px 0 10px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.panel-header > .asset-tabs,
+.panel-body > .logistics-ledger-tabs,
+.panel-header > .b3-benchmark-tabs {
+    margin-bottom: 0;
+    padding-left: 4px;
+    padding-right: 4px;
+    background-color: transparent;
+}
+
+.asset-tab,
+.p2h-nav-tabs .p2h-tab-btn,
+.pm-tabs .pm-tab,
+.report-view-tabs .report-view-tab,
+.pk-nav-tabs .pk-tab-btn,
+.hse-nav-tabs .hse-tab-btn,
+.prod-nav-tabs .prod-tab-btn,
+.logistics-ledger-tabs button,
+.b3-benchmark-tabs .b3-benchmark-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.asset-tab:hover,
+.p2h-nav-tabs .p2h-tab-btn:hover,
+.pm-tabs .pm-tab:hover,
+.report-view-tabs .report-view-tab:hover,
+.pk-nav-tabs .pk-tab-btn:hover,
+.hse-nav-tabs .hse-tab-btn:hover,
+.prod-nav-tabs .prod-tab-btn:hover,
+.logistics-ledger-tabs button:hover,
+.b3-benchmark-tabs .b3-benchmark-tab:hover {
+    color: var(--primary);
+    background-color: var(--bg-subtle);
+}
+
+.asset-tab.active,
+.p2h-nav-tabs .p2h-tab-btn.active,
+.pm-tabs .pm-tab.active,
+.report-view-tabs .report-view-tab.active,
+.pk-nav-tabs .pk-tab-btn.active,
+.hse-nav-tabs .hse-tab-btn.active,
+.prod-nav-tabs .prod-tab-btn.active,
+.logistics-ledger-tabs button.active,
+.b3-benchmark-tabs .b3-benchmark-tab.active {
+    color: var(--primary);
+    background-color: var(--primary-subtle);
+    border-bottom-color: var(--primary);
+    font-weight: 700;
+    box-shadow: none;
+}
+
+/* Tab Counter Pill Inside Unified Tabs */
+.report-view-tab span[id^="report"],
+.pm-tab span,
+.logistics-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    background-color: var(--bg-subtle);
+    color: var(--text-secondary);
+}
+
+.report-view-tab.active span[id^="report"],
+.pm-tab.active span,
+.logistics-ledger-tabs button.active .logistics-tab-count {
+    background-color: var(--primary-border);
+    color: var(--primary-active);
 }
