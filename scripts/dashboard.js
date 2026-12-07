@@ -3012,8 +3012,7 @@
     loadReportReferences();
     module.innerHTML = `
             <div style="margin-bottom:14px;">
-                <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-file-invoice" style="color:var(--primary);"></i> Laporan &amp; Form</h1>
-                <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">Pilih form standar operasional, impor dokumen, tinjau riwayat arsip, atau cetak laporan resmi PT BRA.</p>
+                <h1 class="page-title" style="margin:0;">Laporan &amp; Form</h1>
             </div>
             <nav class="report-view-tabs" aria-label="Navigasi laporan">
                 <button class="report-view-tab active" type="button" role="tab" aria-selected="true" data-report-panel="templates">
@@ -23761,20 +23760,19 @@
     container.innerHTML = `
             <div class="pk-container">
                 <!-- Header -->
-                <div class="pk-header">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:2px;">
                     <div class="pk-header-title">
-                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-users-gear" style="color:var(--primary);"></i> Manajemen People, Performa &amp; KPI Tim Maintenance</h1>
-                        <p>Integrasi terpadu Penilaian Head of Equipment, Produktivitas Mekanik, Evaluasi Planner, dan Audit Lembur SPL</p>
+                        <h1 class="page-title" style="margin:0;">People &amp; KPI</h1>
                     </div>
-                    <div class="pk-header-controls">
-                        <div class="pk-control-group">
+                    <div class="pk-header-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div class="pk-control-group" style="height:34px; display:inline-flex; align-items:center;">
                             <label class="pk-control-label" for="selKpiPeriod">
                                 <i class="fa-regular fa-calendar"></i>
                                 <span>Periode</span>
                             </label>
                             <input id="selKpiPeriod" type="month" min="2026-01" max="2099-12" value="2026-01" class="pk-control-input" aria-label="Pilih Periode KPI">
                         </div>
-                        <div class="pk-control-group">
+                        <div class="pk-control-group" style="height:34px; display:inline-flex; align-items:center;">
                             <label class="pk-control-label" for="selKpiLocation">
                                 <i class="fa-solid fa-location-dot"></i>
                                 <span>Lokasi</span>
@@ -23783,7 +23781,7 @@
                                 <option value="">Memuat lokasi...</option>
                             </select>
                         </div>
-                        <button type="button" class="pk-btn-export" onclick="window.exportKPIReport()" title="Ekspor Laporan Resmi KPI Tim Maintenance">
+                        <button type="button" class="pk-btn-export" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="window.exportKPIReport()" title="Ekspor Laporan Resmi KPI Tim Maintenance">
                             <i class="fa-solid fa-download"></i>
                             <span>Ekspor Laporan KPI</span>
                         </button>
@@ -23822,45 +23820,53 @@
                             </button>
                         </div>
                     </div>
-                    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;">
+                    <div class="telemetry-status-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px;">
                         <!-- Card 1: Total Skor KPI Head -->
-                        <div class="kpi-card breakdown" id="cardHeadScore" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 105px; padding: 16px; background: var(--bg-surface); border-top: 3px solid #dc2626;">
-                            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                                <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Total Skor KPI Head</span>
-                                <i class="fa-solid fa-award" style="font-size: 1.2rem; color: #dc2626; opacity: 0.85;"></i>
+                        <div class="telemetry-metric-item" id="cardHeadScore">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Total Skor KPI Head</span>
+                                <i class="fa-solid fa-award" style="color: #dc2626; font-size: 0.9rem;"></i>
                             </div>
-                            <div class="font-mono" id="lblTotalHeadScore" style="font-size: 1.6rem; font-weight: 800; color: #dc2626; margin: 6px 0 2px 0; letter-spacing: -0.02em;">54 / 100</div>
-                            <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;" id="lblHeadCategory">Kategori: Tidak Efektif / Evaluasi</div>
+                            <div class="telemetry-metric-value font-mono" id="lblTotalHeadScore" style="color: #dc2626;">54 / 100</div>
+                            <div class="telemetry-metric-footer">
+                                <span id="lblHeadCategory">Kategori: Tidak Efektif / Evaluasi</span>
+                            </div>
                         </div>
 
                         <!-- Card 2: Target RTW & Downtime -->
-                        <div class="kpi-card operating" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 105px; padding: 16px; background: var(--bg-surface); border-top: 3px solid #16a34a;">
-                            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                                <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Target RTW & Downtime</span>
-                                <i class="fa-solid fa-clock-rotate-left" style="font-size: 1.2rem; color: #16a34a; opacity: 0.85;"></i>
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Target RTW &amp; Downtime</span>
+                                <i class="fa-solid fa-clock-rotate-left" style="color: var(--success); font-size: 0.9rem;"></i>
                             </div>
-                            <div class="font-mono" style="font-size: 1.6rem; font-weight: 800; color: #16a34a; margin: 6px 0 2px 0; letter-spacing: -0.02em;">31 / 45</div>
-                            <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Bobot Total Aspek: 45%</div>
+                            <div class="telemetry-metric-value font-mono" style="color: var(--success);">31 / 45</div>
+                            <div class="telemetry-metric-footer">
+                                <span>Bobot Total Aspek: 45%</span>
+                            </div>
                         </div>
 
                         <!-- Card 3: Percepatan & Logistics -->
-                        <div class="kpi-card pm" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 105px; padding: 16px; background: var(--bg-surface); border-top: 3px solid #f59e0b;">
-                            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                                <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Percepatan & Logistics</span>
-                                <i class="fa-solid fa-bolt" style="font-size: 1.2rem; color: #f59e0b; opacity: 0.85;"></i>
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Percepatan &amp; Logistics</span>
+                                <i class="fa-solid fa-bolt" style="color: var(--warning); font-size: 0.9rem;"></i>
                             </div>
-                            <div class="font-mono" style="font-size: 1.6rem; font-weight: 800; color: #f59e0b; margin: 6px 0 2px 0; letter-spacing: -0.02em;">9 / 25</div>
-                            <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Bobot Total Aspek: 25%</div>
+                            <div class="telemetry-metric-value font-mono" style="color: var(--warning);">9 / 25</div>
+                            <div class="telemetry-metric-footer">
+                                <span>Bobot Total Aspek: 25%</span>
+                            </div>
                         </div>
 
                         <!-- Card 4: Biaya, Quality & Leadership -->
-                        <div class="kpi-card standby" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 105px; padding: 16px; background: var(--bg-surface); border-top: 3px solid #0284c7;">
-                            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-                                <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Biaya, Quality & Leadership</span>
-                                <i class="fa-solid fa-coins" style="font-size: 1.2rem; color: #0284c7; opacity: 0.85;"></i>
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Biaya, Quality &amp; Leadership</span>
+                                <i class="fa-solid fa-coins" style="color: var(--primary); font-size: 0.9rem;"></i>
                             </div>
-                            <div class="font-mono" style="font-size: 1.6rem; font-weight: 800; color: #0284c7; margin: 6px 0 2px 0; letter-spacing: -0.02em;">14 / 30</div>
-                            <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Bobot Total Aspek: 30%</div>
+                            <div class="telemetry-metric-value font-mono" style="color: var(--primary);">14 / 30</div>
+                            <div class="telemetry-metric-footer">
+                                <span>Bobot Total Aspek: 30%</span>
+                            </div>
                         </div>
                     </div>
 
@@ -25752,14 +25758,13 @@
     container.innerHTML = `
             <div class="hse-container">
                 <!-- Header -->
-                <div class="hse-header">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:2px;">
                     <div class="hse-header-title">
-                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);"></i> Manajemen HSE &amp; Laporan Insiden Kecelakaan Unit</h1>
-                        <p>Pencatatan resmi insiden, kronologi, kondisi lingkungan, analisa akar penyebab, dan kontrol penahanan unit (ACCIDENT_HOLD)</p>
+                        <h1 class="page-title" style="margin:0;">Manajemen HSE / Accident</h1>
                     </div>
-                    <div style="display:flex; gap:10px;">
-                        <button class="btn btn-danger" onclick="window.openNewIncidentModal()"><i class="fa-solid fa-plus"></i> Laporkan Insiden Baru</button>
-                        <button class="btn btn-primary" onclick="window.exportHSEReport()"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button class="btn btn-danger" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="window.openNewIncidentModal()"><i class="fa-solid fa-plus"></i> Laporkan Insiden Baru</button>
+                        <button class="btn btn-primary" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="window.exportHSEReport()"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button>
                     </div>
                 </div>
 
@@ -25775,38 +25780,46 @@
 
                 <!-- TAB 1: INCIDENT REGISTER LOG -->
                 <div class="hse-tab-content active" id="tab-incident-log">
-                    <div class="hse-cards-grid">
-                        <div class="hse-card danger">
-                            <div class="hse-card-info">
-                                <span>TOTAL INSIDEN DILAPORKAN</span>
-                                <strong class="hse-val" id="lblTotalAccidents">3 Kasus</strong>
-                                <small class="hse-sub">Tahun 2026</small>
+                    <div class="telemetry-status-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px;">
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Total Insiden Dilaporkan</span>
+                                <i class="fa-solid fa-car-burst" style="color: var(--danger); font-size: 0.9rem;"></i>
                             </div>
-                            <div class="hse-card-icon"><i class="fa-solid fa-car-burst"></i></div>
+                            <div class="telemetry-metric-value font-mono" id="lblTotalAccidents" style="color: var(--danger);">3 Kasus</div>
+                            <div class="telemetry-metric-footer">
+                                <span>Tahun 2026</span>
+                            </div>
                         </div>
-                        <div class="hse-card warning">
-                            <div class="hse-card-info">
-                                <span>UNIT LOCKED (HOLD)</span>
-                                <strong class="hse-val" id="lblLockedUnits">2 Unit</strong>
-                                <small class="hse-sub">Status ACCIDENT_HOLD</small>
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Unit Locked (Hold)</span>
+                                <i class="fa-solid fa-lock" style="color: var(--warning); font-size: 0.9rem;"></i>
                             </div>
-                            <div class="hse-card-icon"><i class="fa-solid fa-lock"></i></div>
+                            <div class="telemetry-metric-value font-mono" id="lblLockedUnits" style="color: var(--warning);">2 Unit</div>
+                            <div class="telemetry-metric-footer">
+                                <span>Status ACCIDENT_HOLD</span>
+                            </div>
                         </div>
-                        <div class="hse-card primary">
-                            <div class="hse-card-info">
-                                <span>ESTIMASI TOTAL KERUGIAN</span>
-                                <strong class="hse-val" id="lblTotalLoss">Rp 79 Jt</strong>
-                                <small class="hse-sub">Kerugian Finansial & Down</small>
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Estimasi Total Kerugian</span>
+                                <i class="fa-solid fa-money-bill-trend-up" style="color: var(--primary); font-size: 0.9rem;"></i>
                             </div>
-                            <div class="hse-card-icon"><i class="fa-solid fa-money-bill-trend-up"></i></div>
+                            <div class="telemetry-metric-value font-mono" id="lblTotalLoss" style="color: var(--primary);">Rp 79 Jt</div>
+                            <div class="telemetry-metric-footer">
+                                <span>Kerugian Finansial &amp; Down</span>
+                            </div>
                         </div>
-                        <div class="hse-card success">
-                            <div class="hse-card-info">
-                                <span>KASUS SELESAI (CLOSED)</span>
-                                <strong class="hse-val" id="lblClosedAccidents">1 Kasus</strong>
-                                <small class="hse-sub">CAPA Completed & Released</small>
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <span class="telemetry-metric-label">Kasus Selesai (Closed)</span>
+                                <i class="fa-solid fa-circle-check" style="color: var(--success); font-size: 0.9rem;"></i>
                             </div>
-                            <div class="hse-card-icon"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="telemetry-metric-value font-mono" id="lblClosedAccidents" style="color: var(--success);">1 Kasus</div>
+                            <div class="telemetry-metric-footer">
+                                <span>CAPA Completed &amp; Released</span>
+                            </div>
                         </div>
                     </div>
 
@@ -26803,7 +26816,7 @@
                 <!-- Header -->
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:2px;">
                     <div class="prod-header-title">
-                        <h1 class="page-title" style="margin:0;">Manajemen Produktivitas &amp; Fleet Availability (Telematics &amp; KPI)</h1>
+                        <h1 class="page-title" style="margin:0;">Manajemen Produktivitas</h1>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                         <div style="display:inline-flex; align-items:center; gap:8px; height:34px; background:#ffffff; border:1px solid var(--border); border-radius:8px; padding:0 12px;">
@@ -26818,7 +26831,7 @@
                                 <option value="all">Semua Periode (Kumulatif)</option>
                             </select>
                         </div>
-                        <button class="btn btn-primary" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="window.exportProductivityReport()"><i class="fa-solid fa-file-csv"></i> Ekspor Laporan Produktivitas</button>
+                        <button class="btn btn-primary" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="window.exportProductivityReport()"><i class="fa-solid fa-file-csv"></i> Ekspor Laporan</button>
                     </div>
                 </div>
 

@@ -1605,20 +1605,15 @@ try {
 
             <!-- VIEW: BIAYA / COST CONTROL -->
             <div id="view-biaya" class="view-section">
-                <div
-                    style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
                     <div>
-                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-money-bill-trend-up"
-                                style="color:var(--success);"></i> Modul Biaya & Cost Control Armada</h1>
-                        <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
-                            Pengendalian Budget vs Realisasi 2026, Valuasi Aset, Monitoring Laba-Rugi Proyek, Rekap Biaya Per Alat, Komparasi Vendor &amp; Buku Kas Biaya
-                        </p>
+                        <h1 class="page-title" style="margin:0;">Biaya &amp; Cost Control</h1>
                     </div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-sm" onclick="openB7FinanceLedgerModal()" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; border-radius:6px; padding:6px 12px; cursor:pointer;"><i class="fa-solid fa-scale-balanced"></i> Biaya vs Pendapatan &amp; Staging Ledger (B7)</button>
-                        <button class="btn btn-primary rbac-create-only" data-rbac-menu="biaya" data-rbac-action="C" onclick="openCostInputModal()"><i class="fa-solid fa-plus"></i>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm" onclick="openB7FinanceLedgerModal()" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; border-radius:6px; padding:0 12px; cursor:pointer;"><i class="fa-solid fa-scale-balanced"></i> Biaya vs Pendapatan &amp; Staging Ledger</button>
+                        <button class="btn btn-primary rbac-create-only" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" data-rbac-menu="biaya" data-rbac-action="C" onclick="openCostInputModal()"><i class="fa-solid fa-plus"></i>
                             Catat Transaksi Biaya</button>
-                        <button class="btn btn-secondary" onclick="exportCostReport()"><i
+                        <button class="btn btn-secondary" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="exportCostReport()"><i
                                 class="fa-solid fa-file-excel"></i> Export Laporan Keuangan</button>
                     </div>
                 </div>
@@ -1653,19 +1648,6 @@ try {
                         </select>
                         <button class="btn btn-primary" style="padding: 5px 15px;" onclick="filterCostDashboard()"><i
                                 class="fa-solid fa-magnifying-glass"></i> Terapkan Filter</button>
-                    </div>
-                </div>
-
-                <!-- Analytics Reconciliation & Source Data Transparency Banner -->
-                <div id="costReconciliationBanner" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #0284c7; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:0.83rem; color:#334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <div>
-                        <i class="fa-solid fa-circle-check" style="color:#0284c7;"></i>
-                        <strong>Sinkronisasi Data Keuangan Terpadu:</strong>
-                        <span id="lblCostSourceRows">Terhubung ke 26 Sheet Laporan Keuangan (Jan–Okt 2026)</span>
-                        <span style="color:#64748b; margin-left:8px;">| Plafon Anggaran Resmi: <code>Rp 773,88 Jt/bulan</code> (<code>Rp 9,286 M/tahun</code>)</span>
-                    </div>
-                    <div id="lblCostDataQuality" style="font-weight:600; color:#0f766e;">
-                        <i class="fa-solid fa-database"></i> Laporan Keuangan Terverifikasi
                     </div>
                 </div>
 
@@ -1709,7 +1691,7 @@ try {
                         </div>
                     </div>
 
-                    <div class="telemetry-metric-item" title="Proyeksi Net Gain BRA: +Rp 611.275.000" style="background: rgba(22, 163, 74, 0.04); border-color: #86efac;">
+                    <div class="telemetry-metric-item" title="Proyeksi Net Gain BRA: +Rp 611.275.000">
                         <div class="telemetry-metric-header">
                             <span class="telemetry-metric-label" style="color:#15803d; font-weight:800;">Proyeksi Net Gain BRA</span>
                             <i class="fa-solid fa-arrow-trend-up" style="color: #16a34a; font-size: 0.95rem;"></i>
@@ -2387,15 +2369,10 @@ try {
                 <div
                     style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
                     <div>
-                        <h1 class="page-title" style="margin-bottom:4px;"><i class="fa-solid fa-gears"
-                                style="color:var(--primary);"></i> Pengaturan & Konfigurasi Sistem</h1>
-                        <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
-                            Manajemen Hak Akses (RBAC 10 Roles x 16 Modul), Threshold SLA, Master Site Project, Kategori
-                            Asset, & Security System
-                        </p>
+                        <h1 class="page-title" style="margin:0;">Pengaturan</h1>
                     </div>
                     <div>
-                        <button class="btn btn-primary" onclick="saveAllSettings()"><i
+                        <button class="btn btn-primary" style="height:34px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;" onclick="saveAllSettings()"><i
                                 class="fa-solid fa-floppy-disk"></i> Simpan Seluruh Konfigurasi</button>
                     </div>
                 </div>
@@ -2471,9 +2448,6 @@ try {
 
                         <!-- Panel 1: Hak Akses RBAC (10 Roles x 16 Modul Matrix) -->
                         <div id="settings-rbac" class="settings-panel" style="display:none;">
-                            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #0284c7; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:0.82rem; color:#1e40af;">
-                                <i class="fa-solid fa-circle-info"></i> <strong>Otorisasi Terpusat Server:</strong> Kebijakan hak akses modul ditegakkan oleh lapisan keamanan backend (<code>api/security.php</code>). Matriks di bawah ini merupakan visualisasi standar perizinan 10 Peran. Pengelolaan akun pengguna per role dikelola persisten di database via tombol <strong>Daftar Pengguna</strong> pada masing-masing peran.
-                            </div>
                             <div
                                 style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
                                 <div>
@@ -2839,7 +2813,7 @@ try {
 
             <!-- VIEW: ARCHIVE -->
             <div id="view-archive" class="view-section">
-                <h1 class="page-title"><i class="fa-solid fa-box-archive"></i> Archive Data</h1>
+                <h1 class="page-title">Archive Data</h1>
 
                 <div class="panel">
                     <div class="p2h-nav-tabs">

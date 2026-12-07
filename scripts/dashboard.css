@@ -26418,14 +26418,14 @@ screen and (orientation: landscape) and (max-height: 520px) {
 #view-biaya .biaya-telemetry-valuation-grid {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 10px !important;
+    gap: 1px !important;
     margin-bottom: 12px !important;
 }
 
 #view-biaya .biaya-telemetry-budget-grid {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 10px !important;
+    gap: 1px !important;
     margin-bottom: 15px !important;
 }
 
