@@ -1,27 +1,27 @@
 # 📊 Laporan Bobot & Persentase Kontribusi Pengerjaan Tim ServicePlan-BRA
 
 > **Repositori**: `kanzdzakipr/ServicePlan-BRA`  
-> **Tanggal Audit**: 29 Oktober 2026  
-> **Basis Audit Git**: `c02476d` (`main`/`origin/main`, 29 Oktober 2026)  
+> **Tanggal Audit**: 9 Desember 2026  
+> **Basis Audit Git**: `4f88482` (`main`/`origin/main`, 9 Desember 2026)  
 > **Metode Evaluasi**: Analisis Komparatif Multi-Faktor (jumlah commit, deliverable fitur, dampak arsitektur, risiko produksi yang ditutup, pengujian, data, dan dokumentasi). Angka `Git Numstat` dihitung dari commit non-merge dan dipakai sebagai bukti volume, bukan sebagai satu-satunya penentu bobot.  
 > **Skema Periode**: 
 > - **Term 1** (Periode Awal: s/d 27 Juli 2026) — `[CLOSED]`
 > - **Term 2** (Periode Lanjutan: 28 Juli – 28 Agustus 2026) — `[CLOSED FINAL]`
-> - **Term 3** (Periode Berjalan: 29 Agustus – 29 Oktober 2026) — `[OPEN / ONGOING - UPDATED PER 29 OKTOBER 2026]`
+> - **Term 3** (Periode Berjalan: 29 Agustus – 9 Desember 2026) — `[OPEN / ONGOING - UPDATED PER 9 DESEMBER 2026]`
 
 ---
 
 ## 🏆 Ringkasan Persentase Kontribusi Tim
 
-### 📌 1. Akumulasi Total / All-Time (Term 1 + Term 2 + Term 3 per 29 Oktober 2026)
+### 📌 1. Akumulasi Total / All-Time (Term 1 + Term 2 + Term 3 per 9 Desember 2026)
 
 | Rank | Kontributor / Contributor | Total Commit | Git Numstat `+ / -` (non-merge) | Bobot Kontribusi Fitur & Arsitektur Utama | **Persentase Kontribusi Akumulasi** |
 | :---: | :--- | :---: | :---: | :--- | :---: |
-| 🥇 | **briannugraha** | 177 (32,5%) | +166.673 / -58.654 | Lead Architecture & Roadmap, Blueprint Implementation Plan 1, 2, & 17 Okt 2026 (747 baris), Hybrid DB Config, Asset Population, Live Map & GPS, Fuel Anomaly Engine, Cost Control, Asset 360°, Productivity & KPI, ApexCharts Engine, Monitoring Unit Refurbishment, Heavy Equipment Properties & Diagnostics Inspector single-view, Modul User Management CRUD Lengkap (`api/users.php`, UI modals), Redesign Besar Unit Properties (Galeri 3x3, Hyperlink Dokumen STNK/KIR/SILO/JO, Kartu Vitals, Modal Histori Tersembunyi), Hyperlink Hover Unit ID Executive Dashboard, **Arsitektur Pengayaan & Tata Kelola Armada Tambang 16 Batch (Ingesti 40 Kendaraan Operasional, Operator STNK/KIR, Valuasi Sewa/Leasing, Ingesti Gudang 637 Transaksi, Ingesti 60 Biaya Riil, Penugasan Kontrak 184 Unit/45.632 Jam, Ingesti PM Plan Batch 9 September 34 Unit, Batch 10 Oktober 44 Unit, Ingesti Telematika KOMTRAX Batch 11 Q3 2026, Merge Data Live Hostinger 29 Okt, Konversi 7 Skema Rental Markdown, serta Eksekusi Batch 12-16 Tata Kelola Database: Arsip 7 Unit Terjual, Demobilisasi 52 Unit Off-hire Preserving 14 WOs, Konsolidasi 7 Alias Lambung, Penyelarasan Proyek 299 Unit Aktif, dan Deployment 3 Database Views)**, Mobile navbar/CSS fixes, serta Dev-Ops tooling & Laragon sync automation (`sync_to_laragon.ps1 -PreserveDatabase`) | **36.0%** |
-| 🥈 | **seagrass489-cell** | 116 (21,3%) | +90.444 / -21.216 | Parser Engine 9.400+ baris, data completeness, backend laporan/form, arsitektur security server-side, authentication/session/CSRF/CORS/RBAC, upload hardening, attack simulation, automated security tests, CI quality gate, Mobile Responsive Framework (`mobile-responsive.js`, `dashboard.css`), automated mobile layout audit (`mobile_layout_audit.ps1`), audit rekapitulasi tim (`rekap-revisi-tim-brian.md`), Implementasi Audit Formula Matematika KPI (`core/KpiCalculator.php`, `api/kpi.php`, `verify_kpi_math.php`), Implementasi UI Tiket Work Order 12 Field (`new_work_order_ui_smoke.js`), Integrasi Work Order & KPI, **People & KPI Lifecycle F4 (`b4fa54b`), Galeri Foto & Integrasi Unit Properties, Rangkaian Sprint Visual UI Polishing (laporan aset, WO, dashboard), Evaluasi Admin Status KPI Undercover (`fe2ef47`), serta Automated Checkpoint Verification & Regression Suites (F5 & F6 100% PASS)** | **24.9%** |
-| 🥉 | **kanzdzakipr** | 120 (22,1%) | +54.738 / -28.929 | Inisialisasi repositori, implementasi RBAC 10 roles & navigation guards, WO target status & autofill workflow, downtime split target/actual & overdue styling, monitoring cards active filter & global reset, maintenance routing, sistem arsip DB-synced (`archived_items`), migrasi Hostinger, anti-cache API, Core Architecture Engines (`CostLedger.php`, `ProductivityCalculator.php`, `WorkOrderSupport.php`, `AssetIdentity.php`), 4 Automated Integration Test Suites, Penuntasan Fitur Non-WO Non-JO (PM Hull multi-PIC, dropdown multi-mekanik), **Surge Term 3: Implementasi Komprehensif RBAC Security & Permission Management (View Mode Switcher 7 roles, Authentication API `api/auth.php`, Audience Delivery Notifikasi & Inspeksi), Core Calculator Engines & UI Produktivitas KPI (`f13610b`, `3235add`), Executive Service Calendar Dashboard (`6dc7d4d`), Ingesti & Markdown KOMTRAX Q3 Jul-Sep 2026 (`703d5c0`, `9cd1714`), Normalisasi Garansi & Threshold PM, Landscape Optimization Ponsel/Tablet, serta tata kelola database dump & branch governance** | **21.4%** |
-| 4 | **bisamelihat** | 131 (24,1%) | +132.358 / -73.601 | Fondasi struktur proyek, Prisma/seeder architecture, dokumentasi model sistem, prototipe dashboard, integrasi skill UI anti-slop, sprint UI overhaul A1–A9, Condition Monitoring interactive modal, Spare Part Card, People & KPI Standar Kinerja / Daftar SPL, Sprint Integrasi Masif Term 3 (92 Commits), Penuntasan 8 Batch Rencana Revisi 17 Okt 2026, **Implementasi F0, F1 (F1ab), F2, Purchase Order (PO) Approval System & Testing Framework (`bf457ac`, `fe2e0cf`), HSE Hold & Release dan Recovery Workflow Kecelakaan (`6741eaf`, `956d878`), Penetapan PIC Alat Berat Durabel (`db0b4e6`), Relokasi & Pemutakhiran Koordinat Master Asset (`d97016e`), Penyelarasan Kartu Ready/Operasional 132 Unit (`7e24d99`), Deep Check Dashboard Menu 1 (`43289c9`), HTTP End-to-End Testing Script dengan Auto-Cleanup (`243f467`, `6be85ab`), serta Integrasi Logistik Lapangan Lengkap (BHW-IN/OUT, LHO 1 & 2, SPB, PPB, SPPU Yard, BAPP, P2H, A2B, SPL)** | **17.7%** |
-| **TOTAL** | **4 Kontributor** | **544 Commit** | **+444.213 / -182.400** | **Skor dinormalisasi menjadi 100% berdasarkan bukti Git dan dampak deliverable komprehensif lintas 3 periode per 29 Oktober 2026** | **100.0%** |
+| 🥇 | **briannugraha** | 195 (31,1%) | +182.634 / -398.305 | Lead Architecture & Roadmap, Blueprint Implementation Plan 1, 2, & 17 Okt 2026, Hybrid DB Config, Live Map & GPS, Fuel Anomaly Engine, Cost Control, Asset 360°, Productivity & KPI, ApexCharts Engine, Heavy Equipment Properties & Diagnostics Inspector, User Management CRUD (`api/users.php`), Redesign Besar Unit Properties, **Arsitektur Pengayaan & Tata Kelola Armada Tambang Batch 1–31 (termasuk People KPI Assessment, SPL Audit, LP Breakdown), Modularisasi Dashboard UI (`dashboard.view.php` extraction), Modul Cost Tracking/Leasing/Payroll (`9488916`), Penyelarasan SSOT 87 Berkas & Migration Manifest (`ecf8c6d`, `497490d`), Anti-Rollback Guard & Git Hooks (`8db17fe`), serta Login Page Lava-Lamp Parametrik (`4f88482`)** | **36.0%** |
+| 🥈 | **seagrass489-cell** | 137 (21,8%) | +576.772 / -21.807 | Parser Engine 9.400+ baris, data completeness, backend laporan/form, arsitektur security server-side, authentication/session/CSRF/CORS/RBAC, upload hardening, attack simulation, automated security tests, CI quality gate, Mobile Responsive Framework (`mobile-responsive.js`, `dashboard.css`), automated mobile layout audit (`mobile_layout_audit.ps1`), Implementasi Audit Formula Matematika KPI (`core/KpiCalculator.php`, `api/kpi.php`), Implementasi UI Tiket Work Order 12 Field, **People & KPI Lifecycle F4 (`b4fa54b`), Automated Checkpoint Verification F5 & F6, Sinkronisasi Modul SPL/Produktivitas/Absensi/JO-WO, Pembaruan Dumptruck & Revisi Notulensi 4 Des 2026, Eksekusi Batch B5/B8/B9 (`40314a7`, `cfdaa8a`, `3f70935`), serta Pemutakhiran Data/SQL Import Terkini** | **24.9%** |
+| 🥉 | **kanzdzakipr** | 149 (23,7%) | +132.319 / -61.789 | Inisialisasi repositori, RBAC 10 roles & navigation guards, WO target status & autofill, sistem arsip DB-synced (`archived_items`), migrasi Hostinger, anti-cache API, Core Architecture Engines (`CostLedger.php`, `ProductivityCalculator.php`, `WorkOrderSupport.php`, `AssetIdentity.php`), Automated Integration Test Suites, Penuntasan Non-WO Non-JO (PM Hull multi-PIC), RBAC View Mode Switcher 7 roles & `api/auth.php`, KOMTRAX Q3, **Sprint Fitur Lanjutan Nov–Des 2026: Modul Archive & Telemetry Grids, Owner-Cancel SPB/WO (`45dea45`), Logistics API & Konversi Satuan Part (`d06db40`), Export Engine & PM Forecast (`f8e8440`), `ReportIntegration` Core Class (`c865aa5`), Dokumentasi 10-Batch Checklist (`406c847`), Paket Gelombang-1 QR Batch Print/GPS Stale Monitor/Procurement SLA (`698b3bb`), serta Map Filter Popover & GPS Health Strip (`126ecf3`)** | **21.8%** |
+| 4 | **bisamelihat** | 147 (23,4%) | +140.681 / -73.750 | Fondasi struktur proyek, Prisma/seeder architecture, dokumentasi model sistem, sprint UI overhaul A1–A9, Condition Monitoring modal, Spare Part Card, People & KPI Standar Kinerja / Daftar SPL, Sprint Integrasi Masif Term 3 (108 Commits), Penuntasan 8 Batch Rencana Revisi 17 Okt 2026, Implementasi F0–F2, PO Approval System, HSE Hold & Release, Relokasi Koordinat Aset, HTTP End-to-End Testing, Integrasi Logistik Lapangan (BHW-IN/OUT, LHO, SPB, PPB, SPPU, BAPP, P2H, A2B, SPL), **serta Sprint Backend & GPS Desember 2026: Integrasi Cartrack GPS Tracking (`09c9ca9`), Daily Monitoring Service (`e43a098`), Mechanic Offline Tasks (`feaa4ea`), Notification Scheduler & Hardening (`9c3a044`), Finance/Fuel/Unit Properties API (`9dc0229`), Procurement Monitoring & Trial Readiness (`01d34d4`), dan QRCode.js + Rencana Rekonsiliasi Des 2026 (`2faa974`, `18eff4d`)** | **17.3%** |
+| **TOTAL** | **4 Kontributor** | **628 Commit** | **+1.032.406 / -555.651** | **Skor dinormalisasi menjadi 100% berdasarkan bukti Git dan dampak deliverable komprehensif lintas 3 periode per 9 Desember 2026** | **100.0%** |
 
 ---
 
@@ -49,17 +49,17 @@
 
 ---
 
-### 📌 4. Evaluasi Term 3 (Periode Berjalan: 29 Agustus – 29 Oktober 2026) — `[OPEN / ONGOING - UPDATED PER 29 OKTOBER 2026]`
+### 📌 4. Evaluasi Term 3 (Periode Berjalan: 29 Agustus – 9 Desember 2026) — `[OPEN / ONGOING - UPDATED PER 9 DESEMBER 2026]`
 
-> *Status: Periode Term 3 mencatat lonjakan masif hingga 268 commit aktif (ekspansi 90 commit baru pada rentang 24–29 Oktober 2026) dengan penuntasan implementasi modul F0 s/d F6, Purchase Order Approval System, HSE Hold & Release, pengayaan 16-batch data armada tambang & PM plans (341 unit aset), standarisasi telemetri KOMTRAX Q3, filter lokasi & periode KPI, view mode switcher RBAC 7 roles, perombakan Unit Properties, konversi 7 berkas skema rental markdown, sinkronisasi live delta Hostinger, eksekusi tata kelola database (arsip 7 unit, demobilisasi 52 unit off-hire, konsolidasi alias, penataan 299 unit aktif ke proyek resmi, dan pembuatan 3 database views), serta automated regression quality gates.*
+> *Status: Periode Term 3 terus bertumbuh dari 268 commit (29 Okt) menjadi 352 commit aktif per 9 Desember 2026 (+84 commit baru pada fase November–Desember 2026). Fase lanjutan ini mencakup penuntasan Batch 17–31 pengayaan & tata kelola armada, modul Cost Tracking/Leasing/Payroll, modularisasi penuh `dashboard.view.php`, penyelarasan SSOT 87 berkas & migration manifest, paket Gelombang-1 (QR batch print, GPS stale monitor, procurement SLA), integrasi Cartrack GPS & Daily Monitoring, notification scheduler hardening, eksekusi Batch B5/B8/B9, anti-rollback guard & Git hooks, serta penyegaran UI login lava-lamp parametrik.*
 
 | Rank | Kontributor / Contributor | Commit Term 3 | Git Numstat `+ / -` (non-merge) | Fokus Deliverable & Dampak Teknis Term 3 | **Persentase Term 3** |
 | :---: | :--- | :---: | :---: | :--- | :---: |
-| 🥇 | **briannugraha** | 74 (27,6%) | +55.223 / -11.534 | **Arsitektur Pengayaan & Tata Kelola Armada Tambang 16 Batch, Blueprint, Live Merge & DevOps**: Memimpin 74 commit Term 3 (+55.223 / -11.534 baris) mencakup Blueprint Implementation Plan 17 Okt (747 baris); eksekusi Batch 1–11 data enrichment (Batch 1 aset & 672 parts katalog, Batch 2 rekonsiliasi 364 WO & downtime riil, Batch 3 grease & battery logs 13 PM units, Batch 4 pergudangan 637 mutasi & 1.634 SKU, Batch 5 60 transaksi biaya riil & keuangan bulanan Rp 680,3 juta, Batch 6 penugasan sewa 184 unit & 45.632 jam kerja, Batch 7 identitas teknis SN/VIN/kapasitas, Batch 8 interval servis 100% armada, Batch 9 PM Plan September 34 unit RSV1, Batch 10 PM Plan Oktober 44 unit, Batch 11 KOMTRAX telematics Jul–Sep); live host data merge (User 52, `PF-41002`, `MG-00003` breakdown, emergency WO & SPB); konversi 7 tabel skema rental ke markdown; eksekusi Batch 12–16 tata kelola armada database dengan zero hard-delete (arsip 7 unit terjual, demobilisasi 52 unit off-hire preserving 14 WOs, konsolidasi 7 alias lambung & cleanup dummy, penataan 299 unit aktif ke proyek resmi Okt 2026, dan pembuatan 3 database views `v_active_assets`, `v_archived_assets`, `v_fleet_project_summary`); modul User Management CRUD (`api/users.php`); redesign Unit Properties (galeri 3x3, dokumen STNK/KIR/SILO/JO popup, kartu vitals); hyperlink hover Unit ID; serta DevOps sinkronisasi Laragon & master dump SQL | **31.5%** |
-| 🥈 | **bisamelihat** | 92 (34,3%) | +42.708 / -7.481 | **Eksekutor Integrasi Terbesar, Modul F0–F2, PO Approval, HSE Recovery & Relokasi Aset**: Memimpin volume 92 commit Term 3 (80 non-merge, +42.708 / -7.481 baris) meliputi implementasi modul F0, F1 (F1ab), dan F2; penuntasan 8 batch revisi 17 Okt; Purchase Order Approval System terintegrasi audit logging & testing framework; HSE Hold & Release dan pemulihan alur kecelakaan `AccidentWorkflow`; penetapan PIC alat berat durabel; relokasi koordinat aset lapangan (`scripts/update_asset_locations.php`, endpoint `api/assets.php`, UI subpage unit properties); penyelarasan kartu Ready/Operasional 132 unit aktif; deep check menu 1 Executive Dashboard; pengayaan valuasi & pengarsipan unit terjual; HTTP End-to-End Testing Script dengan auto-cleanup (`243f467`, `6be85ab`); serta penambahan filter lokasi site & periode waktu pada KPI Dashboard | **30.5%** |
-| 🥉 | **kanzdzakipr** | 55 (20,5%) | +43.794 / -22.509 | **Enterprise Core Engines, RBAC Security System, Productivity Calculator & KOMTRAX Ingestion**: Melonjak masif dari 18 ke 55 commit Term 3 (46 non-merge, +43.794 / -22.509 baris) meliputi implementasi komprehensif Role-Based Access Control (RBAC) security & permission switcher (`c322d78`, `a8a1d32`, `cdeace4`); otentikasi login API dan tes verifikasi (`10dc381`); audience delivery RBAC pada modul inspeksi & notifikasi (`c02c644`); pengembangan core calculator engines & UI produktivitas KPI (`f13610b`, `3235add`, `77dde5f`); Executive Service Calendar Dashboard (`6dc7d4d`); penyusunan rencana & laporan KOMTRAX Q3 Juli–September 2026 (`8a01319`, `703d5c0`, `9cd1714`); normalisasi garansi 'Warranty' dan threshold PM (`3c20469`, `7374036`, `af34b5c`); optimasi tampilan landscape ponsel/tablet & scrollbar tabel WO aktif (`e36d906`, `9243978`); 4 enterprise core engines (`CostLedger.php`, `ProductivityCalculator.php`, `WorkOrderSupport.php`, `AssetIdentity.php`); serta database governance & Laragon synchronization tooling | **22.5%** |
-| 4 | **seagrass489-cell** | 47 (17,5%) | +22.391 / -3.027 | **People & KPI Lifecycle F4, Rangkaian Sprint UI Polishing & Quality Gates F5/F6**: Mengembangkan People & KPI Lifecycle F4 dengan pembaruan skema & pengujian (`b4fa54b`); rangkaian 13+ commit perbaikan estetika UI laporan aset, tiket WO, dashboard view, dan galeri foto unit properties; evaluasi persetujuan status KPI admin undercover (`fe2ef47`); Mobile Responsive Framework (`scripts/dashboard.css`, `scripts/mobile-responsive.js`); automated mobile layout audit (`tests/mobile_layout_audit.ps1`); implementasi audit formula matematika KPI (`core/KpiCalculator.php`, `api/kpi.php`, `verify_kpi_math.php`); implementasi UI tiket Work Order 12 field & integrasi KPI; verifikasi kelulusan checkpoint F5 (29/29 PASS) dan regression suite F6 (37/37 PASS); serta short-term upload security hardening (`.htaccess` protection across storage tiers) | **15.5%** |
-| **SUBTOTAL** | **4 Kontributor** | **268 Commit** | **+164.116 / -44.551** | **Penyelesaian modul F0–F6, PO approval system, HSE hold/release, arsitektur pengayaan 16-batch data armada & PM (341 unit aset), repositori dokumen fisik 100%, standarisasi telemetri PM & KOMTRAX Q3, filter lokasi & periode KPI, RBAC security switcher, User Management, Redesign Unit Properties, integrasi rental record, eksekusi tata kelola database (arsip, demobilisasi, alias, relokasi, 3 views), dan 5 automated testing gates** | **100.0%** |
+| 🥇 | **briannugraha** | 92 (26,1%) | +70.145 / -351.289 | **Arsitektur Pengayaan Batch 1–31, Modularisasi Dashboard, SSOT 87-File Alignment & Anti-Rollback Guard**: Memimpin 92 commit Term 3 (77 non-merge) mencakup seluruh fondasi Batch 1–16 hingga 29 Okt, ditambah sprint Nov–Des: Batch 17–31 migrasi skema/absensi/LP breakdown (`29fbf73`, `f98f940`, `101124d`); modul People KPI assessment; modularisasi UI & ekstraksi inline JS/CSS `dashboard.view.php` (`aef1ff4`, `cd63809`, `f86d73d`); laporan status 20 paket kerja per 7 Des (`f4fbae8`); modul API, core services & test untuk Cost Tracking, Leasing & Payroll (`9488916`); penyelarasan SSOT 87 berkas & migration manifest + test (`ecf8c6d`, `497490d`); anti-rollback guard, SQL merge guard & pre-commit/post-merge Git hooks (`8db17fe`); serta latar belakang lava-lamp parametrik interaktif pada halaman login (`4f88482`) | **31.5%** |
+| 🥈 | **bisamelihat** | 108 (30,7%) | +51.588 / -8.325 | **Eksekutor Volume Tertinggi, Modul F0–F2, 8 Batch Revisi, GPS Cartrack & Notification Hardening**: Memimpin volume 108 commit Term 3 (91 non-merge) meliputi seluruh fondasi F0–F2, 8 batch revisi 17 Okt, PO Approval, HSE Hold/Release, relokasi aset, dan integrasi logistik lapangan, ditambah sprint backend & GPS 5 Des 2026: integrasi Cartrack GPS Tracking (`09c9ca9`), Daily Monitoring Service & access controls (`e43a098`), Mechanic Offline Tasks & WO API (`feaa4ea`), API Daily Monitor/GPS/Mechanic Tasks (`cb55d2a`), Notification Scheduler Service & security hardening (`9c3a044`), Finance/Fuel/Daily Monitor/Unit Properties API (`9dc0229`), Procurement Monitoring, Trial Readiness & Warehouse Procurement API (`01d34d4`), serta QRCode.js & rencana rekonsiliasi Des 2026 (`2faa974`, `18eff4d`) | **28.5%** |
+| 🥉 | **kanzdzakipr** | 84 (23,9%) | +121.375 / -55.369 | **Enterprise Core Engines, RBAC Switcher, Export Engine, ReportIntegration & Paket Gelombang-1**: Melonjak dari 55 ke 84 commit Term 3 (70 non-merge) meliputi RBAC View Mode Switcher, `api/auth.php`, KOMTRAX Q3, 4 enterprise core engines, dan sprint Nov–Des: modul Archive dinamis (`f4b3945`, `9a94f15`), restrukturisasi grid telemetri & PO ledger subtotal (`8ecaa8b`, `ae46772`), Owner-Cancel SPB & WO DRAFT (`45dea45`), Logistics API & konversi satuan part (`d06db40`), User Management API & utilitas aset (`3fdf626`), Master Part Grid UX (`d065d9a`), Export Engine, SPB print rules, unfulfilled parts & PM forecast (`f8e8440`), `ProductivityCalculator` & KPI API (`7347636`), `ReportIntegration` core class & 10-batch checklist (`c865aa5`, `406c847`, `90dd1c8`), paket `gelombang-1` QR batch print, GPS stale monitor & procurement SLA >2d (`698b3bb`), serta Map Filter Popover & GPS Health Strip (`126ecf3`) | **24.5%** |
+| 4 | **seagrass489-cell** | 68 (19,3%) | +508.719 / -3.618 | **People & KPI Lifecycle F4, Quality Gates F5/F6, Batch B5/B8/B9 & Sinkronisasi Data Operasional**: Mengembangkan People & KPI Lifecycle F4 (`b4fa54b`), Mobile Responsive Framework & audit (`0cbdba3`), `KpiCalculator.php`, UI Tiket WO 12 field (`60607e0`), checkpoint F5/F6 PASS, serta sprint Nov–Des: sinkronisasi SPL, produktivitas alat, absensi & JO/WO (`d7a62ad`–`da303e0`), arahan revisi & pembaruan dumptruck (`2d98c1f`, `5efa681`), notulensi 4 Desember 2026 (`eeeb8fe`), implementasi paket Batch B5, B8, dan B9 (`40314a7`, `cfdaa8a`, `3f70935`), serta bulk data/SQL import terkini (`c7da450`, `7571d0b`) | **15.5%** |
+| **SUBTOTAL** | **4 Kontributor** | **352 Commit** | **+751.827 / -418.601** | **Penyelesaian modul F0–F6, Batch 1–31 pengayaan & tata kelola armada, Cost/Leasing/Payroll, SSOT 87 berkas, Gelombang-1 QR/GPS/SLA, Cartrack GPS & Daily Monitor, Notification Scheduler, Batch B5/B8/B9, Anti-Rollback Guard, dan Lava-Lamp Login UI** | **100.0%** |
 
 ---
 
@@ -70,16 +70,16 @@ Penilaian kontribusi menggunakan dua lapisan bukti:
 1. **Bukti kuantitatif Git**: jumlah commit, commit non-merge, serta `numstat` penambahan/penghapusan baris.
 2. **Dampak deliverable**: keluasan modul, kebaruan fitur, keputusan arsitektur, risiko produksi yang ditutup, pengujian otomatis, data, dan dokumentasi.
 
-Snapshot bukti kuantitatif Term 3 (Periode 29 Agustus – 29 Oktober 2026):
+Snapshot bukti kuantitatif Term 3 (Periode 29 Agustus – 9 Desember 2026):
 
 | Kontributor | Porsi semua commit | Porsi commit non-merge | Porsi lines added | Skor Term 3 setelah audit deliverable |
 | :--- | ---: | ---: | ---: | ---: |
-| **briannugraha** | 27,6% (74/268) | 27,7% (61/220) | 33,6% (55.223/164.116) | **31,5%** |
-| **bisamelihat** | 34,3% (92/268) | 36,4% (80/220) | 26,0% (42.708/164.116) | **30,5%** |
-| **kanzdzakipr** | 20,5% (55/268) | 20,9% (46/220) | 26,7% (43.794/164.116) | **22,5%** |
-| **seagrass489-cell** | 17,5% (47/268) | 15,0% (33/220) | 13,6% (22.391/164.116) | **15,5%** |
+| **briannugraha** | 26,1% (92/352) | 26,6% (77/290) | 9,3% (70.145/751.827) | **31,5%** |
+| **bisamelihat** | 30,7% (108/352) | 31,4% (91/290) | 6,9% (51.588/751.827) | **28,5%** |
+| **kanzdzakipr** | 23,9% (84/352) | 24,1% (70/290) | 16,1% (121.375/751.827) | **24,5%** |
+| **seagrass489-cell** | 19,3% (68/352) | 17,9% (52/290) | 67,7% (508.719/751.827) | **15,5%** |
 
-`Lines added` tidak langsung disamakan dengan kontribusi karena dapat terdistorsi oleh impor data, pemindahan file, hasil generator, atau reformat besar. Skor akhir menormalkan bukti Git dengan dampak deliverable yang dapat diuji dan digunakan.
+`Lines added` dan `lines deleted` (seperti bulk SQL import +508 ribu baris pada `seagrass489-cell` maupun pembersihan/ekstraksi modul -351 ribu baris pada `briannugraha`, serta rollback/merge `9215d48` yang dinormalisasi) tidak langsung disamakan 1:1 dengan kontribusi karena dapat terdistorsi oleh impor data, pemindahan file, hasil generator, atau reformat besar. Skor akhir menormalkan bukti Git dengan dampak deliverable yang dapat diuji dan digunakan.
 
 Formula bobot periode akumulasi (Term 1, Term 2, & Term 3):
 
@@ -90,11 +90,11 @@ Total Skor Akumulasi = (Bobot Term 1 × 35%) + (Bobot Term 2 × 45%) + (Bobot Te
 ### Breakdown Distribusi Kontribusi:
 
 ```mermaid
-pie title Distribusi Persentase Kontribusi Akumulasi Total (All-Time per 29 Oktober 2026)
+pie title Distribusi Persentase Kontribusi Akumulasi Total (All-Time per 9 Desember 2026)
     "briannugraha (36.0%)" : 36.0
     "seagrass489-cell (24.9%)" : 24.9
-    "kanzdzakipr (21.4%)" : 21.4
-    "bisamelihat (17.7%)" : 17.7
+    "kanzdzakipr (21.8%)" : 21.8
+    "bisamelihat (17.3%)" : 17.3
 ```
 
 #### Perbandingan Distribusi per Term:
@@ -116,10 +116,10 @@ pie title Distribusi Kontribusi Term 2 (28 Juli - 28 Agustus 2026) - CLOSED FINA
 ```
 
 ```mermaid
-pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
+pie title Distribusi Kontribusi Term 3 (29 Agustus - 9 Desember 2026) - UPDATED
     "briannugraha (31.5%)" : 31.5
-    "bisamelihat (30.5%)" : 30.5
-    "kanzdzakipr (22.5%)" : 22.5
+    "bisamelihat (28.5%)" : 28.5
+    "kanzdzakipr (24.5%)" : 24.5
     "seagrass489-cell (15.5%)" : 15.5
 ```
 
@@ -128,8 +128,8 @@ pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
 ## 🔍 Detail Rincian Kontribusi per Kontributor
 
 ### 1. `briannugraha` — **36.0%** *(Lead Feature, System Architect & Strategic Roadmap)*
-* **Total Commit**: 177 Commit (32,5% dari total 544 commit repositori).
-* **Breakdown Commit**: 45 Commit (Term 1) + 58 Commit (Term 2) + 74 Commit (Term 3).
+* **Total Commit**: 195 Commit (31,1% dari total 628 commit repositori).
+* **Breakdown Commit**: 45 Commit (Term 1) + 58 Commit (Term 2) + 92 Commit (Term 3).
 * **Kontribusi Kunci & Kebaruan Fitur**:
   * **Term 1**:
     - **Implementation Plan 1 & 2**: Merancang arsitektur menyeluruh sistem monitoring alat berat ServicePlan-BRA (`implementation-plan-1.md`, `implementation-plan-2.md`).
@@ -197,12 +197,18 @@ pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
       - Mengintegrasikan hyperlink hover pada kolom Unit ID di modal Tabulasi Semua Unit Alat (`modalStatusDetail`), tabel Work Order Aktif, dan badge kode unit pada Panel Perhatian WO Emergency di Executive Dashboard, memungkinkan navigasi instan satu-klik ke lembar spesifikasi Unit Properties.
     - **DevOps, Laragon Sync & Database Protection (`3bddec0`, `07e59e8`, `d04aee6`, `ad78a84`, `c02476d`)**: Hardening skrip sinkronisasi Laragon `scripts/sync_to_laragon.ps1` (IPv4 host binding eksplisit `-h 127.0.0.1 -P 3306`, switch `-PreserveDatabase`), perbaikan file migrasi database, dynamic cache busting filemtime (`354351c`), sinkronisasi skema SQL, dan tata kelola merge branch integrasi.
     - **Mobile Navbar & Responsive Styling (`5632ca4`, `ebf54c7`, `2df57a2`)**: Mengembangkan dan menyempurnakan stylesheet `scripts/dashboard.css` untuk adaptasi layar mobile, perbaikan navigasi navbar pada layar sentuh, dan penataan mobile checkpoint view.
+    - **Ekspansi Sprint Nov–Des 2026 (Batch 17–31, Modularisasi Dashboard, SSOT 87-File Alignment & Guard `29fbf73`–`4f88482`)**:
+      - Eksekusi Batch 17–31 migrasi skema, audit SPL, People KPI assessment, absensi, LP breakdown, dan photo renaming (`29fbf73`, `f98f940`, `101124d`, `5ed65a0`, `06ec4ab`).
+      - Modularisasi arsitektur UI `dashboard.view.php` dengan ekstraksi inline styles & scripts ke file CSS/JS terdedikasi (`ef8204f`, `aef1ff4`, `cd63809`, `f86d73d`).
+      - Laporan status 20 paket kerja per 7 Des 2026 (`f4fbae8`) serta implementasi API, core services, dan pengujian modul Cost Tracking, Leasing, dan Payroll (`9488916`).
+      - Penyelarasan SSOT 87 berkas & migration manifest lengkap dengan test suite (`ecf8c6d`, `497490d`).
+      - Pengamanan repositori dengan Anti-Rollback Guard, SQL Merge Guard, auto-commit/sync tooling, dan Git hooks (`8db17fe`) serta implementasi background lava-lamp parametrik interaktif pada halaman login (`4f88482`).
 
 ---
 
 ### 2. `seagrass489-cell` — **24.9%** *(Data Engineering, Security Architecture & Mobile Lead)*
-* **Total Commit**: 116 Commit (21,3% dari total 544 commit repositori).
-* **Breakdown Commit**: 27 Commit (Term 1) + 42 Commit (Term 2) + 47 Commit (Term 3).
+* **Total Commit**: 137 Commit (21,8% dari total 628 commit repositori).
+* **Breakdown Commit**: 27 Commit (Term 1) + 42 Commit (Term 2) + 68 Commit (Term 3).
 * **Kontribusi Kunci & Kebaruan Fitur**:
   * **Term 1**:
     - **Sistem Parser Data 9.400+ Baris**: Mengamankan dan mengunci parser data workbook besar (`ab602ab FINAL_LOCKDOWN: Sistem parser 9400 baris sukses diamankan`).
@@ -242,12 +248,16 @@ pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
       - Membangun automated browser smoke test `tests/new_work_order_ui_smoke.js` (151 baris).
     - **Integrasi Work Order dan KPI (`b197b54`)**: Menghubungkan transisi siklus tiket WO dengan kalkulasi metrik downtime dan KPI operasional, controller `api/sync.php` dan `api/work_orders.php` (+229 baris), migrasi database `scripts/migrate_wo_fields_17102026.sql` (75 baris), serta testing `tests/work_order_ticket_fields.php` (93 baris).
     - **Cross-Team Revision Review & Audit Documentation (`900c058`, `124b6d0`)**: Menyusun dokumen rekapitulasi teknis `rekap-revisi-tim-brian.md` (434 baris) sebagai checklist perbandingan, verifikasi kesiapan deliverable, dan tata kelola merge branch `main`.
+    - **Ekspansi Sprint Nov–Des 2026 (Sinkronisasi Modul, Batch B5/B8/B9 & Bulk Data Sync `d7a62ad`–`7571d0b`)**:
+      - Sinkronisasi integrasi SPL, produktivitas alat, absensi, dan JO/WO (`d7a62ad`, `5f772b1`, `1c09c2d`, `a4d870c`, `8a6210c`, `da303e0`).
+      - Pembaruan paket revisi lapangan (`2d98c1f`), pembaruan data dumptruck (`5efa681`), serta dokumentasi notulensi 4 Desember 2026 (`eeeb8fe`).
+      - Penuntasan paket kerja Batch B5 (`40314a7`), B8 (`cfdaa8a`), dan B9 (`3f70935`), diikuti impor data/SQL massal (`c7da450`, `7571d0b`).
 
 ---
 
-### 3. `kanzdzakipr` — **21.4%** *(Repository Owner, Enterprise Logic Engines & Integration Lead)*
-* **Total Commit**: 120 Commit (22,1% dari total 544 commit repositori).
-* **Breakdown Commit**: 9 Commit (Term 1) + 56 Commit (Term 2) + 55 Commit (Term 3).
+### 3. `kanzdzakipr` — **21.8%** *(Repository Owner, Enterprise Logic Engines & Integration Lead)*
+* **Total Commit**: 149 Commit (23,7% dari total 628 commit repositori).
+* **Breakdown Commit**: 9 Commit (Term 1) + 56 Commit (Term 2) + 84 Commit (Term 3).
 * **Kontribusi Kunci & Kebaruan Fitur**:
   * **Term 1**:
     - **Inisialisasi Repositori**: Membuat repositori utama `kanzdzakipr/ServicePlan-BRA` dan struktur percabangan awal.
@@ -302,12 +312,17 @@ pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
     - **Testing & Meeting Documentation (`5d73ab1`, `049a173`)**: Menyusun dokumentasi resmi `notulensi-pertemuan-rabu.md` (105 baris) dan `PANDUAN_PENGUJIAN_REVISI_1.md` (135 baris).
     - **Mobile Sidebar Interaction & Stylesheet (`6fa6653`)**: Mengembangkan skrip interaksi sidebar mobile dan stylesheet pendukung dashboard.
     - **Database Dump Sync & Governance Merge (`5cd71c7`, `020c1af`, `ef9cdd8`, `cd7ccbc`, `d881d4c`, `9aadd01`, `ed54710`, `e12b319`, `11870e6`)**: Provisioning user lokal, penambahan fallback root di `api/db.php`, pemutakhiran berkala dump SQL, dan governance merge branch utama.
+    - **Ekspansi Sprint Nov–Des 2026 (Archive, Logistics, Export Engine, ReportIntegration & Gelombang-1 `f4b3945`–`126ecf3`)**:
+      - Modul arsip backend dinamis & manajemen inspeksi aset (`f4b3945`, `9a94f15`), restrukturisasi grid telemetri & PO ledger subtotal (`8ecaa8b`, `ae46772`), serta migrasi finansial & People KPI UI (`9b4cc48`, `927ad3c`, `aed6419`).
+      - Fitur Owner-Cancel pada SPB & WO status DRAFT (`45dea45`), Logistics API & konversi satuan part (`d06db40`), User Management API (`3fdf626`), serta Master Part Grid UX (`d065d9a`).
+      - Export Engine, aturan cetak SPB, laporan unfulfilled parts & PM forecast (`f8e8440`), KPI calculator API (`7347636`), `ReportIntegration` core class (`c865aa5`), dan dokumentasi 10-batch checklist (`406c847`, `90dd1c8`).
+      - Paket `gelombang-1`: QR batch print, GPS stale/no-GPS monitor, procurement SLA >2 hari, project exports & responsive polish (`698b3bb`), serta Map Filter Popover & GPS Health Strip (`126ecf3`).
 
 ---
 
-### 4. `bisamelihat` — **17.7%** *(Core Foundation, Module Integration Sprint & Database Architect)*
-* **Total Commit**: 131 Commit (24,1% dari total 544 commit repositori).
-* **Breakdown Commit**: 22 Commit (Term 1) + 17 Commit (Term 2) + 92 Commit (Term 3).
+### 4. `bisamelihat` — **17.3%** *(Core Foundation, Module Integration Sprint & Database Architect)*
+* **Total Commit**: 147 Commit (23,4% dari total 628 commit repositori).
+* **Breakdown Commit**: 22 Commit (Term 1) + 17 Commit (Term 2) + 108 Commit (Term 3).
 * **Kontribusi Kunci & Kebaruan Fitur**:
   * **Term 1**:
     - **Inisialisasi Struktur & Prisma**: Membangun struktur awal repositori Next.js/Prisma, dokumentasi skill set, dan arsitektur database.
@@ -323,8 +338,8 @@ pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
     - **Visual Redesign Tipis Antarmuka (`993dd4d`, `07b9fb6`)**: Melakukan penyegaran estetika tipis pada tampilan dashboard.
     - **UTF-8 Encoding Conflict Resolution**: Menyelesaikan konflik pengkodean UTF-8 pada `dashboard.js` dan sinkronisasi Laragon (`6ae6db9`, `3377eef`).
     - **Maintenance Data Seeder & Documentation**: Pemeliharaan data seeder dan penyusunan markdown parts (`f397d5f`, `f927bb5`).
-  * **Term 3** — `[OPEN / ONGOING - UPDATED PER 29 OKTOBER 2026]`:
-    - **Sprint Integrasi Masif 92 Commits Term 3**: Memimpin volume implementasi fitur operasional dan penuntasan batch revisi tertinggi di Term 3 (+42.708 / -7.481 baris kode).
+  * **Term 3** — `[OPEN / ONGOING - UPDATED PER 9 DESEMBER 2026]`:
+    - **Sprint Integrasi Masif 108 Commits Term 3**: Memimpin volume implementasi fitur operasional dan penuntasan batch revisi tertinggi di Term 3 (+51.588 / -8.325 baris kode).
     - **Implementasi Modul Fondasi F0, F1 (F1ab), dan F2 (`5c5031e`, `68f2d2f`, `c274a2b`)**:
       - Pembangunan arsitektur modul fondasi, sinkronisasi data master aset dan work order.
       - Perbaikan konsistensi SPB dan tiket Work Order (revisi 1, 2, 7) serta validasi data stok suku cadang (`8c1ef87`, `45b3919`, `bd32b4d`).
@@ -373,14 +388,50 @@ pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
     - **Backend Database & Siklus Revisi Rapat**:
       - Eksekusi koneksi backend database (`87fa056`), verifikasi pengecekan akhir dan keamanan (`9b5ffaa`), serta dokumentasi `mdrekap` (`4e3d141`).
       - Penyelesaian rangkaian siklus revisi rapat operasional: Revisi 3 WO (`a55061c`), Revisi 4 SPB dari WO (`5fe7503`), Revisi 5 (`7e981b2`), dan Revisi 8 (`c09b382`).
+    - **Ekspansi Sprint Backend, GPS & Notification Hardening (5 Desember 2026 `18eff4d`–`6a08978`)**:
+      - Rencana implementasi & rekonsiliasi Desember 2026 (`18eff4d`) serta integrasi library `QRCode.js` dan dokumentasi pengujian awal (`2faa974`).
+      - Integrasi Cartrack GPS Tracking & API endpoints (`09c9ca9`), Daily Monitoring Service dengan access controls (`e43a098`), serta Mechanic Offline Tasks & security/WO API (`feaa4ea`).
+      - Notification Scheduler Service dengan security hardening (`9c3a044`), API & core services untuk Finance, Fuel, Daily Monitor & Unit Properties (`9dc0229`), serta Procurement Monitoring, Trial Readiness & Warehouse Procurement API (`01d34d4`).
 
 ---
 
 ## 📈 Log Riwayat Graph Commit Utama
 
-### 📌 Log Commit Term 3 (29 Agustus – 29 Oktober 2026) — `[OPEN / ONGOING - UPDATED PER 29 OKTOBER 2026]`
+### 📌 Log Commit Term 3 (29 Agustus – 9 Desember 2026) — `[OPEN / ONGOING - UPDATED PER 9 DESEMBER 2026]`
 
 ```git
+* 4f88482 (briannugraha) feat: add interactive parametric lava lamp background to login page
+* 8db17fe (briannugraha) chore(sync): update .agents/skills/sync-to-laragon/SKILL.md, scripts/check_repo_integrity.ps1, scripts/hooks/pre-commit (+6 more)
+* 497490d (briannugraha) refactor: add migration manifest, scripts, and corresponding tests
+* ecf8c6d (briannugraha) refactor: add migration manifest, support scripts, and tests for SSOT data alignment
+* 9488916 (briannugraha) feat: add api, core services, and tests for cost tracking, leasing, and payroll modules
+* 7074708 (briannugraha) Merge origin/main keeping refactored dashboard.view.php (skip 9215d48 rollback)
+* f4fbae8 (briannugraha) docs: add status assessment report for 20 work packages as of December 7, 2026
+* 7571d0b (seagrass489-cell) gas baru lagi
+* c7da450 (seagrass489-cell) gas baru lagi
+* f86d73d (briannugraha) refactor: extract inline styles and scripts from dashboard view into dedicated css and js files
+* 01d34d4 (bisamelihat) feat: add procurement monitoring, trial readiness, and warehouse procurement APIs
+* 9dc0229 (bisamelihat) feat: add finance, fuel, daily monitor, and unit properties management APIs and core services
+* 9c3a044 (bisamelihat) feat: add notification scheduler service and api endpoints with security hardening
+* cb55d2a (bisamelihat) feat: add API endpoints for daily monitor, GPS tracking, and mechanic tasks
+* feaa4ea (bisamelihat) feat: implement mechanic offline tasks, security, and work orders API endpoints
+* e43a098 (bisamelihat) feat: add daily monitoring service and secure api endpoints with access controls
+* 09c9ca9 (bisamelihat) feat: implement Cartrack GPS tracking integration and API endpoints
+* 126ecf3 (kanzdzakipr) feat: add map filter popover and GPS health strip to dashboard view with dedicated stylesheet
+* 698b3bb (kanzdzakipr) feat(gelombang-1): QR batch print, GPS stale/no-GPS monitor, procurement SLA >2d follow-up, project exports & responsive polish
+* 90dd1c8 (kanzdzakipr) feat: implement backend API endpoints, core report integration, and data migration scripts for ServicePlan-BRA system
+* 3f70935 (seagrass489-cell) B9
+* cfdaa8a (seagrass489-cell) B8
+* 40314a7 (seagrass489-cell) B5
+* eeeb8fe (seagrass489-cell) notulensi 4 desember 2026
+* c865aa5 (kanzdzakipr) feat: implement ReportIntegration core class with database schema definitions
+* 7347636 (kanzdzakipr) feat: add KPI calculation API endpoint and core productivity calculator
+* f8e8440 (kanzdzakipr) feat: implement export engine, SPB print rules, unfulfilled parts report, and PM forecast features
+* 45dea45 (kanzdzakipr) Implementasi Owner-Cancel pada SPB & WO status DRAFT
+* 06ec4ab (briannugraha) feat: add database schema and initial dump for ServicePlan-BRA
+* 101124d (briannugraha) feat: add scripts for LP breakdown analysis, asset resolving, and database migration batches (batch 27-31)
+* f98f940 (briannugraha) feat: implement People KPI assessment API, dashboard script, and attendance migration scripts (batch 22-26)
+* 29fbf73 (briannugraha) feat: add SPL audit script and batch migration scripts for personnel and schemas (batch 17-21)
 * c02476d (briannugraha) feat: add batch 16 fleet governance views migration and local sync script
 * cb35e3b (briannugraha) feat: add Batch 15 project location alignment migration script and database dump
 * ccc90a5 (briannugraha) feat: add Batch 14 migration script for alias consolidation and placeholder cleanup
@@ -940,4 +991,4 @@ pie title Distribusi Kontribusi Term 3 (29 Agustus - 29 Oktober 2026) - UPDATED
 
 ---
 
-*Laporan ini diperbarui secara otomatis berdasarkan audit komprehensif git log history & graph repositori ServicePlan-BRA per 29 Oktober 2026 (Progres Berjalan Term 3).*
+*Laporan ini diperbarui secara otomatis berdasarkan audit komprehensif git log history & graph repositori ServicePlan-BRA per 9 Desember 2026 (Progres Berjalan Term 3).*
