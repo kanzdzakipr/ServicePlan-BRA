@@ -1,0 +1,38 @@
+{
+  "description": "Generic & project-level contracts checked by scripts/check_repo_integrity.ps1 to prevent accidental rollbacks.",
+  "churn_thresholds": {
+    "max_single_file_delta_lines": 500,
+    "max_single_file_pct_change": 0.30,
+    "min_file_lines_for_pct_check": 100
+  },
+  "critical_directories": [
+    "api/",
+    "core/",
+    "scripts/schema_",
+    "scripts/migrate_"
+  ],
+  "required_files": [
+    "dashboard.view.php",
+    "scripts/dashboard.js",
+    "scripts/dashboard.css",
+    "scripts/MIGRATION_MANIFEST.json",
+    "core/SourceImportService.php",
+    "api/payroll.php",
+    "api/costs.php"
+  ],
+  "file_contracts": {
+    "dashboard.view.php": {
+      "max_lines": 25000,
+      "required_substrings": [
+        "openB6EscalationModal",
+        "openGpsFollowUpModal",
+        "btnMechanicMyTasks",
+        "loadProgressMonitoringData"
+      ],
+      "forbidden_substrings": [
+        "https://ui-avatars.com/api/",
+        "revenueAgu: 5222184825"
+      ]
+    }
+  }
+}

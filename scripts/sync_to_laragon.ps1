@@ -8,7 +8,10 @@ param(
     [string]$DbPassword = "",
     [switch]$PreserveDatabase,
     [switch]$ImportDatabase,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$SkipGuard,
+    [switch]$AllowLargeDiff,
+    [switch]$AutoCommitPush
 )
 
 # ============================================================================
@@ -125,6 +128,24 @@ Write-Host " ServicePlan-BRA Local Laragon Sync Utility" -ForegroundColor Cyan
 Write-Host " Source: $srcDir" -ForegroundColor Gray
 Write-Host " Target: $destDir" -ForegroundColor Gray
 Write-Host "============================================================================" -ForegroundColor Cyan
+
+# [0/4] Pre-Sync Repo Integrity & Anti-Rollback Guard
+$hookInstallScript = Join-Path $srcDir 'scripts\install_git_hooks.ps1'
+if ((Test-Path -LiteralPath (Join-Path $srcDir '.git\hooks')) -and -not (Test-Path -LiteralPath (Join-Path $srcDir '.git\hooks\pre-commit')) -and (Test-Path -LiteralPath $hookInstallScript)) {
+    & $hookInstallScript -RepoRoot $srcDir | Out-Null
+}
+if (-not $SkipGuard) {
+    $guardScript = Join-Path $srcDir 'scripts\check_repo_integrity.ps1'
+    if (Test-Path -LiteralPath $guardScript) {
+        Write-Host "`n[0/4] Running Pre-Sync Repo Integrity & Anti-Rollback Guard..." -ForegroundColor Cyan
+        & $guardScript -Mode PreSync -AllowLargeDiff:$AllowLargeDiff -RepoRoot $srcDir
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Pre-Sync Guard memblokir sinkronisasi karena terdeteksi konflik atau anomali rollback.'
+        }
+    }
+} else {
+    Write-Host "`n[!] Pre-Sync Guard dilewati (-SkipGuard)." -ForegroundColor Yellow
+}
 
 if (Test-Path -LiteralPath $destDir) {
     $existingTarget = Get-Item -LiteralPath $destDir -Force
@@ -542,6 +563,44 @@ if (-not $ImportDatabase) {
     }
 } else {
     throw 'MySQL executable tidak ditemukan untuk -ImportDatabase.'
+}
+
+if ($AutoCommitPush -and -not $DryRun) {
+    Write-Host "`n[Git] Running opt-in Auto-Commit & Push..." -ForegroundColor Cyan
+    Push-Location $srcDir
+    try {
+        $hasOrigin = & git rev-parse --verify origin/main 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            $lr = (& git rev-list --left-right --count HEAD...origin/main 2>$null) -split '\s+'
+            if ($lr.Count -ge 2 -and [int]$lr[1] -gt 0) {
+                throw "AutoCommitPush dibatalkan: branch lokal tertinggal $($lr[1]) commit dari origin/main."
+            }
+        }
+        $porcelain = @(& git status --porcelain)
+        if ($porcelain.Count -gt 0) {
+            & git add -A
+            $guardScript = Join-Path $srcDir 'scripts\check_repo_integrity.ps1'
+            if ((Test-Path -LiteralPath $guardScript) -and -not $SkipGuard) {
+                & $guardScript -Mode PreCommit -AllowLargeDiff:$AllowLargeDiff -RepoRoot $srcDir
+                if ($LASTEXITCODE -ne 0) {
+                    throw 'AutoCommitPush dibatalkan oleh PreCommit Guard.'
+                }
+            }
+            $changedNames = @(& git diff --cached --name-only | Select-Object -First 3)
+            $totalStaged = (@(& git diff --cached --name-only)).Count
+            $summaryList = ($changedNames -join ', ') + $(if ($totalStaged -gt 3) { " (+$($totalStaged - 3) more)" } else { '' })
+            $autoMsg = "chore(sync): update $summaryList"
+            & git commit -m $autoMsg
+            if ($LASTEXITCODE -ne 0) { throw 'git commit gagal.' }
+            & git push origin HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'git push gagal.' }
+            Write-Host "AutoCommitPush selesai: $autoMsg" -ForegroundColor Green
+        } else {
+            Write-Host "[Git] Tidak ada perubahan lokal untuk di-commit." -ForegroundColor Gray
+        }
+    } finally {
+        Pop-Location
+    }
 }
 
 Write-Host "`n============================================================================" -ForegroundColor Green

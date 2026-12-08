@@ -1,0 +1,4 @@
+#!/bin/sh
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$REPO_ROOT/scripts/check_repo_integrity.ps1" -Mode PrePush -RepoRoot "$REPO_ROOT"
+exit $?

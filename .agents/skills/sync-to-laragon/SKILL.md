@@ -21,14 +21,17 @@ Jalankan sinkronisasi Laragon pada kondisi berikut:
 ## 2. Rincian Proses yang Dilakukan Script
 
 Script [sync_to_laragon.ps1](file:///c:/Users/DerpyPotatoes8/Downloads/vscode/widya/ServicePlan-BRA/scripts/sync_to_laragon.ps1) melakukan langkah-langkah berikut secara otomatis:
+0. **Pre-Sync Repo Integrity & Anti-Rollback Guard (`[0/4]`)**:
+   - Memasang Git hooks lokal (`pre-commit`, `pre-merge-commit`, `pre-push`) via `scripts/install_git_hooks.ps1` bila belum aktif.
+   - Menjalankan [check_repo_integrity.ps1](file:///c:/Users/DerpyPotatoes8/Downloads/vscode/widya/ServicePlan-BRA/scripts/check_repo_integrity.ps1) untuk mendeteksi marker konflik Git (`<<<<<<<`/`=======`/`>>>>>>>`), error sintaks PHP/JSON/CSS, DDL destruktif, *mass-churn* anomali (>500 baris & >30% ukuran file), penghapusan file kritis, serta pelanggaran kontrak di [protected_contracts.json](file:///c:/Users/DerpyPotatoes8/Downloads/vscode/widya/ServicePlan-BRA/scripts/protected_contracts.json).
 1. **Mirroring File Aplikasi**: Melakukan sinkronisasi folder kerja ke webroot Laragon `C:\laragon\www\ServicePlan-BRA` dengan mengecualikan folder internal (`.git`, `.gemini`, `.agents`, `brain`, `scratch`, dsb.).
 2. **Injeksi Lingkungan Lokal (`.htaccess`)**: Menambahkan konfigurasi variabel environment lokal (`APP_ENV="local"`, `DB_HOST="127.0.0.1"`, `DB_PORT="3306"`, `DB_NAME="u646470441_ServicePlanBRA"`, dsb.) ke file target `.htaccess`.
 3. **Persiapan Session Folder**: Membuat direktori sesi lokal di `C:\laragon\tmp\ServicePlan-BRA-sessions`.
 4. **Auto-Detect & Sinkronisasi Database MySQL**:
    - Mendeteksi binary `mysql.exe` di `C:\laragon\bin\mysql` atau `C:\laragon\bin\mariadb`.
    - Membuat database `u646470441_ServicePlanBRA` jika belum ada.
-   - Mengimpor file skema & data [scripts/u646470441_ServicePlanBRA.sql](file:///c:/Users/DerpyPotatoes8/Downloads/vscode/widya/ServicePlan-BRA/scripts/u646470441_ServicePlanBRA.sql).
-5. **Set Password Sementara Lokal**: Menjalankan `scripts/set_local_temporary_passwords.php` untuk memastikan akun administrator & user lokal siap digunakan.
+   - Pada mode `-PreserveDatabase`, hanya menjalankan skema aditif (`S01–S45`) & batch idempoten (`B01–B23`) tanpa menghapus/menimpa data operasional.
+5. **Opt-In Git Auto-Commit & Push (`-AutoCommitPush`)**: Default **nonaktif**. Jika diaktifkan secara eksplisit, hanya berjalan setelah seluruh guard & sync lulus dan branch tidak tertinggal dari `origin/main`.
 
 ---
 
