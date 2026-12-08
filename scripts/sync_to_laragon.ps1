@@ -350,6 +350,30 @@ if (-not $ImportDatabase) {
             Write-Host "B9 Trial & Go-Live SQL migration verified." -ForegroundColor Green
         }
 
+        $b10MigrationSql = Join-Path $srcDir 'scripts\migrate_b10_import_lineage_20261208.sql'
+        if (Test-Path $b10MigrationSql) {
+            $mysqlB10Path = $b10MigrationSql.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB10Path"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B10 Import Lineage & RBAC gagal.' }
+            Write-Host "B10 Import Lineage & RBAC SQL migration verified." -ForegroundColor Green
+        }
+
+        $b12MigrationSql = Join-Path $srcDir 'scripts\migrate_b12_leasing_rental_20261208.sql'
+        if (Test-Path $b12MigrationSql) {
+            $mysqlB12Path = $b12MigrationSql.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB12Path"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B12 Leasing & Rental SQL gagal.' }
+            Write-Host "B12 Leasing & Rental SQL migration verified." -ForegroundColor Green
+        }
+
+        $b13MigrationSql = Join-Path $srcDir 'scripts\migrate_b13_payroll_20261208.sql'
+        if (Test-Path $b13MigrationSql) {
+            $mysqlB13Path = $b13MigrationSql.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB13Path"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B13 Payroll SQL gagal.' }
+            Write-Host "B13 Payroll SQL migration verified." -ForegroundColor Green
+        }
+
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
         if ($phpExe -and (Test-Path $materialSyncScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword

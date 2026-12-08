@@ -1,0 +1,10 @@
+# B10 Hardening: Deny direct HTTP access to sensitive payroll & confidential finance markdowns
+<FilesMatch "(?i)(PERHITUNGAN.*GAJI|PAYROLL|SLIP.*GAJI|TANDA.*TERIMA|Skema.*Pencatatan.*Sewa)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

@@ -13948,52 +13948,26 @@ try {
                 { code: 'B.2', name: 'Mekanik & Tim Equipment (Lembur/Insentif)', yearBudget: 63926154, monthBudget: 5327180, pct: 0.69, desc: 'Dukungan lembur mekanik & crew internal' }
             ];
 
-            // Monitoring Progress Data (Agu-Okt 2026) - Sheet 'Monitoring Progress'
+            // Monitoring Progress Data (API-driven from B12 finance_progress_* tables)
             let currentLeasingScheme = '3yr'; // '3yr' or '5yr'
-            let globalProgressData = {
-                revenueAgu: 5222184825,
-                revenueSep: 6226843327,
-                expenseAgu: 9426357179,
-                expenseSep3Yr: 7604625536,
-                expenseSep5Yr: 5325508644,
-                expenseOkt: 4700169191,
-                salaryMechanicAgu: 133481419,
-                salaryMechanicSep: 139743692,
-                payrollHoAgu: 41655300,
-                payrollHoSep: 41555300,
-                dpAgu: 2486190000, // Shantui, UT, Kobexindo
-                dpSep: 120000000,  // Mitsui tahap 1
-                dpOkt: 271000000,  // Mitsui tahap 2
-                leasing3Yr: 5697792229,
-                leasing5Yr: 3418675337,
-                maintAgu: 1628644231,
-                maintSep: 1605534315,
-                maintOkt: 1010493854,
-                projects: [
-                    { name: 'PHR WUR EW', revAgu: 3061446774, revSep: 3055708333, pct: 49.07 },
-                    { name: 'PHR ROAD AND WELL PAD', revAgu: 403516667, revSep: 1088781023, pct: 17.49 },
-                    { name: 'TPM - Bahodopi (Morowali)', revAgu: 0, revSep: 644400000, pct: 10.35 },
-                    { name: 'Tiga Putri - Lahat', revAgu: 936000000, revSep: 597433333, pct: 9.59 },
-                    { name: 'PEP Adera (Prabumulih)', revAgu: 369685921, revSep: 352124538, pct: 5.65 },
-                    { name: 'PHR Matting Board', revAgu: 298599979, revSep: 295000000, pct: 4.74 },
-                    { name: 'EQUIPMENT (Sewa Eksternal)', revAgu: 56500000, revSep: 59498100, pct: 0.96 },
-                    { name: 'PHR ASR', revAgu: 37000000, revSep: 53898000, pct: 0.87 },
-                    { name: 'JUMARNO', revAgu: 37500000, revSep: 50000000, pct: 0.80 },
-                    { name: 'PEKANBARU', revAgu: 0, revSep: 30000000, pct: 0.48 }
-                ],
-                leasingList: [
-                    { name: 'ORIX', c3: 1158131000, c5: 694878600 },
-                    { name: 'CSUL (Chandra Sakti)', c3: 1076969200, c5: 646181520 },
-                    { name: 'BRI', c3: 963173442, c5: 577904065 },
-                    { name: 'MITSUI', c3: 914377000, c5: 548626200 },
-                    { name: 'BFI Finance', c3: 695072500, c5: 417043500 },
-                    { name: 'MANDIRI', c3: 441552712, c5: 264931627 },
-                    { name: 'MNC Leasing', c3: 216178400, c5: 129707040 },
-                    { name: 'HEXINDO', c3: 98402000, c5: 59041200 },
-                    { name: 'SBF (Surya Artha Nusantara)', c3: 71751600, c5: 43050960 },
-                    { name: 'BCA', c3: 41326875, c5: 24796125 },
-                    { name: 'TRAKNUS (Traktor Nusantara)', c3: 20857500, c5: 12514500 }
-                ]
+            let globalProgressData = null;
+            let progressDataLoading = false;
+
+            window.loadProgressMonitoringData = async function () {
+                if (progressDataLoading) return;
+                progressDataLoading = true;
+                try {
+                    const res = await fetch('api/costs.php?action=progress_summary', { credentials: 'same-origin' });
+                    const json = await res.json();
+                    if (res.ok && json.status === 'success' && json.data) {
+                        globalProgressData = json.data;
+                        renderProgressMonitoring();
+                    }
+                } catch (err) {
+                    console.warn('Gagal memuat progress_summary:', err);
+                } finally {
+                    progressDataLoading = false;
+                }
             };
 
             // Rekap Per Kelompok Alat (Grand Total Rp 16.257.857.996) - Sheet 'REKAP' & 'DASHBOARD EQUIPMENT'
@@ -14516,12 +14490,16 @@ try {
 
             // Render Monitoring Progress Tab
             window.renderProgressMonitoring = function() {
+                if (!globalProgressData) {
+                    window.loadProgressMonitoringData();
+                    return;
+                }
                 const is5Yr = currentLeasingScheme === '5yr';
                 const p = globalProgressData;
                 const sepExpense = is5Yr ? p.expenseSep5Yr : p.expenseSep3Yr;
                 const sepLeasing = is5Yr ? p.leasing5Yr : p.leasing3Yr;
                 const sepProfit = p.revenueSep - sepExpense;
-                const sepMargin = ((sepProfit / p.revenueSep) * 100).toFixed(2);
+                const sepMargin = p.revenueSep > 0 ? ((sepProfit / p.revenueSep) * 100).toFixed(2) : '0.00';
 
                 // Update Executive Summary Cards
                 const cardsContainer = document.getElementById('progressSummaryCards');

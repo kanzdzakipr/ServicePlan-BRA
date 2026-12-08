@@ -1,0 +1,68 @@
+{
+  "wur_condition_mappings": {
+    "RTW, MUATAN": {
+      "operational_status": "OPERATING",
+      "warning_type": null,
+      "billable_default": true
+    },
+    "BAN BOCOR": {
+      "operational_status": "BREAKDOWN",
+      "warning_type": "REPAIR_TIRE",
+      "billable_default": false
+    },
+    "BAN MELEDAK": {
+      "operational_status": "BREAKDOWN",
+      "warning_type": "REPAIR_TIRE",
+      "billable_default": false
+    },
+    "LOW POWER": {
+      "operational_status": "BREAKDOWN",
+      "warning_type": "REPAIR_ENGINE",
+      "billable_default": false
+    },
+    "REKON": {
+      "operational_status": "BREAKDOWN",
+      "warning_type": "RECONDITION",
+      "billable_default": false
+    },
+    "PROGRESS REKON": {
+      "operational_status": "BREAKDOWN",
+      "warning_type": "RECONDITION",
+      "billable_default": false
+    },
+    "DASHCAM BROKEN": {
+      "operational_status": "OPERATING",
+      "warning_type": "ACCESSORY_DEFECT",
+      "billable_default": true
+    },
+    "DRIVER SAKIT": {
+      "operational_status": "STANDBY",
+      "warning_type": "NO_DRIVER",
+      "billable_default": false
+    },
+    "DIPINJAM PROJECT RWI": {
+      "operational_status": "OPERATING",
+      "warning_type": "CROSS_PROJECT_LOAN",
+      "billable_default": true
+    }
+  },
+  "project_location_aliases": {
+    "B. PIT": "Pit (Harapan Baru)",
+    "B.PIT": "Pit (Harapan Baru)",
+    "F11": "F11",
+    "5T": "5T",
+    "WUR EW": "WUR EW Project",
+    "YARD KM 12": "Yard KM 12 Duri",
+    "YARD DURI": "Yard KM 12 Duri",
+    "KENDARI": "Kendari",
+    "ADERA": "Yard Prabumulih",
+    "PEP ADERA": "Yard Prabumulih",
+    "BENGKEL LUAR": "Bengkel Luar",
+    "BENGKEL VENDOR": "Bengkel Vendor",
+    "PEKANBARU": "Pekanbaru",
+    "SEWA HK": "Sewa Eksternal HK",
+    "SEWA BKP": "Sewa Eksternal BKP"
+  },
+  "formula_error_tokens": ["#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!"],
+  "pii_fields": ["no_rekening", "bank_account", "jkn", "bpjs_kes", "kpj", "bpjs_tk", "nik", "ktp"]
+}

@@ -1,0 +1,81 @@
+{
+  "batch_code": "B10_20261207",
+  "created_at": "2026-12-08T23:30:00+07:00",
+  "authoritative_rules": {
+    "wur_latest_snapshot_date": "2026-12-07",
+    "wur_latest_source": "raw-material/UPDATE DUMPTRUCK 07.12.2026.pdf",
+    "wur_historical_workbook": "raw-material/UPDATE DT WUR.xlsx",
+    "formula_error_policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO",
+    "payroll_pii_policy": "MASK_LOGS_AND_RESTRICT_RBAC"
+  },
+  "sources": [
+    {
+      "source_id": "WUR_PDF_20261207",
+      "domain": "WUR",
+      "raw_path": "raw-material/UPDATE DUMPTRUCK 07.12.2026.pdf",
+      "markdown_path": "material/UPDATE DUMPTRUCK 07.12.2026.md",
+      "size_bytes": 594720,
+      "sha256": "0ab666fe19225b0822c44d182809f3f66d54dfce6ad5e2c74c29f85dec12fc3a",
+      "effective_date": "2026-12-07",
+      "expected_sections": {
+        "KSA": 44,
+        "BAL": 51,
+        "total": 95
+      },
+      "sensitivity": "INTERNAL_OPERATIONS"
+    },
+    {
+      "source_id": "WUR_XLSX_HIST",
+      "domain": "WUR",
+      "raw_path": "raw-material/UPDATE DT WUR.xlsx",
+      "markdown_path": "material/UPDATE DT WUR.md",
+      "size_bytes": 87284,
+      "sha256": "29a70c8013a78983d14376f2ce1bf2fbaf0055a1f0301f3f692bda96073d55b5",
+      "effective_dates": ["2026-09-23", "2026-11-19", "2026-11-26"],
+      "sheets": ["WUR DT (2)", "WUR A2B (2)", "STANDBY", "WUR DT", "WUR A2B"],
+      "sensitivity": "INTERNAL_OPERATIONS"
+    },
+    {
+      "source_id": "LEASING_SEWA_XLSX",
+      "domain": "LEASING",
+      "raw_path": "raw-material/Skema Pencatatan Sewa Alat BRA.xlsx",
+      "markdown_path": "material/Skema Pencatatan Sewa Alat BRA.md",
+      "size_bytes": 3436589,
+      "sha256": "fe9eeeca27a9d14b688038a43489eabe9b5221032e8e9ae970141802d268b998",
+      "sheets": ["Rekap Aset", "Leasing", "Total", "Sewa Alat", "hagra sewa proyek dan cicilan", "List"],
+      "known_formula_errors": {
+        "#REF!": 4117,
+        "#VALUE!": 16
+      },
+      "sensitivity": "CONFIDENTIAL_FINANCE"
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "domain": "PAYROLL",
+      "raw_path": "raw-material/11. PERHITUNGAN GAJI EQ & YARD KM12 NOVEMBER 2026.xlsx",
+      "markdown_path": "material/11. PERHITUNGAN GAJI EQ & YARD KM12 NOVEMBER 2026.md",
+      "size_bytes": 1863237,
+      "sha256": "1a71260a3dcf7eb8c0b71adb99ef8830d2afac7063bea3de8403af1aaad3bc39",
+      "effective_period": "2026-10-21..2026-11-20",
+      "sheets": [
+        "SUMMARY", "data karyawan", "ket grade", "REKAP GAJI", "ABSEN",
+        "Sheet1", "tanda terima rek", "List Slip Gaji", "slip gaji",
+        "slip gaji harian", "data Staff", "data harian", "data Operator", "data DT"
+      ],
+      "baseline_control": {
+        "equipment_headcount": 24,
+        "yard_headcount": 9,
+        "total_headcount": 33,
+        "net_equipment_idr": 149903648,
+        "net_yard_idr": 38873071,
+        "net_total_idr": 188776719,
+        "kasbon_idr": 1000000
+      },
+      "known_formula_errors": {
+        "#REF!": 23349,
+        "#N/A": 1694
+      },
+      "sensitivity": "RESTRICTED_PII_PAYROLL"
+    }
+  ]
+}

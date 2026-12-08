@@ -41,6 +41,58 @@ if (!defined('API_SKIP_ROUTING')) {
 
     if ($method === 'GET') {
         $action = isset($_GET['action']) ? trim((string)$_GET['action']) : '';
+        if ($action === 'progress_summary') {
+            $monthlyRows = $db->query("SELECT * FROM finance_progress_monthly ORDER BY period_month ASC")->fetchAll(PDO::FETCH_ASSOC);
+            $byMonth = [];
+            foreach ($monthlyRows as $mr) {
+                $byMonth[$mr['period_month']] = $mr;
+            }
+            $projRows = $db->query("SELECT project_name AS name, revenue_amount AS revSep, share_pct AS pct FROM finance_progress_projects WHERE period_month = '2026-09' ORDER BY revenue_amount DESC")->fetchAll(PDO::FETCH_ASSOC);
+            $lenderRows = $db->query("SELECT lender_name AS name, installment_3yr AS c3, installment_5yr AS c5 FROM finance_leasing_lenders WHERE period_month = '2026-09' ORDER BY installment_3yr DESC")->fetchAll(PDO::FETCH_ASSOC);
+            $contractCount = (int) $db->query("SELECT COUNT(*) FROM asset_leasing_contracts")->fetchColumn();
+            $rateCount = (int) $db->query("SELECT COUNT(*) FROM asset_rental_rates")->fetchColumn();
+
+            $aug = $byMonth['2026-08'] ?? [];
+            $sep = $byMonth['2026-09'] ?? [];
+            $oct = $byMonth['2026-10'] ?? [];
+
+            api_json_response(200, [
+                'status' => 'success',
+                'data' => [
+                    'source' => 'database:finance_progress_monthly',
+                    'contractsCount' => $contractCount,
+                    'ratesCount' => $rateCount,
+                    'revenueAgu' => (float) ($aug['total_revenue'] ?? 0),
+                    'revenueSep' => (float) ($sep['total_revenue'] ?? 0),
+                    'expenseAgu' => (float) ($aug['expense_3yr'] ?? 0),
+                    'expenseSep3Yr' => (float) ($sep['expense_3yr'] ?? 0),
+                    'expenseSep5Yr' => (float) ($sep['expense_5yr'] ?? 0),
+                    'expenseOkt' => (float) ($oct['expense_3yr'] ?? 0),
+                    'salaryMechanicAgu' => (float) ($aug['salary_mechanic'] ?? 0),
+                    'salaryMechanicSep' => (float) ($sep['salary_mechanic'] ?? 0),
+                    'payrollHoAgu' => (float) ($aug['payroll_ho'] ?? 0),
+                    'payrollHoSep' => (float) ($sep['payroll_ho'] ?? 0),
+                    'dpAgu' => (float) ($aug['dp_alat_baru'] ?? 0),
+                    'dpSep' => (float) ($sep['dp_alat_baru'] ?? 0),
+                    'dpOkt' => (float) ($oct['dp_alat_baru'] ?? 0),
+                    'leasing3Yr' => (float) ($sep['leasing_3yr'] ?? 0),
+                    'leasing5Yr' => (float) ($sep['leasing_5yr'] ?? 0),
+                    'maintAgu' => (float) ($aug['maintenance_cost'] ?? 0),
+                    'maintSep' => (float) ($sep['maintenance_cost'] ?? 0),
+                    'maintOkt' => (float) ($oct['maintenance_cost'] ?? 0),
+                    'projects' => array_map(static fn($r) => [
+                        'name' => $r['name'],
+                        'revSep' => (float) $r['revSep'],
+                        'pct' => (float) $r['pct'],
+                    ], $projRows),
+                    'leasingList' => array_map(static fn($r) => [
+                        'name' => $r['name'],
+                        'c3' => (float) $r['c3'],
+                        'c5' => (float) $r['c5'],
+                    ], $lenderRows),
+                ],
+            ]);
+        }
         $valuationRequested = (isset($_GET['valuation']) && $_GET['valuation'] === '1')
             || $action === 'valuation' || $action === 'export_valuation';
         if ($valuationRequested) {

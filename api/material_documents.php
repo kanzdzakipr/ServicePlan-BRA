@@ -12,9 +12,23 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     ]);
 }
 
+$isPayrollDoc = static function (string $docPath): bool {
+    return (bool) preg_match('/(PERHITUNGAN.*GAJI|PAYROLL|SLIP.*GAJI|TANDA.*TERIMA)/i', $docPath);
+};
+$canReadPayrollDocs = function_exists('api_current_user_can')
+    ? (api_current_user_can('payroll.read') || in_array(api_current_role_name(), ['Administrator', 'HRD Manager'], true))
+    : false;
+
 $path = trim((string) ($_GET['path'] ?? ''));
 $category = trim((string) ($_GET['category'] ?? ''));
 if ($path !== '') {
+    if ($isPayrollDoc($path) && !$canReadPayrollDocs) {
+        api_json_response(403, [
+            'status' => 'error',
+            'code' => 'FORBIDDEN_PAYROLL_DOCUMENT',
+            'message' => 'Akses ke dokumen payroll dibatasi hanya untuk Administrator / HRD Manager.',
+        ]);
+    }
     $statement = $db->prepare(
         'SELECT relative_path, category, file_name, title, content_markdown, content_sha256,
                 content_bytes, source_modified_at, mapping_target, synced_at

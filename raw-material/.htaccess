@@ -1,0 +1,8 @@
+# B10 Hardening: Deny all direct HTTP access to raw source spreadsheets and PDFs (including payroll PII)
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>
