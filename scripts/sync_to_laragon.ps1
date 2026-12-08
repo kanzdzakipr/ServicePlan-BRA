@@ -31,53 +31,52 @@ if ([string]::IsNullOrWhiteSpace($TargetDir)) {
 $destDir = [System.IO.Path]::GetFullPath($TargetDir)
 $sqlPath = Join-Path $srcDir "scripts\u646470441_ServicePlanBRA.sql"
 $migrationPaths = @(
-    (Join-Path $srcDir "scripts\migrate_revisi_3_work_order.sql"),
-    (Join-Path $srcDir "scripts\migrate_revisi_4_work_order_support.sql"),
-    (Join-Path $srcDir "scripts\migrate_wo_fields_17102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_notification_recipients_17102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_hull_history_17102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_onboarding_17102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_search_indexes_17102026.sql"),
-    # The legacy warranty migration also reseeds asset values on every sync.
-    # F3b adds the required columns without overwriting user-maintained data.
-    (Join-Path $srcDir "scripts\migrate_f3b_asset_schema_location_23102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_f3c_accident_hold_release_23102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_registration_fields_22102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_enrichment_valuation_24102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_location_coordinates_22102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_populate_asset_pics_jan2026.sql"),
-    (Join-Path $srcDir "scripts\migrate_f4_people_kpi_schema_23102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_f4_kpi_audit_location_24102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_f5_archive_settings_schema_23102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_f0_user_audit_24102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_seed_initial_notifications_23102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_procurement_wo_integration_20261024.sql"),
-    (Join-Path $srcDir "scripts\migrate_sync_missing_lv_assets_from_sql_20261024.sql"),
-    (Join-Path $srcDir "scripts\migrate_normalize_asset_warranty_20261025.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_document_urls_25102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_rbac_matrix_20261026.sql"),
-    (Join-Path $srcDir "scripts\migrate_telematics_asset_mappings_26102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_fuel_price_setting_26102026.sql"),
-    (Join-Path $srcDir "scripts\migrate_asset_location_relocation_20261029.sql"),
-    (Join-Path $srcDir "scripts\migrate_material_documents.sql"),
-    (Join-Path $srcDir "scripts\migrate_batch16_fleet_governance_views.sql"),
-    (Join-Path $srcDir "scripts\migrate_laporan_keuangan_lpj_2026.sql"),
-    (Join-Path $srcDir "scripts\migrate_employee_attendance_monthly.sql"),
-    (Join-Path $srcDir "scripts\migrate_owner_editable_inputs_20261101.sql"),
-    (Join-Path $srcDir "scripts\migrate_epic42_remove_personal_info.sql"),
-    (Join-Path $srcDir "scripts\migrate_client_feedback_privacy_20261101.sql"),
-    (Join-Path $srcDir "scripts\migrate_client_feedback_operations_20261101.sql"),
-    (Join-Path $srcDir "scripts\migrate_dumptruck_update_20261109.sql"),
-    (Join-Path $srcDir "scripts\migrate_fix_wo_downtime_and_pa_20261204.sql"),
-    (Join-Path $srcDir "scripts\migrate_fix_7_technical_bugs_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_gelombang1_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_b2_gps_cartrack_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_b3_daily_status_warnings_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_b4_wo_mechanic_offline_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_b5_warehouse_procurement_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_b6_notifications_escalation_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_b7_finance_fuel_history_20261205.sql"),
-    (Join-Path $srcDir "scripts\migrate_b9_trial_golive_20261205.sql")
+    (Join-Path $srcDir "scripts\schema_s01_wo_revisi3_base.sql"),
+    (Join-Path $srcDir "scripts\schema_s02_wo_revisi4_support.sql"),
+    (Join-Path $srcDir "scripts\schema_s03_wo_ticket_fields.sql"),
+    (Join-Path $srcDir "scripts\schema_s04_notif_recipients.sql"),
+    (Join-Path $srcDir "scripts\schema_s05_asset_hull_history.sql"),
+    (Join-Path $srcDir "scripts\schema_s06_asset_onboarding.sql"),
+    (Join-Path $srcDir "scripts\schema_s07_asset_search_indexes.sql"),
+    # Retired R01 (retired_r01_asset_warranty_chassis_superseded.sql) is archived in scripts/retired/
+    (Join-Path $srcDir "scripts\schema_s08_asset_location_schema.sql"),
+    (Join-Path $srcDir "scripts\schema_s09_hse_accident_hold.sql"),
+    (Join-Path $srcDir "scripts\schema_s10_asset_registration_fields.sql"),
+    (Join-Path $srcDir "scripts\schema_s11_asset_valuation_enrichment.sql"),
+    (Join-Path $srcDir "scripts\schema_s12_location_coordinates.sql"),
+    (Join-Path $srcDir "scripts\schema_s13_asset_pics_schema.sql"),
+    (Join-Path $srcDir "scripts\schema_s14_people_kpi_schema.sql"),
+    (Join-Path $srcDir "scripts\schema_s15_people_kpi_audit_location.sql"),
+    (Join-Path $srcDir "scripts\schema_s16_archive_settings_schema.sql"),
+    (Join-Path $srcDir "scripts\schema_s17_user_audit_trail.sql"),
+    (Join-Path $srcDir "scripts\schema_s18_notif_initial_seed.sql"),
+    (Join-Path $srcDir "scripts\schema_s19_procurement_wo_integration.sql"),
+    (Join-Path $srcDir "scripts\schema_s20_asset_sync_missing_lv.sql"),
+    (Join-Path $srcDir "scripts\schema_s21_asset_normalize_warranty.sql"),
+    (Join-Path $srcDir "scripts\schema_s22_asset_document_urls.sql"),
+    (Join-Path $srcDir "scripts\schema_s23_security_rbac_matrix.sql"),
+    (Join-Path $srcDir "scripts\schema_s24_telematics_asset_mappings.sql"),
+    (Join-Path $srcDir "scripts\schema_s25_fuel_price_setting.sql"),
+    (Join-Path $srcDir "scripts\schema_s26_asset_location_relocation.sql"),
+    (Join-Path $srcDir "scripts\schema_s27_material_documents.sql"),
+    (Join-Path $srcDir "scripts\schema_s28_fleet_governance_views.sql"),
+    (Join-Path $srcDir "scripts\schema_s29_finance_lpj_2026.sql"),
+    (Join-Path $srcDir "scripts\schema_s30_attendance_monthly.sql"),
+    (Join-Path $srcDir "scripts\schema_s31_governance_owner_revision.sql"),
+    (Join-Path $srcDir "scripts\schema_s32_privacy_remove_personal_info.sql"),
+    (Join-Path $srcDir "scripts\schema_s33_privacy_valuation_rbac.sql"),
+    (Join-Path $srcDir "scripts\schema_s34_operations_wo_parts_uom.sql"),
+    (Join-Path $srcDir "scripts\schema_s35_qr_gps_procurement_sla.sql"),
+    (Join-Path $srcDir "scripts\schema_s36_gps_cartrack.sql"),
+    (Join-Path $srcDir "scripts\schema_s37_daily_status_warnings.sql"),
+    (Join-Path $srcDir "scripts\schema_s38_wo_mechanic_offline.sql"),
+    (Join-Path $srcDir "scripts\schema_s39_warehouse_procurement.sql"),
+    (Join-Path $srcDir "scripts\schema_s40_notifications_escalation.sql"),
+    (Join-Path $srcDir "scripts\schema_s41_finance_fuel_staging.sql"),
+    (Join-Path $srcDir "scripts\schema_s42_trial_golive.sql"),
+    (Join-Path $srcDir "scripts\schema_s43_source_import_lineage.sql"),
+    (Join-Path $srcDir "scripts\schema_s44_leasing_rental_progress.sql"),
+    (Join-Path $srcDir "scripts\schema_s45_payroll_engine.sql")
 )
 
 if (-not (Test-Path -LiteralPath $laragonRootPath -PathType Container) -or
@@ -246,11 +245,11 @@ if (-not $ImportDatabase) {
         }
         Write-Host "Additive migrations verified." -ForegroundColor Green
 
-        $stockImportScript = Join-Path $srcDir 'scripts\import_stock_gudang.php'
+        $stockImportScript = Join-Path $srcDir 'scripts\migrate_b01_parts_stock_gudang.php'
         if ($phpExe -and (Test-Path $stockImportScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword
             & $phpExe $stockImportScript --apply | Out-Null
-            Write-Host "Stock gudang master parts verified (Batch 1)." -ForegroundColor Green
+            Write-Host "B01 Stock gudang master parts verified." -ForegroundColor Green
         }
 
         $tireSeedScript = Join-Path $srcDir 'scripts\seed_all_heavy_equipment_tires.php'
@@ -261,22 +260,22 @@ if (-not $ImportDatabase) {
         }
 
         $equipmentBatchScripts = @(
-            (Join-Path $srcDir 'scripts\migrate_batch1_assets_parts.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch2_work_orders.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch3_pm_grease_battery.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch4_warehouse_transactions.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch5_cost_ledger.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch6_rental_contracts.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch7_lho_operations.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch8_pm_plan_july2026.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch9_pm_plan_september2026.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch11_komtrax_jul_sep_2026.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch12_sold_assets_archive.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch13_legacy_offhire_demobilization.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch14_alias_consolidation_placeholder_cleanup.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch15_project_location_alignment.php'),
-            (Join-Path $srcDir 'scripts\migrate_batch16_fleet_governance_views.php')
+            (Join-Path $srcDir 'scripts\migrate_b02_assets_parts_base.php'),
+            (Join-Path $srcDir 'scripts\migrate_b03_wo_jan2026.php'),
+            (Join-Path $srcDir 'scripts\migrate_b04_pm_grease_battery.php'),
+            (Join-Path $srcDir 'scripts\migrate_b05_warehouse_transactions.php'),
+            (Join-Path $srcDir 'scripts\migrate_b06_finance_cost_ledger.php'),
+            (Join-Path $srcDir 'scripts\migrate_b07_contracts_rental.php'),
+            (Join-Path $srcDir 'scripts\migrate_b08_ops_lho_jan2026.php'),
+            (Join-Path $srcDir 'scripts\migrate_b09_pm_plan_jul2026.php'),
+            (Join-Path $srcDir 'scripts\migrate_b10_pm_plan_sep2026.php'),
+            (Join-Path $srcDir 'scripts\migrate_b11_pm_plan_oct2026.php'),
+            (Join-Path $srcDir 'scripts\migrate_b12_telematics_komtrax_q3.php'),
+            (Join-Path $srcDir 'scripts\migrate_b13_assets_sold_archive.php'),
+            (Join-Path $srcDir 'scripts\migrate_b14_assets_offhire_demob.php'),
+            (Join-Path $srcDir 'scripts\migrate_b15_assets_alias_cleanup.php'),
+            (Join-Path $srcDir 'scripts\migrate_b16_assets_project_location.php'),
+            (Join-Path $srcDir 'scripts\migrate_b17_fleet_governance_views.php')
         )
         foreach ($bScript in $equipmentBatchScripts) {
             if ($phpExe -and (Test-Path $bScript)) {
@@ -285,11 +284,11 @@ if (-not $ImportDatabase) {
                 if ($LASTEXITCODE -ne 0) { throw "Equipment batch migration failed: $(Split-Path $bScript -Leaf)" }
             }
         }
-        Write-Host "Equipment data migrations Batch 1-16 verified." -ForegroundColor Green
+        Write-Host "B02-B17 Equipment data migrations verified." -ForegroundColor Green
 
         $clientFeedbackPhpScripts = @(
-            (Join-Path $srcDir 'scripts\migrate_master_parts_dany_fadly.php'),
-            (Join-Path $srcDir 'scripts\migrate_normalize_assets_samsul.php')
+            (Join-Path $srcDir 'scripts\migrate_b18_parts_classify_dany_fadly.php'),
+            (Join-Path $srcDir 'scripts\migrate_b19_assets_normalize_samsul.php')
         )
         foreach ($cfScript in $clientFeedbackPhpScripts) {
             if ($phpExe -and (Test-Path $cfScript)) {
@@ -298,24 +297,23 @@ if (-not $ImportDatabase) {
                 if ($LASTEXITCODE -ne 0) { throw "Client feedback migration failed: $(Split-Path $cfScript -Leaf)" }
             }
         }
-        Write-Host "Client feedback Master Parts (Dany/Fadly) & Asset Normalization (Samsul) verified." -ForegroundColor Green
+        Write-Host "B18-B19 Master Parts (Dany/Fadly) & Asset Normalization (Samsul) verified." -ForegroundColor Green
 
-        # Legacy batch scripts can restore superseded placeholder identities.
-        # Re-run the scoped reconciliations last so the newest operational sources win.
-        $dumptruckReconciliation = Join-Path $srcDir 'scripts\migrate_dumptruck_update_20261109.sql'
+        # Scoped operational reconciliations run after B02-B19 so newest SSOT sources win.
+        $dumptruckReconciliation = Join-Path $srcDir 'scripts\migrate_b20_wur_dumptruck_nov2026.sql'
         if (Test-Path $dumptruckReconciliation) {
             $mysqlDumptruckPath = $dumptruckReconciliation.Replace('\', '/')
             & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlDumptruckPath"
-            if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final UPDATE DUMPTRUCK gagal.' }
-            Write-Host "Dump truck operational reconciliation verified last." -ForegroundColor Green
+            if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi B20 UPDATE DUMPTRUCK gagal.' }
+            Write-Host "B20 Dump truck operational reconciliation verified." -ForegroundColor Green
         }
 
-        $woDowntimeFix = Join-Path $srcDir 'scripts\migrate_fix_wo_downtime_and_pa_20261204.sql'
+        $woDowntimeFix = Join-Path $srcDir 'scripts\migrate_b21_wo_downtime_pa_reconcile.sql'
         if (Test-Path $woDowntimeFix) {
             $mysqlWoFixPath = $woDowntimeFix.Replace('\', '/')
             & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlWoFixPath"
-            if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final downtime WO & PA gagal.' }
-            Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
+            if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi B21 downtime WO & PA gagal.' }
+            Write-Host "B21 WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
         }
 
         $productivityAuditScript = Join-Path $srcDir 'scripts\audit_productivity_sync.php'
@@ -326,52 +324,12 @@ if (-not $ImportDatabase) {
             Write-Host "Productivity/KOMTRAX September 2026 synchronization verified." -ForegroundColor Green
         }
 
-        $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_fix_7_technical_bugs_20261205.sql'
+        $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_b22_system_7_technical_fixes.sql'
         if (Test-Path $sevenBugsFix) {
             $mysqlSevenBugsPath = $sevenBugsFix.Replace('\', '/')
             & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlSevenBugsPath"
-            if ($LASTEXITCODE -ne 0) { throw 'Migrasi perbaikan 7 bug teknis (2026-12-05) gagal.' }
-            Write-Host "7 technical bugs SQL migration verified." -ForegroundColor Green
-        }
-
-        $b5MigrationSql = Join-Path $srcDir 'scripts\migrate_b5_warehouse_procurement_20261205.sql'
-        if (Test-Path $b5MigrationSql) {
-            $mysqlB5Path = $b5MigrationSql.Replace('\', '/')
-            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB5Path"
-            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B5 Warehouse & Procurement gagal.' }
-            Write-Host "B5 Warehouse & Procurement SQL migration verified." -ForegroundColor Green
-        }
-
-        $b9MigrationSql = Join-Path $srcDir 'scripts\migrate_b9_trial_golive_20261205.sql'
-        if (Test-Path $b9MigrationSql) {
-            $mysqlB9Path = $b9MigrationSql.Replace('\', '/')
-            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB9Path"
-            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B9 Trial & Go-Live gagal.' }
-            Write-Host "B9 Trial & Go-Live SQL migration verified." -ForegroundColor Green
-        }
-
-        $b10MigrationSql = Join-Path $srcDir 'scripts\migrate_b10_import_lineage_20261208.sql'
-        if (Test-Path $b10MigrationSql) {
-            $mysqlB10Path = $b10MigrationSql.Replace('\', '/')
-            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB10Path"
-            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B10 Import Lineage & RBAC gagal.' }
-            Write-Host "B10 Import Lineage & RBAC SQL migration verified." -ForegroundColor Green
-        }
-
-        $b12MigrationSql = Join-Path $srcDir 'scripts\migrate_b12_leasing_rental_20261208.sql'
-        if (Test-Path $b12MigrationSql) {
-            $mysqlB12Path = $b12MigrationSql.Replace('\', '/')
-            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB12Path"
-            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B12 Leasing & Rental SQL gagal.' }
-            Write-Host "B12 Leasing & Rental SQL migration verified." -ForegroundColor Green
-        }
-
-        $b13MigrationSql = Join-Path $srcDir 'scripts\migrate_b13_payroll_20261208.sql'
-        if (Test-Path $b13MigrationSql) {
-            $mysqlB13Path = $b13MigrationSql.Replace('\', '/')
-            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB13Path"
-            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B13 Payroll SQL gagal.' }
-            Write-Host "B13 Payroll SQL migration verified." -ForegroundColor Green
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B22 perbaikan 7 bug teknis gagal.' }
+            Write-Host "B22 7 technical bugs SQL migration verified." -ForegroundColor Green
         }
 
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
@@ -384,11 +342,11 @@ if (-not $ImportDatabase) {
             Write-Host "Material Markdown archive synchronized and hash-verified." -ForegroundColor Green
         }
 
-        $notifRbacScript = Join-Path $srcDir 'scripts\migrate_notification_recipients_rbac_20261027.php'
+        $notifRbacScript = Join-Path $srcDir 'scripts\migrate_b23_notif_recipients_rbac.php'
         if ($phpExe -and (Test-Path $notifRbacScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword
             & $phpExe $notifRbacScript | Out-Null
-            Write-Host "Notification recipients aligned with RBAC matrix." -ForegroundColor Green
+            Write-Host "B23 Notification recipients aligned with RBAC matrix." -ForegroundColor Green
         }
     }
 } elseif ($mysqlExe -and (Test-Path $mysqlExe)) {
@@ -479,11 +437,11 @@ if (-not $ImportDatabase) {
         Write-Host "Applied: $(Split-Path $migrationPath -Leaf)" -ForegroundColor Green
     }
 
-    $stockImportScript = Join-Path $srcDir 'scripts\import_stock_gudang.php'
+    $stockImportScript = Join-Path $srcDir 'scripts\migrate_b01_parts_stock_gudang.php'
     if ($phpExe -and (Test-Path $stockImportScript)) {
         $env:LOCAL_MYSQL_PASSWORD = $DbPassword
         & $phpExe $stockImportScript --apply | Out-Null
-        Write-Host "Stock gudang master parts verified (Batch 1)." -ForegroundColor Green
+        Write-Host "B01 Stock gudang master parts verified." -ForegroundColor Green
     }
 
     $tireSeedScript = Join-Path $srcDir 'scripts\seed_all_heavy_equipment_tires.php'
@@ -494,22 +452,22 @@ if (-not $ImportDatabase) {
     }
 
     $equipmentBatchScripts = @(
-        (Join-Path $srcDir 'scripts\migrate_batch1_assets_parts.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch2_work_orders.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch3_pm_grease_battery.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch4_warehouse_transactions.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch5_cost_ledger.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch6_rental_contracts.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch7_lho_operations.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch8_pm_plan_july2026.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch9_pm_plan_september2026.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch10_pm_plan_october2026.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch11_komtrax_jul_sep_2026.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch12_sold_assets_archive.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch13_legacy_offhire_demobilization.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch14_alias_consolidation_placeholder_cleanup.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch15_project_location_alignment.php'),
-        (Join-Path $srcDir 'scripts\migrate_batch16_fleet_governance_views.php')
+        (Join-Path $srcDir 'scripts\migrate_b02_assets_parts_base.php'),
+        (Join-Path $srcDir 'scripts\migrate_b03_wo_jan2026.php'),
+        (Join-Path $srcDir 'scripts\migrate_b04_pm_grease_battery.php'),
+        (Join-Path $srcDir 'scripts\migrate_b05_warehouse_transactions.php'),
+        (Join-Path $srcDir 'scripts\migrate_b06_finance_cost_ledger.php'),
+        (Join-Path $srcDir 'scripts\migrate_b07_contracts_rental.php'),
+        (Join-Path $srcDir 'scripts\migrate_b08_ops_lho_jan2026.php'),
+        (Join-Path $srcDir 'scripts\migrate_b09_pm_plan_jul2026.php'),
+        (Join-Path $srcDir 'scripts\migrate_b10_pm_plan_sep2026.php'),
+        (Join-Path $srcDir 'scripts\migrate_b11_pm_plan_oct2026.php'),
+        (Join-Path $srcDir 'scripts\migrate_b12_telematics_komtrax_q3.php'),
+        (Join-Path $srcDir 'scripts\migrate_b13_assets_sold_archive.php'),
+        (Join-Path $srcDir 'scripts\migrate_b14_assets_offhire_demob.php'),
+        (Join-Path $srcDir 'scripts\migrate_b15_assets_alias_cleanup.php'),
+        (Join-Path $srcDir 'scripts\migrate_b16_assets_project_location.php'),
+        (Join-Path $srcDir 'scripts\migrate_b17_fleet_governance_views.php')
     )
     foreach ($bScript in $equipmentBatchScripts) {
         if ($phpExe -and (Test-Path $bScript)) {
@@ -518,11 +476,11 @@ if (-not $ImportDatabase) {
             if ($LASTEXITCODE -ne 0) { throw "Equipment batch migration failed: $(Split-Path $bScript -Leaf)" }
         }
     }
-    Write-Host "Equipment data migrations Batch 1-16 verified." -ForegroundColor Green
+    Write-Host "B02-B17 Equipment data migrations verified." -ForegroundColor Green
 
     $clientFeedbackPhpScripts = @(
-        (Join-Path $srcDir 'scripts\migrate_master_parts_dany_fadly.php'),
-        (Join-Path $srcDir 'scripts\migrate_normalize_assets_samsul.php')
+        (Join-Path $srcDir 'scripts\migrate_b18_parts_classify_dany_fadly.php'),
+        (Join-Path $srcDir 'scripts\migrate_b19_assets_normalize_samsul.php')
     )
     foreach ($cfScript in $clientFeedbackPhpScripts) {
         if ($phpExe -and (Test-Path $cfScript)) {
@@ -531,24 +489,23 @@ if (-not $ImportDatabase) {
             if ($LASTEXITCODE -ne 0) { throw "Client feedback migration failed: $(Split-Path $cfScript -Leaf)" }
         }
     }
-    Write-Host "Client feedback Master Parts (Dany/Fadly) & Asset Normalization (Samsul) verified." -ForegroundColor Green
+    Write-Host "B18-B19 Master Parts (Dany/Fadly) & Asset Normalization (Samsul) verified." -ForegroundColor Green
 
-    # Legacy batch scripts can restore superseded placeholder identities.
-    # Re-run the scoped reconciliations last so the newest operational sources win.
-    $dumptruckReconciliation = Join-Path $srcDir 'scripts\migrate_dumptruck_update_20261109.sql'
+    # Scoped operational reconciliations run after B02-B19 so newest SSOT sources win.
+    $dumptruckReconciliation = Join-Path $srcDir 'scripts\migrate_b20_wur_dumptruck_nov2026.sql'
     if (Test-Path $dumptruckReconciliation) {
         $mysqlDumptruckPath = $dumptruckReconciliation.Replace('\', '/')
         & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlDumptruckPath"
-        if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final UPDATE DUMPTRUCK gagal.' }
-        Write-Host "Dump truck operational reconciliation verified last." -ForegroundColor Green
+        if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi B20 UPDATE DUMPTRUCK gagal.' }
+        Write-Host "B20 Dump truck operational reconciliation verified." -ForegroundColor Green
     }
 
-    $woDowntimeFix = Join-Path $srcDir 'scripts\migrate_fix_wo_downtime_and_pa_20261204.sql'
+    $woDowntimeFix = Join-Path $srcDir 'scripts\migrate_b21_wo_downtime_pa_reconcile.sql'
     if (Test-Path $woDowntimeFix) {
         $mysqlWoFixPath = $woDowntimeFix.Replace('\', '/')
         & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlWoFixPath"
-        if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi final downtime WO & PA gagal.' }
-        Write-Host "WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
+        if ($LASTEXITCODE -ne 0) { throw 'Rekonsiliasi B21 downtime WO & PA gagal.' }
+        Write-Host "B21 WO downtime & Physical Availability reconciliation verified." -ForegroundColor Green
     }
 
     $productivityAuditScript = Join-Path $srcDir 'scripts\audit_productivity_sync.php'
@@ -559,12 +516,12 @@ if (-not $ImportDatabase) {
         Write-Host "Productivity/KOMTRAX September 2026 synchronization verified." -ForegroundColor Green
     }
 
-    $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_fix_7_technical_bugs_20261205.sql'
+    $sevenBugsFix = Join-Path $srcDir 'scripts\migrate_b22_system_7_technical_fixes.sql'
     if (Test-Path $sevenBugsFix) {
         $mysqlSevenBugsPath = $sevenBugsFix.Replace('\', '/')
         & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlSevenBugsPath"
-        if ($LASTEXITCODE -ne 0) { throw 'Migrasi perbaikan 7 bug teknis (2026-12-05) gagal.' }
-        Write-Host "7 technical bugs SQL migration verified." -ForegroundColor Green
+        if ($LASTEXITCODE -ne 0) { throw 'Migrasi B22 perbaikan 7 bug teknis gagal.' }
+        Write-Host "B22 7 technical bugs SQL migration verified." -ForegroundColor Green
     }
 
     $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
@@ -577,11 +534,11 @@ if (-not $ImportDatabase) {
         Write-Host "Material Markdown archive synchronized and hash-verified." -ForegroundColor Green
     }
 
-    $notifRbacScript = Join-Path $srcDir 'scripts\migrate_notification_recipients_rbac_20261027.php'
+    $notifRbacScript = Join-Path $srcDir 'scripts\migrate_b23_notif_recipients_rbac.php'
     if ($phpExe -and (Test-Path $notifRbacScript)) {
         $env:LOCAL_MYSQL_PASSWORD = $DbPassword
         & $phpExe $notifRbacScript | Out-Null
-        Write-Host "Notification recipients aligned with RBAC matrix." -ForegroundColor Green
+        Write-Host "B23 Notification recipients aligned with RBAC matrix." -ForegroundColor Green
     }
 } else {
     throw 'MySQL executable tidak ditemukan untuk -ImportDatabase.'

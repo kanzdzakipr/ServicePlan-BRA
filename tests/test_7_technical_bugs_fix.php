@@ -67,7 +67,7 @@ check(strpos($assetsPhp, "operational_snapshots") !== false && strpos($unitProps
 check(strpos($logisticsPhp, "\$_GET['type'] == 'stock_imports'") !== false && strpos($logisticsPhp, 'FROM stock_gudang_imports') !== false, 'Bug 7c: api/logistics.php exposes stock_gudang_imports');
 
 // Bonus: migration SQL exists
-check(is_file($root . '/scripts/migrate_fix_7_technical_bugs_20261205.sql'), 'Migration SQL file created');
+check(is_file($root . '/scripts/migrate_b22_system_7_technical_fixes.sql'), 'Migration SQL file created');
 
 echo "\n7 Technical Bugs Verification: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

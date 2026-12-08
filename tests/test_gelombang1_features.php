@@ -36,7 +36,7 @@ $unitPropsJs = (string) file_get_contents($root . '/scripts/unit-properties.js')
 $unitPropsCss = (string) file_get_contents($root . '/scripts/unit-properties.css');
 $dashboardCss = (string) file_get_contents($root . '/scripts/dashboard.css');
 $sqlDump = (string) file_get_contents($root . '/scripts/u646470441_ServicePlanBRA.sql');
-$g1Migration = (string) file_get_contents($root . '/scripts/migrate_gelombang1_20261205.sql');
+$g1Migration = (string) file_get_contents($root . '/scripts/schema_s35_qr_gps_procurement_sla.sql');
 $syncPs1 = (string) file_get_contents($root . '/scripts/sync_to_laragon.ps1');
 
 echo "=== Gelombang 1 Regression Tests ===\n";
@@ -77,7 +77,7 @@ g1_assert(str_contains($dashboardView, 'id="btnOpenProcMonitoringApproval"') && 
 // 6. SQL Dump, Migration & Sync Script Integrity
 g1_assert(str_contains($g1Migration, 'CREATE TABLE IF NOT EXISTS `procurement_followup_logs`') && str_contains($g1Migration, 'cfg_procurement_sla_days'), 'SQL Migration: migrate_gelombang1_20261205.sql valid');
 g1_assert(str_contains($sqlDump, 'CREATE TABLE `procurement_followup_logs`') && str_contains($sqlDump, "'cfg_procurement_sla_days'") && str_contains($sqlDump, "'cfg_gps_stale_hours'"), 'SQL Dump: u646470441_ServicePlanBRA.sql includes Gelombang 1 schema & settings');
-g1_assert(str_contains($syncPs1, 'migrate_fix_7_technical_bugs_20261205.sql') && str_contains($syncPs1, 'migrate_gelombang1_20261205.sql'), 'Laragon Sync: sync_to_laragon.ps1 registers both Dec 5 migrations');
+g1_assert(str_contains($syncPs1, 'migrate_b22_system_7_technical_fixes.sql') && str_contains($syncPs1, 'schema_s35_qr_gps_procurement_sla.sql'), 'Laragon Sync: sync_to_laragon.ps1 registers both Dec 5 migrations');
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

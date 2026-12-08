@@ -46,7 +46,7 @@ $pdo = new PDO(
     ]
 );
 
-$migrationPath = __DIR__ . DIRECTORY_SEPARATOR . 'migrate_material_documents.sql';
+$migrationPath = __DIR__ . DIRECTORY_SEPARATOR . 'schema_s27_material_documents.sql';
 if (!is_file($migrationPath)) {
     throw new RuntimeException('Migrasi material_documents tidak ditemukan.');
 }

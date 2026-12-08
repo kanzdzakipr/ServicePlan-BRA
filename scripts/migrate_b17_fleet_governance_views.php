@@ -21,7 +21,7 @@ $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
 echo "=== Starting Batch 16 Migration: Database Fleet Governance Views ===\n";
 
-$sqlFile = dirname(__DIR__) . '/scripts/migrate_batch16_fleet_governance_views.sql';
+$sqlFile = dirname(__DIR__) . '/scripts/schema_s28_fleet_governance_views.sql';
 if (!file_exists($sqlFile)) {
     throw new RuntimeException("SQL file not found: {$sqlFile}");
 }

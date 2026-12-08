@@ -13,7 +13,7 @@ $wo = $source('api/work_orders.php');
 $assets = $source('api/assets.php');
 $js = $source('scripts/dashboard.js');
 $view = $source('dashboard.view.php');
-$migration = $source('scripts/migrate_owner_editable_inputs_20261101.sql');
+$migration = $source('scripts/schema_s31_governance_owner_revision.sql');
 
 $assert(str_contains($spb, "['update_own_pending', 'withdraw_own_pending']"), 'SPB belum memiliki aksi revisi dan tarik kembali milik pembuat.');
 $assert(str_contains($spb, 'has_purchase_order') && str_contains($spb, 'approval_status'), 'Pengaman approval/PPB SPB belum lengkap.');

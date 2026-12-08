@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../scripts/import_b11_wur_snapshot_20261207.php';
+require_once __DIR__ . '/../scripts/migrate_b24_wur_snapshot_20261207.php';
 
 $rootDir = realpath(__DIR__ . '/..');
 $pdo = new PDO(

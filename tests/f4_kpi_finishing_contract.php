@@ -4,7 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $api = (string) file_get_contents($root . '/api/people_kpi.php');
 $dashboard = (string) file_get_contents($root . '/scripts/dashboard.js');
-$migration = (string) file_get_contents($root . '/scripts/migrate_f4_kpi_audit_location_24102026.sql');
+$migration = (string) file_get_contents($root . '/scripts/schema_s15_people_kpi_audit_location.sql');
 
 $passed = 0;
 function f4Contract(bool $condition, string $message): void

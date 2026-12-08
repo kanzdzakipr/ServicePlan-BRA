@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('API_SKIP_ROUTING', true);
-require_once __DIR__ . '/../scripts/import_b13_payroll_202611.php';
+require_once __DIR__ . '/../scripts/migrate_b26_payroll_km12_nov2026.php';
 require_once __DIR__ . '/../api/payroll.php';
 
 $rootDir = realpath(__DIR__ . '/..');
