@@ -39,7 +39,7 @@
 
         body {
             font-family: var(--font-sans);
-            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+            background: #0b1220;
             color: var(--text-main);
             display: flex;
             justify-content: center;
@@ -47,17 +47,31 @@
             min-height: 100vh;
             min-height: 100dvh;
             padding: 20px;
+            position: relative;
+            overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
         }
 
+        #lavaBgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            display: block;
+        }
+
         .login-container {
+            position: relative;
+            z-index: 2;
             background-color: var(--bg-surface);
             padding: 36px 34px;
-            border-radius: 10px;
-            box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.45);
+            border-radius: 12px;
+            box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
             width: 100%;
             max-width: 410px;
-            border: 1px solid var(--border);
+            border: 1px solid rgba(226, 232, 240, 0.9);
         }
 
         .login-header {
@@ -134,12 +148,13 @@
             font-size: 0.94rem;
             font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.15s ease;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
             margin-top: 8px;
         }
 
         .btn:hover {
             background-color: var(--primary-hover);
+            box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.45);
         }
 
         .error-message {
@@ -242,11 +257,13 @@
 </head>
 
 <body>
+    <canvas id="lavaBgCanvas" aria-hidden="true"></canvas>
 
     <div class="login-container">
         <div class="login-header">
             <div class="login-logo-wrap">
-                <img src="assets/logo-pt-bina-rekayasa-anugrah.png" alt="PT Bina Rekayasa Anugrah" class="login-logo-img">
+                <img src="assets/logo-pt-bina-rekayasa-anugrah.png" alt="PT Bina Rekayasa Anugrah"
+                    class="login-logo-img">
             </div>
             <h1>FleetMonitor</h1>
             <p>Equipment Maintenance &amp; Fleet Monitoring System</p>
@@ -361,6 +378,136 @@
         });
 
         initializeLogin();
+
+        // Parametric Lava Lamp Background + Click-Responsive Interaction
+        (function initLavaLampBackground() {
+            const canvas = document.getElementById('lavaBgCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            // Subtle, harmonious palette tuned to deep navy (#0b1220 - #0f172a)
+            const blobs = [
+                { cx: 0.22, cy: 0.28, ax: 0.14, ay: 0.16, fx: 0.23, fy: 0.17, px: 0.2, py: 1.1, r: 0.32, ar: 0.04, fr: 0.31, vx: 0, vy: 0, color: [2, 132, 199], alpha: 0.19 },
+                { cx: 0.78, cy: 0.72, ax: 0.16, ay: 0.14, fx: 0.19, fy: 0.25, px: 2.1, py: 0.4, r: 0.35, ar: 0.05, fr: 0.27, vx: 0, vy: 0, color: [14, 116, 144], alpha: 0.18 },
+                { cx: 0.72, cy: 0.24, ax: 0.12, ay: 0.18, fx: 0.29, fy: 0.14, px: 4.0, py: 2.7, r: 0.28, ar: 0.035, fr: 0.37, vx: 0, vy: 0, color: [59, 130, 246], alpha: 0.14 },
+                { cx: 0.28, cy: 0.78, ax: 0.15, ay: 0.13, fx: 0.17, fy: 0.28, px: 1.4, py: 3.5, r: 0.30, ar: 0.04, fr: 0.22, vx: 0, vy: 0, color: [79, 70, 229], alpha: 0.12 },
+                { cx: 0.50, cy: 0.50, ax: 0.18, ay: 0.15, fx: 0.13, fy: 0.21, px: 3.1, py: 0.9, r: 0.26, ar: 0.045, fr: 0.33, vx: 0, vy: 0, color: [56, 189, 248], alpha: 0.11 }
+            ];
+
+            // Invisible physics wavefronts propagating from click epicenter to displace blobs
+            const disturbances = [];
+
+            window.addEventListener('pointerdown', function (e) {
+                if (e.target && e.target.closest && e.target.closest('.login-container')) {
+                    return;
+                }
+                const maxDim = Math.max(width, height);
+                disturbances.push({
+                    x: e.clientX,
+                    y: e.clientY,
+                    radius: 0,
+                    speed: Math.max(9, maxDim * 0.011),
+                    bandWidth: Math.max(110, maxDim * 0.16),
+                    maxRadius: maxDim * 1.15,
+                    strength: 1.0
+                });
+            });
+
+            let startTime = null;
+            function renderFrame(ts) {
+                if (!startTime) startTime = ts;
+                const t = (ts - startTime) * 0.00055; // Smooth slow lava pace
+                const maxDim = Math.max(width, height);
+
+                // Subtle deep navy base gradient
+                const baseGrad = ctx.createLinearGradient(0, 0, width, height);
+                baseGrad.addColorStop(0, '#0b1220');
+                baseGrad.addColorStop(0.55, '#0f172a');
+                baseGrad.addColorStop(1, '#111c32');
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = baseGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Propagate physics disturbance waves across blobs (no visible rings)
+                for (let j = disturbances.length - 1; j >= 0; j--) {
+                    const w = disturbances[j];
+                    w.radius += w.speed;
+                    w.strength *= 0.978;
+
+                    for (let i = 0; i < blobs.length; i++) {
+                        const b = blobs[i];
+                        const bx = b.lastX ?? width * b.cx;
+                        const by = b.lastY ?? height * b.cy;
+                        const dx = bx - w.x;
+                        const dy = by - w.y;
+                        const dist = Math.hypot(dx, dy) || 1;
+                        const deltaFromWave = Math.abs(dist - w.radius);
+
+                        if (deltaFromWave < w.bandWidth) {
+                            const waveFactor = (1 - deltaFromWave / w.bandWidth) * w.strength;
+                            const push = 1.25 * waveFactor;
+                            b.vx += (dx / dist) * push;
+                            b.vy += (dy / dist) * push;
+                        }
+                    }
+
+                    if (w.radius >= w.maxRadius || w.strength < 0.03) {
+                        disturbances.splice(j, 1);
+                    }
+                }
+
+                // Parametric organic lava blobs with viscous drift (no spring-back / no bounce)
+                ctx.globalCompositeOperation = 'screen';
+                for (let i = 0; i < blobs.length; i++) {
+                    const b = blobs[i];
+                    if (width > 0 && height > 0) {
+                        b.cx = Math.min(0.95, Math.max(0.05, b.cx + b.vx / width));
+                        b.cy = Math.min(0.95, Math.max(0.05, b.cy + b.vy / height));
+                    }
+                    b.vx *= 0.91;
+                    b.vy *= 0.91;
+
+                    const x = width * (b.cx + b.ax * Math.sin(b.fx * t + b.px) + 0.04 * Math.cos(b.fy * t * 0.7));
+                    const y = height * (b.cy + b.ay * Math.cos(b.fy * t + b.py) + 0.04 * Math.sin(b.fx * t * 0.6));
+                    const radius = Math.max(40, maxDim * (b.r + b.ar * Math.sin(b.fr * t + b.px)));
+                    b.lastX = x;
+                    b.lastY = y;
+
+                    const grad = ctx.createRadialGradient(x, y, radius * 0.08, x, y, radius);
+                    grad.addColorStop(0, `rgba(${b.color[0]}, ${b.color[1]}, ${b.color[2]}, ${b.alpha})`);
+                    grad.addColorStop(0.5, `rgba(${b.color[0]}, ${b.color[1]}, ${b.color[2]}, ${(b.alpha * 0.45).toFixed(3)})`);
+                    grad.addColorStop(1, `rgba(${b.color[0]}, ${b.color[1]}, ${b.color[2]}, 0)`);
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (!reduceMotion) {
+                    window.requestAnimationFrame(renderFrame);
+                }
+            }
+
+            window.requestAnimationFrame(renderFrame);
+        })();
     </script>
 </body>
 
