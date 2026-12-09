@@ -23,8 +23,8 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 | No. | Paket Pekerjaan | Batch | Status Audit | Bukti / Gap Utama |
 |---:|---|---|---|---|
 | 1 | Finalisasi Master Data Aset | B0 | `✅ SELESAI`* | 444 aset, 0 aset aktif tanpa nomor lambung, rekonsiliasi Dump Truck 19/19 PASS. Masih ada tindak lanjut kualitas data: 59 aset aktif tanpa proyek dan 377 aset aktif tanpa GPS device. |
-| 2 | QR dan Detail Identitas Aset | B1 | `🟡 SEBAGIAN` | Generator/library dan label QR tersedia; cetak/pemasangan massal serta UAT scan dan tiga tombol lapangan belum selesai. |
-| 3 | Dokumen dan Riwayat Unit | B1/B7 | `🟡 SEBAGIAN` | API dokumen dan 112 histori servis tersedia; galeri foto dan pergerakan aset operasional masih kosong. |
+| 2 | QR dan Detail Identitas Aset | B1 | `🟡 SEBAGIAN` | QR tunggal/massal berbasis `asset_id` stabil dan tiga tombol lapangan tersedia serta lulus gate B1; cetak/pemasangan fisik dan UAT scan HP belum dilakukan. |
+| 3 | Dokumen dan Riwayat Unit | B1/B7 | `🟡 SEBAGIAN` | Register S46, kategori lengkap, nomor dokumen, tanggal terbit/kedaluwarsa, upload PDF, dan 112 histori servis tersedia; pengisian dokumen nyata, galeri foto, dan pergerakan aset masih belum lengkap. |
 | 4 | Dashboard Pimpinan | B3 | `🟡 SEBAGIAN` | Dashboard dan KPI tersedia; validasi data GPS/status harian serta sign-off pimpinan belum selesai. |
 | 5 | Filter Project Terpusat | B1 | `✅ SELESAI`* | Filter proyek tersedia pada dashboard, peta/aset, WO, biaya, laporan, dan ekspor sesuai scope lokasi. |
 | 6 | Peta dan Monitoring Lokasi Unit | B2 | `🟡 SEBAGIAN` | Peta, marker, update lokasi, dan daftar tanpa GPS tersedia; feed GPS live masih kosong. |
@@ -52,7 +52,7 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 | Batch | Fokus Utama | Paket `DETAIL` | Bobot | Jadwal Gantt | Status Aktual (9 Des 2026) | Catatan Ringkas |
 |---|---|---|---:|---|---|---|
 | **B0** | Baseline, Rekonsiliasi DB & Master Data Aset | `#1` | 6% | Dev 19–23 Des | `🟡 SEBAGIAN` | Implementasi utama Paket #1 selesai; masih ada kualitas data, unit pilot, dan cutover/acceptance. |
-| **B1** | QR/Barcode, 3 Tombol Lapangan, Dokumen & Filter Proyek | `#2, #3 (awal), #5` | 8% | Dev 19–23 Des · Int 28–29 Des | `🟡 SEBAGIAN` | Filter proyek selesai; QR/dokumen tersedia secara teknis, tetapi rollout label, tiga tombol, kelengkapan dokumen, dan reminder belum selesai. |
+| **B1** | QR/Barcode, 3 Tombol Lapangan, Dokumen & Filter Proyek | `#2, #3 (awal), #5` | 8% | Dev 19–23 Des · Int 28–29 Des | `🟡 SEBAGIAN` *(Teknis Lulus)* | Gate B1 lulus QR massal, tiga tombol, register dokumen S46, metadata expiry, dan kontrak filter; rollout fisik, data dokumen nyata, dan UAT HP masih terbuka. |
 | **B2** | Integrasi GPS/Cartrack API & Peta Monitoring Unit | `#7 → #6` | 13% | Dev 19–25 Des · Int 25–28 Des | `🟡 SEBAGIAN` | Engine GPS/peta tersedia; mapping dan log GPS live masih 0. |
 | **B3** | Status Harian, Warning Idle/Overwork & Dashboard PA < 90% | `#8 → #9, #4` | 13% | Dev 20–25 Des · Int 26–28 Des | `🟡 SEBAGIAN` | UI/engine tersedia; status harian dan warning operasional masih 0, sehingga dashboard belum dapat disahkan. |
 | **B4** | WO/JO Mekanik, PM Forecast & Mobile Offline | `#10 → #11` | 17% | Dev 19–26 Des · Int 26–29 Des | `🟡 SEBAGIAN` | Fondasi WO, revisi target, Tugas Saya, dan queue offline tersedia; transaksi revisi/offline serta UAT foto/HP masih 0. |
@@ -66,7 +66,29 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 
 ---
 
-## 3. Rincian Batch & Checklist Pekerjaan (Sudah vs. Belum Selesai)
+## 3. Peta Dependency Antar-Batch
+
+Dependency bersifat *gate*: batch di kolom “Bergantung pada” harus menyediakan kontrak data/fitur yang disebut sebelum alur integrasi dan UAT batch berikutnya dapat ditutup. Pekerjaan teknis yang tidak memakai dependency tersebut masih boleh berjalan paralel.
+
+| Batch | Bergantung pada | Kontrak / Hasil yang Dibutuhkan | Membuka Jalan untuk |
+|---|---|---|---|
+| **B0** | — | ID aset kanonis, master proyek/lokasi, database baseline | B1, B2, B4 |
+| **B1** | B0 | Deep-link QR berbasis `asset_id`, detail unit, register dokumen/expiry, filter proyek | B2, B3, B6, B7, B8 |
+| **B2** | B0, B1 | Mapping GPS–aset, posisi/histori, status sinyal per proyek | B3, B7, B8 |
+| **B3** | B0, B1, B2 | Status harian, warning, PA/KPI dan rekap per proyek | B6, B8, B9 |
+| **B4** | B0, B1 | Kontrak WO/JO, target/revisi, mekanik, foto, offline mutation | B5, B6, B7, B9 |
+| **B5** | B4 | Alokasi stok, SPB–PO–penerimaan, tracking dan SLA pengadaan | B6, B7, B8, B9 |
+| **B6** | B1, B3, B4, B5 | Rule/event notifikasi dari expiry dokumen, warning, WO, PM, dan pengadaan | B9 |
+| **B7** | B0, B1, B2, B4, B5 | Biaya, pendapatan, fuel, investigasi, dan histori terpadu unit | B8, B9 |
+| **B8** | B1–B7 | Laporan/ekspor konsisten, RBAC final, tampilan responsif | B9 |
+| **B10** | B0–B8 | Regression bersih, bukti transaksi nyata, UAT, defect closure | B9 / keputusan GO-HOLD |
+| **B9** | B0–B8 dan B10 | Seluruh quality gate lulus, trial nyata, 8/8 sign-off | Go-Live dan evaluasi |
+
+Urutan jalur kritis: `B0 → B1 → B2/B4 → B3/B5 → B6/B7 → B8 → B10 → B9 → Go-Live`.
+
+---
+
+## 4. Rincian Batch & Checklist Pekerjaan (Sudah vs. Belum Selesai)
 
 ---
 
@@ -105,6 +127,11 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 - [x] Generator QR dan tombol **Label QR** tersedia melalui library `scripts/vendor/qrcode-1.0.0.min.js` dan halaman properti unit.
 - [x] Kontrak filter proyek telah diterapkan pada dashboard serta query peta/aset, WO, biaya, laporan, dan ekspor sesuai scope lokasi akun.
 - [x] Struktur dokumen BPKB/STNK/KIR/SILO/manual/foto dan URL dokumen telah tersedia pada API/skema aset.
+- [x] Cetak QR tunggal dan massal memakai deep-link `dashboard.php#unit-properties?id=<asset_id>` yang tetap stabil saat nomor lambung berubah; daftar massal mengikuti filter proyek aktif.
+- [x] Tiga tombol lapangan tersedia dan responsif: **Lihat Identitas**, **Detail & Kondisi**, serta **Ubah / Lapor Status** sesuai izin akun.
+- [x] Register dokumen S46 (`asset_documents`) tersedia dengan kategori manual, STNK, KIR, SILO, BPKB, faktur, asuransi, sertifikat/perizinan, izin operasional, dan uji kelayakan.
+- [x] Upload PDF dokumen mendukung nama/nomor dokumen, tanggal terbit, `expiry_date`, catatan, histori penggantian aktif/nonaktif, serta status `VALID` / `EXPIRING_SOON` / `EXPIRED`.
+- [x] `tests/b1_qr_documents_filter_gate.php` lulus seluruh pemeriksaan QR, tiga tombol, register/expiry dokumen, transaksi metadata dengan rollback, dan kontrak filter proyek.
 
 #### B. Pekerjaan yang Belum Selesai
 - [ ] **Paket #2 — Rollout Label QR:** Verifikasi tautan menggunakan ID aset stabil, cetak label secara massal, pasang pada unit pilot, dan uji scan menggunakan HP lapangan.
@@ -113,14 +140,13 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
   2. Tombol **Lihat Detail / Kondisi Aset** (status, PA, jadwal PM berikutnya, riwayat singkat),
   3. Tombol **Ubah / Laporkan Status Aset** (lapor aktif/tidak aktif/rusak cepat).
 - [ ] **Paket #3 (Awal) — Kelengkapan Dokumen Operasional:** Unggah dan verifikasi BPKB, faktur pembelian, polis asuransi, sertifikat/perizinan, uji kelayakan, manual, dan foto pada unit pilot; `asset_gallery_photos` masih 0 saat audit.
-- [ ] **Paket #3 (Awal) — Metadata Kedaluwarsa Dokumen:** Tambahkan kolom `expiry_date` + status masa berlaku dokumen (STNK, KIR, SILO, Asuransi) sebagai sumber reminder B6.
-- [ ] **Paket #5 — Regresi Filter Project:** Buktikan filter dan periode yang sama menghasilkan scope/angka identik pada layar dan ekspor setelah seluruh modul baru terhubung.
+- [ ] **Paket #5 — Acceptance Filter Project Lintas Modul:** Setelah B2–B8 terhubung, buktikan filter dan periode yang sama menghasilkan scope/angka identik pada seluruh layar dan ekspor. Kontrak teknis B1 sudah lulus; acceptance akhir mengikuti B8/B10.
 
 ---
 
 ### BATCH B2 — Integrasi GPS/Cartrack API & Peta Monitoring Lokasi Unit
 > **Paket:** `DETAIL #7` (9%) → `#6` (4%) · **Gantt:** `#1, #11` · **Bobot:** 13% · **Target:** 8–17 Des / Dev 19–25 Des, Int 25–28 Des  
-> **Dependensi:** `B0 (#1)`, `B1 (#5)` · **PIC:** Tim IT, PIC Equipment, Tim Proyek
+> **Dependensi:** `B0 (#1)` dan `B1 (#2, #5)` untuk ID aset stabil serta scope proyek · **PIC:** Tim IT, PIC Equipment, Tim Proyek
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Peta interaktif Leaflet pada Dashboard dengan marker klaster, filter status/lokasi/pencarian, dan *callout* aksi cepat unit.
@@ -140,7 +166,7 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 
 ### BATCH B3 — Rutinitas Pagi Status Harian, Warning Idle/Overwork & Dashboard Pimpinan (PA < 90%)
 > **Paket:** `DETAIL #8` (4%) → `#9` (4%), `#4` (5%) · **Gantt:** `#8, #15, #13` · **Bobot:** 13% · **Target:** 9–18 Des / Dev 20–25 Des, Int 26–28 Des  
-> **Dependensi:** `B0 (#1)`, `B1 (#5)`, `B2 (#6, #7)` · **PIC:** Tim IT, PIC Equipment, Mas Cahya (Proyek), Pimpinan
+> **Dependensi:** `B0 (#1)`, `B1 (#2, #5)` untuk aksi lapangan/scope proyek, dan `B2 (#6, #7)` · **PIC:** Tim IT, PIC Equipment, Mas Cahya (Proyek), Pimpinan
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Perbaikan rumus **Physical Availability (PA)** aktual berbasis data real MySQL (`core/ProductivityCalculator.php`, `api/kpi.php`) — menghapus angka dummy `57,13%` dan `standbySummary` statis; hasil aktual Sep 2026 = **54,34%** (72/72 test produktivitas PASS).
@@ -160,7 +186,7 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 
 ### BATCH B4 — Penyempurnaan WO/JO Mekanik, PM Forecast & WO Mobile Offline
 > **Paket:** `DETAIL #10` (9%) → `#11` (8%) · **Gantt:** `#2, #6` · **Bobot:** 17% · **Target:** 8–18 Des / Dev 19–26 Des, Int 26–29 Des  
-> **Dependensi:** `B0 (#1)` · **PIC:** Tim IT, Maintenance, Planner, Mekanik
+> **Dependensi:** `B0 (#1)` untuk master aset dan `B1 (#2, #5)` untuk identitas/deep-link unit serta scope proyek · **PIC:** Tim IT, Maintenance, Planner, Mekanik
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Modul Work Order CRUD (`api/work_orders.php`), dukungan multi-mekanik di backend (hingga 20 PIC), timeline progres, dan **Rekap Harian WO** (`api/work_order_daily_recap.php`, UI & CSV export); database aktif memuat 1.483 WO saat audit.
@@ -206,7 +232,7 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 
 ### BATCH B6 — Notifikasi 7 Kategori, Reminder PM Otomatis & Eskalasi Deadline
 > **Paket:** `DETAIL #14` (`GANCHART #16`) · **Bobot:** 4% · **Estimasi:** 4–6 hari · **Target:** 10–18 Des / Dev 23–26 Des, Int 27–28 Des  
-> **Dependensi:** `B3 (#9)`, `B4 (#10)`, `B5 (#12, #13)` · **PIC:** Tim IT, Manajemen, PIC Equipment
+> **Dependensi:** `B1 (#3)` untuk metadata kedaluwarsa dokumen, `B3 (#9)`, `B4 (#10)`, dan `B5 (#12, #13)` · **PIC:** Tim IT, Manajemen, PIC Equipment
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Infrastruktur notifikasi dasar (`api/notifications.php`) dan penyelarasan penerima berbasis RBAC (`core/NotificationAudience.php`).
@@ -224,7 +250,7 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 
 ### BATCH B7 — Monitoring Biaya–Pendapatan, BBM/Kebocoran & Histori Terpadu Unit
 > **Paket:** `DETAIL #15` (7%), `#16` (5%), `#3 akhir` (1,5%) · **Gantt:** `#12, #14, #10` · **Bobot:** 12% · **Target:** 10–18 Des / Dev 21–26 Des, Int 27–29 Des  
-> **Dependensi:** `B0 (#1)`, `B4 (#10)`, `B5 (#12)`, `B2 (#7 opsional)` · **PIC:** Tim IT, Finance, Fuel PIC, PIC Equipment
+> **Dependensi:** `B0 (#1)`, `B1 (#3, #5)` untuk detail/histori dan scope proyek, `B4 (#10)`, `B5 (#12)`, serta `B2 (#7 opsional)` · **PIC:** Tim IT, Finance, Fuel PIC, PIC Equipment
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Modul biaya & buku besar dasar (`core/CostLedger.php`, `api/costs.php`), budget resmi bulanan (`Rp773.876.683`) & realisasi Jan–Okt 2026 (`cost_financial_monthly`).
@@ -264,7 +290,7 @@ Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database l
 
 ### BATCH B9 — Trial Lintas Divisi, Perbaikan & Pelaksanaan Go-Live
 > **Paket:** `DETAIL #19` (6%) → `#20` (4%) · **Gantt:** `#20, #19` · **Bobot:** 10% · **Target:** Trial 19–31 Des · **Go-Live 1 Jan 2027** · Evaluasi 2–5 Jan 2027  
-> **Dependensi:** Seluruh modul siap trial; `#17, #18, #19` wajib lulus sebelum Go-Live · **PIC:** Seluruh Tim, Pimpinan & IT
+> **Dependensi:** `B0–B8` selesai pada scope kandidat rilis dan `B10` lulus quality gate; `#17, #18, #19` wajib lulus sebelum Go-Live · **PIC:** Seluruh Tim, Pimpinan & IT
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Dokumentasi panduan uji dan automated test suite regresi (`tests/*.php`) serta skrip sinkronisasi non-destruktif (`scripts/sync_to_laragon.ps1 -PreserveDatabase`).
@@ -302,7 +328,7 @@ Menutup perbedaan antara “fitur tersedia di kode” dan “fitur selesai secar
 #### A. Rekonsiliasi Data & Migrasi
 
 - [ ] Rekonsiliasi 22 kelompok plat aktif duplikat, 59 aset aktif tanpa proyek, 276 aset aktif tanpa operator, dan 67 aset arsip; simpan keputusan PIC serta before/after count.
-- [ ] Verifikasi seluruh migration S01–S45 dan batch idempoten pada database kandidat rilis, termasuk tabel `source_import_*`, leasing, dan payroll; pastikan tidak ada migration tertinggal.
+- [ ] Verifikasi seluruh migration S01–S46 dan batch idempoten pada database kandidat rilis, termasuk tabel `source_import_*`, leasing, payroll, dan `asset_documents`; pastikan tidak ada migration tertinggal.
 - [ ] Buat snapshot metrik minimum sesudah rekonsiliasi: aset, WO, part, PM, biaya, pendapatan, fuel, GPS mapping/log, status harian, warning, pengadaan, notifikasi, trial, dan sign-off.
 
 #### B. Stabilitas Automated Test
@@ -343,7 +369,7 @@ Batch B10 hanya boleh ditandai selesai apabila seluruh checklist B10 selesai, ti
 
 ---
 
-## 4. Checklist Keputusan / Input Klien yang Memblokir Batch (*Blocker Tracker*)
+## 5. Checklist Keputusan / Input Klien yang Memblokir Batch (*Blocker Tracker*)
 
 | No | Keputusan / Data yang Dibutuhkan | Pemilik Keputusan | Memblokir Batch | Status |
 |---:|---|---|---|---|
@@ -360,7 +386,7 @@ Batch B10 hanya boleh ditandai selesai apabila seluruh checklist B10 selesai, ti
 
 ---
 
-## 5. Aturan Pemakaian dan Pembaruan Dokumen
+## 6. Aturan Pemakaian dan Pembaruan Dokumen
 
 1. Saat diminta **“kerjakan Batch N”**, baca tujuan, dependensi, dan seluruh checklist batch tersebut terlebih dahulu.
 2. Cek prasyarat dan blocker. Jika blocker belum diputuskan, kerjakan bagian yang tidak bergantung pada blocker dan catat bagian yang tertahan.

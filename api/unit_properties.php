@@ -5,6 +5,7 @@ require_once 'db.php';
 require_once dirname(__DIR__) . '/core/AuthMiddleware.php';
 require_once dirname(__DIR__) . '/core/GpsTrackingService.php';
 require_once dirname(__DIR__) . '/core/FinanceFuelService.php';
+require_once dirname(__DIR__) . '/core/AssetDocumentService.php';
 
 $db = Database::getInstance();
 GpsTrackingService::ensureSchema($db);
@@ -334,6 +335,7 @@ $asset['gallery_photos'] = $fetchAll($db,
      ORDER BY photo_id DESC",
     $params
 );
+$asset['documents'] = AssetDocumentService::listActive($db, $assetId);
 
 $asset['operator_history'] = $fetchAll($db,
     "SELECT history_id, operator_name, start_date, end_date, shift_type, handover_notes

@@ -79,7 +79,8 @@ $migrationPaths = @(
     (Join-Path $srcDir "scripts\schema_s42_trial_golive.sql"),
     (Join-Path $srcDir "scripts\schema_s43_source_import_lineage.sql"),
     (Join-Path $srcDir "scripts\schema_s44_leasing_rental_progress.sql"),
-    (Join-Path $srcDir "scripts\schema_s45_payroll_engine.sql")
+    (Join-Path $srcDir "scripts\schema_s45_payroll_engine.sql"),
+    (Join-Path $srcDir "scripts\schema_s46_asset_documents_expiry.sql")
 )
 
 if (-not (Test-Path -LiteralPath $laragonRootPath -PathType Container) -or

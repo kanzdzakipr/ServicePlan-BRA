@@ -194,6 +194,93 @@
         batchPrintQrLabels(list);
     };
 
+    const assetDocumentTypes = {
+        manual: 'Manual / PDF JO Servis',
+        stnk: 'STNK',
+        kir: 'KIR',
+        silo: 'SILO K3',
+        bpkb: 'BPKB',
+        invoice: 'Faktur Pembelian',
+        insurance: 'Polis Asuransi',
+        certificate: 'Sertifikat / Perizinan',
+        permit: 'Izin Operasional',
+        feasibility: 'Uji Kelayakan'
+    };
+
+    function ensureAssetDocumentUploadDialog() {
+        let modal = document.getElementById('modalAssetDocumentUpload');
+        if (modal) return modal;
+        modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.id = 'modalAssetDocumentUpload';
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width:620px;">
+                <div class="modal-header">
+                    <div><h2><i class="fa-solid fa-file-arrow-up"></i> Tambah Dokumen Aset</h2><p id="assetDocumentUploadSubtitle" style="margin:4px 0 0;color:#64748b;"></p></div>
+                    <button type="button" aria-label="Tutup" onclick="window.closeModal('modalAssetDocumentUpload')" style="border:0;background:none;font-size:1.5rem;cursor:pointer;">&times;</button>
+                </div>
+                <form id="assetDocumentUploadForm" class="modal-body" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;" enctype="multipart/form-data">
+                    <input type="hidden" id="assetDocumentAssetId">
+                    <label class="form-group" style="margin:0;"><span>Jenis dokumen <b>*</b></span><select id="assetDocumentType" class="form-control" required></select></label>
+                    <label class="form-group" style="margin:0;"><span>Nama dokumen</span><input id="assetDocumentTitle" class="form-control" maxlength="150" placeholder="Mengikuti jenis dokumen"></label>
+                    <label class="form-group" style="margin:0;"><span>Nomor dokumen</span><input id="assetDocumentNumber" class="form-control" maxlength="100"></label>
+                    <label class="form-group" style="margin:0;"><span>Tanggal terbit</span><input id="assetDocumentIssued" type="date" class="form-control"></label>
+                    <label class="form-group" style="margin:0;"><span>Berlaku sampai</span><input id="assetDocumentExpiry" type="date" class="form-control"></label>
+                    <label class="form-group" style="margin:0;"><span>File PDF <b>*</b></span><input id="assetDocumentFile" type="file" accept="application/pdf" class="form-control" required></label>
+                    <label class="form-group" style="grid-column:1/-1;margin:0;"><span>Catatan</span><textarea id="assetDocumentNotes" class="form-control" rows="2" maxlength="500"></textarea></label>
+                    <div id="assetDocumentUploadError" role="alert" style="display:none;grid-column:1/-1;padding:9px 11px;border-radius:6px;background:#fef2f2;color:#b91c1c;"></div>
+                    <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
+                        <button type="button" class="btn btn-secondary" onclick="window.closeModal('modalAssetDocumentUpload')">Batal</button>
+                        <button type="submit" class="btn btn-primary" id="assetDocumentUploadSubmit"><i class="fa-solid fa-cloud-arrow-up"></i> Simpan Dokumen</button>
+                    </div>
+                </form>
+            </div>`;
+        document.body.appendChild(modal);
+        const typeSelect = modal.querySelector('#assetDocumentType');
+        Object.entries(assetDocumentTypes).forEach(([value, label]) => typeSelect.add(new Option(label, value)));
+        modal.querySelector('#assetDocumentUploadForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const error = modal.querySelector('#assetDocumentUploadError');
+            const submit = modal.querySelector('#assetDocumentUploadSubmit');
+            error.style.display = 'none';
+            const form = new FormData();
+            form.append('asset_id', modal.querySelector('#assetDocumentAssetId').value);
+            form.append('kind', typeSelect.value);
+            form.append('title', modal.querySelector('#assetDocumentTitle').value);
+            form.append('document_number', modal.querySelector('#assetDocumentNumber').value);
+            form.append('issued_date', modal.querySelector('#assetDocumentIssued').value);
+            form.append('expiry_date', modal.querySelector('#assetDocumentExpiry').value);
+            form.append('notes', modal.querySelector('#assetDocumentNotes').value);
+            const file = modal.querySelector('#assetDocumentFile').files?.[0];
+            if (!file) return;
+            form.append('file', file);
+            submit.disabled = true;
+            try {
+                const response = await fetch('api/asset_files.php', { method: 'POST', body: form, credentials: 'same-origin' });
+                const payload = await response.json();
+                if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Dokumen gagal disimpan.');
+                window.closeModal('modalAssetDocumentUpload');
+                event.currentTarget.reset();
+                if (currentPropUnitId) await loadHullHistory(currentPropUnitId);
+            } catch (uploadError) {
+                error.textContent = uploadError?.message || 'Dokumen gagal disimpan.';
+                error.style.display = 'block';
+            } finally {
+                submit.disabled = false;
+            }
+        });
+        return modal;
+    }
+
+    window.openAssetDocumentUpload = function (assetId = currentPropUnitId) {
+        if (!assetId) return;
+        const modal = ensureAssetDocumentUploadDialog();
+        modal.querySelector('#assetDocumentAssetId').value = assetId;
+        modal.querySelector('#assetDocumentUploadSubtitle').textContent = `Unit ${assetId} · PDF maks. 25 MB`;
+        if (typeof window.openModal === 'function') window.openModal('modalAssetDocumentUpload');
+        else modal.classList.add('active');
+    };
+
     document.addEventListener('click', event => {
         const link = event.target.closest?.('[data-prop-target]');
         if (!link) return;
@@ -393,6 +480,7 @@
         const operatorRows = Array.isArray(asset.operator_history) ? asset.operator_history : [];
         const serviceRows = Array.isArray(asset.service_history) ? asset.service_history : [];
         const photoRows = Array.isArray(asset.gallery_photos) ? asset.gallery_photos : [];
+        const documentRows = Array.isArray(asset.documents) ? asset.documents : [];
 
         // 1. Dokumen Legalitas & Berkas JO Strip (STNK, KIR, SILO, PDF JO)
         const docsContainer = document.getElementById('propDocsLinksContainer');
@@ -493,6 +581,25 @@
                         <i class="fa-solid fa-file-pdf"></i> PDF JO: <span class="prop-doc-muted-text">${NO_DATA}</span>
                     </span>
                 `;
+            }
+
+            const normalizedOnly = documentRows.filter(doc => !['manual', 'stnk', 'kir', 'silo'].includes(String(doc.document_type || '').toLowerCase()));
+            normalizedOnly.forEach(doc => {
+                const documentId = Number(doc.document_id) || 0;
+                if (!documentId) return;
+                const typeLabel = doc.type_label || assetDocumentTypes[doc.document_type] || String(doc.document_type || 'Dokumen').toUpperCase();
+                const expiryLabel = doc.expiry_date ? `Berlaku: ${doc.expiry_date}` : 'Tanpa masa berlaku';
+                const statusClass = doc.expiry_status === 'EXPIRED' ? 'color:#b91c1c;' : (doc.expiry_status === 'EXPIRING_SOON' ? 'color:#b45309;' : '');
+                docsHtml += `
+                    <a href="api/asset_files.php?kind=document&amp;document_id=${documentId}" target="_blank" rel="noopener" class="prop-doc-link active" title="${escapeHtml(doc.document_title || typeLabel)}">
+                        <i class="fa-solid fa-file-lines"></i> ${escapeHtml(typeLabel)}
+                        <span class="prop-doc-pill-meta" style="${statusClass}">${escapeHtml(expiryLabel)}</span>
+                    </a>`;
+            });
+
+            const permissions = window.FleetAuth?.user?.permissions || [];
+            if (permissions.some(key => key === '*' || key === 'assets.write')) {
+                docsHtml += '<button type="button" class="prop-doc-link active" onclick="window.openAssetDocumentUpload()" title="Tambah atau ganti dokumen aset"><i class="fa-solid fa-file-arrow-up"></i> Tambah Dokumen</button>';
             }
 
             docsContainer.innerHTML = docsHtml;

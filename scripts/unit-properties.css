@@ -1545,6 +1545,11 @@
     display: none;
 }
 
+button.prop-doc-link {
+    font: inherit;
+    cursor: pointer;
+}
+
 @media (max-width: 1024px) {
     .prop-top-bar {
         flex-direction: column;
@@ -1561,6 +1566,14 @@
 }
 
 @media (max-width: 767px) {
+    #assetDocumentUploadForm {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    #assetDocumentUploadForm > * {
+        grid-column: 1 / -1 !important;
+    }
+
     .prop-field-actions {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));

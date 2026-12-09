@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-08",
-  "description": "SSOT-aligned renumbered migration manifest: S01-S45 (Schema DDL), B01-B26 (Active Data Batches), H01-H15 (Historical One-Off), R01 (Retired)",
+  "version": "2026-12-09",
+  "description": "SSOT-aligned renumbered migration manifest: S01-S46 (Schema DDL), B01-B26 (Active Data Batches), H01-H15 (Historical One-Off), R01 (Retired)",
   "renames": {
     "migrate_revisi_3_work_order.sql": "schema_s01_wo_revisi3_base.sql",
     "migrate_revisi_4_work_order_support.sql": "schema_s02_wo_revisi4_support.sql",

@@ -11,6 +11,7 @@ $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 require_once dirname(__DIR__) . '/core/AssetIdentity.php';
 require_once dirname(__DIR__) . '/core/AssetOnboarding.php';
 require_once dirname(__DIR__) . '/core/AssetSearch.php';
+require_once dirname(__DIR__) . '/core/AssetDocumentService.php';
 
 function generate_asset_identifier(PDO $db, string $category): string
 {
@@ -212,6 +213,7 @@ switch ($method) {
                 $relatedStmt->execute([':id' => (string) $_GET['id']]);
                 $result[$key] = $relatedStmt->fetchAll();
             }
+            $result['documents'] = AssetDocumentService::listActive($db, (string) $_GET['id']);
         } else {
             $sql = "SELECT a.*, l.location_name as location_name,
                            ops.operational_report_date, ops.operational_source_unit_codes,
