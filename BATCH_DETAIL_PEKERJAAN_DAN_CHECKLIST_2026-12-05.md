@@ -1,39 +1,72 @@
 # Batch Detail Pekerjaan & Checklist Progres (Sudah / Belum Selesai)
 
-**Tanggal Pembaruan:** Sabtu, 5 Desember 2026  
+**Tanggal Pembaruan:** Rabu, 9 Desember 2026
 **Proyek:** ServicePlan-BRA / FleetMonitor  
 **Dokumen Induk:**
 - [NOTULENSI_TERINTEGRASI_DAN_DETAIL_PEKERJAAN_2026-12-05.md](NOTULENSI_TERINTEGRASI_DAN_DETAIL_PEKERJAAN_2026-12-05.md)
 - [IMPLEMENTATION_PLAN_NOTULENSI_2026-12-04.md](IMPLEMENTATION_PLAN_NOTULENSI_2026-12-04.md)
 - [panduan/HASIL_BATCH_0_NOTULENSI_2026-12-04.md](panduan/HASIL_BATCH_0_NOTULENSI_2026-12-04.md)
+- [material/ASESMEN_STATUS_20_PEKERJAAN_2026-12-07.md](material/ASESMEN_STATUS_20_PEKERJAAN_2026-12-07.md)
 - [Detail Pekerjaan & Gantt Chart (Google Sheets)](https://docs.google.com/spreadsheets/d/1EN9_-Q41bwkYlWmUwKUhMLNXMAe6PwnAkJJgQyBSb64/edit?usp=sharing)
 
 **Legenda Status:**
-- `[x]` = **Sudah selesai** (terverifikasi pada kode aktif, automated test, atau staging database per 5 Des 2026)
-- `[ ]` = **Belum selesai** (masih perlu implementasi, rekonsiliasi data, validasi klien/PIC, atau UAT)
+- `[x]` = **Implementasi/bukti yang disebut pada butir tersebut sudah terverifikasi** pada kode aktif, automated test, atau database lokal per 9 Desember 2026. Tanda ini tidak otomatis berarti seluruh batch selesai.
+- `[ ]` = **Belum selesai** atau belum mempunyai bukti transaksi nyata, rekonsiliasi data, validasi klien/PIC, UAT, atau sign-off.
 - Status Batch/Paket: `✅ SELESAI` · `🟡 SEBAGIAN` · `⬜ BELUM` · `⏸️ MENUNGGU VALIDASI/UAT`
 
 ---
 
-## 1. Ringkasan Eksekutif Status 10 Batch (B0–B9)
+## 1. Hasil Audit 20 Paket Pekerjaan per 9 Desember 2026
 
-| Batch | Fokus Utama | Paket `DETAIL` | Bobot | Jadwal Gantt | Status Aktual (5 Des 2026) | Catatan Ringkas |
-|---|---|---|---:|---|---|---|
-| **B0** | Baseline, Rekonsiliasi DB & Master Data Aset | `#1` | 6% | Dev 19–23 Des *(Pra-trial 5–9 Des)* | `🟡 SEBAGIAN` *(Staging Lulus)* | Staging `serviceplan_bra_20261204` lulus rekonsiliasi; menunggu validasi unit pilot Equipment & cutover DB aktif. |
-| **B1** | QR/Barcode, 3 Tombol Lapangan, Dokumen (BPKB) & Filter Proyek | `#2, #3 (awal), #5` | 8% | Dev 19–23 Des · Int 28–29 Des | `🟡 SEBAGIAN` | Upload foto/STNK/KIR/SILO & filter proyek parsial sudah ada; QR/barcode, 3 tombol lapangan, BPKB & *expiry reminder* belum dibuat. |
-| **B2** | Integrasi GPS/Cartrack API & Peta Monitoring Unit | `#7 → #6` | 13% | Dev 19–25 Des · Int 25–28 Des | `🟡 SEBAGIAN` | Peta Leaflet & koordinat manual sudah ada; integrasi API Cartrack, histori perjalanan, GPS basi/pedalaman & daftar tanpa GPS belum. |
-| **B3** | Rutinitas Pagi Status Harian, Warning Idle/Overwork & Dashboard PA < 90% | `#8 → #9, #4` | 13% | Dev 20–25 Des · Int 26–28 Des | `🟡 SEBAGIAN` | Rumus PA aktual (54,34% Sep 2026) & dashboard utama sudah live tanpa dummy; status harian, *missing report*, warning idle/overwork & View Monitor PA < 90% belum. |
-| **B4** | WO/JO Mekanik (Foto & Lock Target), PM Forecast & Mobile Offline | `#10 → #11` | 17% | Dev 19–26 Des · Int 26–29 Des | `🟡 SEBAGIAN` | Multi-mekanik, timeline progres, rekap harian WO, PM Forecast & upload dokumen WO sudah ada; **lock target selesai**, dropdown standar, foto sebelum–sesudah, & **WO Mobile Offline** belum. |
-| **B5** | Integrasi Gudang–SPB–PO & Monitoring Pengadaan SLA > 2 Hari | `#12 → #13` | 11% | Dev 20–27 Des · Int 26–29 Des | `🟡 SEBAGIAN` | Alur SPB, print watermark/resmi, approval PO, aging unfulfilled parts & UOM liter sudah ada di kode; cek stok→alokasi otomatis, part duplikat/tanpa nomor & **alert pengadaan > 2 hari (Bu Widya)** belum. |
-| **B6** | Notifikasi 7 Kategori, Reminder PM H-3/H-1 & Eskalasi Deadline | `#14` | 4% | Dev 23–26 Des · Int 27–28 Des | `🟡 SEBAGIAN` | Infrastruktur `api/notifications.php` & RBAC audience sudah ada; scheduler **reminder PM H-3/H-1/Hari-H**, 7 kategori penuh & anti-notifikasi ganda belum. |
-| **B7** | Biaya–Pendapatan, BBM/Kebocoran & Histori Unit | `#15, #16, #3 (akhir)` | 12% | Dev 21–26 Des · Int 27–29 Des | `🟡 SEBAGIAN` | `CostLedger`, budget/realisasi bulanan, valuasi admin-only & `fuel_logs` sudah ada; impor penuh 28.320 buku besar, panel dinamis, deteksi kebocoran/investigasi BBM & histori terpadu unit belum. |
-| **B8** | Finalisasi Laporan/Ekspor (Update Dump Truck XLSX) & RBAC/Responsif | `#17, #18` | 6% | Dev 19–27 Des · Int 28–29 Des | `🟡 SEBAGIAN` | `ExportService`, RBAC server & sebagian ekspor CSV sudah ada; **XLSX Update Dump Truck final Widya**, ekspor Biaya CSV seragam & audit responsif iPad/HP belum tuntas. |
-| **B9** | Trial Lintas Divisi, Perbaikan, Go-Live & Evaluasi | `#19 → #20` | 10% | Trial 19–31 Des · Go-Live 1 Jan · Eval 2–5 Jan | `⬜ BELUM` | Menunggu kesiapan modul pilot (target *readiness* 18 Des 2026). |
-| | **TOTAL** | **20 Paket** | **100%** | **19 Des 2026 – 5 Jan 2027** | | **Fondasi kuat + B0 staging lulus; fitur operasional baru siap dieksekusi per batch.** |
+Audit dilakukan terhadap kode aktif, automated test yang relevan, dan database lokal `u646470441_ServicePlanBRA`. Seluruh 20 paket sudah memiliki implementasi awal; tidak ada paket yang murni `BELUM MULAI`. Dua paket telah selesai pada lingkup implementasi utama, sedangkan 18 paket masih membutuhkan penyelesaian cakupan, data operasional, UAT, atau sign-off.
+
+| No. | Paket Pekerjaan | Batch | Status Audit | Bukti / Gap Utama |
+|---:|---|---|---|---|
+| 1 | Finalisasi Master Data Aset | B0 | `✅ SELESAI`* | 444 aset, 0 aset aktif tanpa nomor lambung, rekonsiliasi Dump Truck 19/19 PASS. Masih ada tindak lanjut kualitas data: 59 aset aktif tanpa proyek dan 377 aset aktif tanpa GPS device. |
+| 2 | QR dan Detail Identitas Aset | B1 | `🟡 SEBAGIAN` | Generator/library dan label QR tersedia; cetak/pemasangan massal serta UAT scan dan tiga tombol lapangan belum selesai. |
+| 3 | Dokumen dan Riwayat Unit | B1/B7 | `🟡 SEBAGIAN` | API dokumen dan 112 histori servis tersedia; galeri foto dan pergerakan aset operasional masih kosong. |
+| 4 | Dashboard Pimpinan | B3 | `🟡 SEBAGIAN` | Dashboard dan KPI tersedia; validasi data GPS/status harian serta sign-off pimpinan belum selesai. |
+| 5 | Filter Project Terpusat | B1 | `✅ SELESAI`* | Filter proyek tersedia pada dashboard, peta/aset, WO, biaya, laporan, dan ekspor sesuai scope lokasi. |
+| 6 | Peta dan Monitoring Lokasi Unit | B2 | `🟡 SEBAGIAN` | Peta, marker, update lokasi, dan daftar tanpa GPS tersedia; feed GPS live masih kosong. |
+| 7 | Integrasi GPS dan Cartrack | B2 | `🟡 SEBAGIAN` | API/skema sinkronisasi tersedia; `gps_device_mappings = 0` dan `telematics_gps_logs = 0`. |
+| 8 | Monitoring Status Harian Unit | B3 | `🟡 SEBAGIAN` | UI/API/tabel dan missing report tersedia; `daily_unit_statuses = 0`. |
+| 9 | Warning Unit Tidak Bergerak dan Overwork | B3 | `🟡 SEBAGIAN` | Engine dan audit warning tersedia; `fleet_warnings = 0`, menunggu GPS dan status harian nyata. |
+| 10 | Penyempurnaan WO/JO Mekanik | B4 | `🟡 SEBAGIAN` | 1.483 WO dan struktur revisi tersedia; `wo_target_revisions = 0`, foto terstruktur/lead mechanic/UAT belum selesai. |
+| 11 | WO Mekanik Mobile dan Offline | B4 | `🟡 SEBAGIAN` | Tugas Saya, API, dan queue offline tersedia; `wo_offline_mutations = 0` dan UAT HP offline–online belum dilakukan. |
+| 12 | Integrasi Gudang dan Pengadaan | B5 | `🟡 SEBAGIAN` | Gate B5 lulus alur stok/SPB/PO; data nyata `wo_stock_allocations = 0` dan `purchase_orders = 0`. |
+| 13 | Monitoring Pengadaan | B5 | `🟡 SEBAGIAN` | API, tracking, follow-up, dan aging tersedia; transaksi tracking/follow-up/PO nyata masih kosong. |
+| 14 | Notifikasi dan Reminder Otomatis | B6 | `🟡 SEBAGIAN` | API, scheduler, rule/event/delivery schema tersedia; rule dan event operasional masih kosong. |
+| 15 | Monitoring Biaya dan Pendapatan | B7 | `🟡 SEBAGIAN` | 65 transaksi biaya tersedia; staging finance dan pendapatan per unit masih kosong. |
+| 16 | Monitoring BBM dan Kebocoran | B7 | `🟡 SEBAGIAN` | 262 fuel log dan 7 baseline kelas tersedia; investigasi kebocoran nyata masih kosong. |
+| 17 | Finalisasi Laporan dan Ekspor | B8 | `🟡 SEBAGIAN` | XLSX Dump Truck lolos gate dan snapshot 19/19 PASS; konsistensi seluruh layar–ekspor dan acceptance pengguna belum ditutup. |
+| 18 | Penyempurnaan Hak Akses dan Tampilan | B8 | `🟡 SEBAGIAN` | RBAC dan responsive foundation tersedia; UAT role serta audit desktop/iPad/HP belum ditutup. |
+| 19 | Trial Pengguna dan Perbaikan | B9 | `🟡 SEBAGIAN` | Infrastruktur trial/readiness gate tersedia; `trial_run_logs = 0`. |
+| 20 | Persiapan dan Pelaksanaan Go-Live | B9 | `🟡 SEBAGIAN` | Delapan slot sign-off tersedia, tetapi 0 yang `APPROVED`; SOP, pelatihan, deployment, dan smoke test final belum selesai. |
+
+\* `SELESAI` berarti implementasi utama telah diverifikasi; pemeliharaan dan koreksi kualitas data tetap wajib. Paket yang belum selesai adalah No. **2–4 dan 6–20**.
 
 ---
 
-## 2. Rincian Batch & Checklist Pekerjaan (Sudah vs. Belum Selesai)
+## 2. Ringkasan Eksekutif Status 11 Batch (B0–B10)
+
+| Batch | Fokus Utama | Paket `DETAIL` | Bobot | Jadwal Gantt | Status Aktual (9 Des 2026) | Catatan Ringkas |
+|---|---|---|---:|---|---|---|
+| **B0** | Baseline, Rekonsiliasi DB & Master Data Aset | `#1` | 6% | Dev 19–23 Des | `🟡 SEBAGIAN` | Implementasi utama Paket #1 selesai; masih ada kualitas data, unit pilot, dan cutover/acceptance. |
+| **B1** | QR/Barcode, 3 Tombol Lapangan, Dokumen & Filter Proyek | `#2, #3 (awal), #5` | 8% | Dev 19–23 Des · Int 28–29 Des | `🟡 SEBAGIAN` | Filter proyek selesai; QR/dokumen tersedia secara teknis, tetapi rollout label, tiga tombol, kelengkapan dokumen, dan reminder belum selesai. |
+| **B2** | Integrasi GPS/Cartrack API & Peta Monitoring Unit | `#7 → #6` | 13% | Dev 19–25 Des · Int 25–28 Des | `🟡 SEBAGIAN` | Engine GPS/peta tersedia; mapping dan log GPS live masih 0. |
+| **B3** | Status Harian, Warning Idle/Overwork & Dashboard PA < 90% | `#8 → #9, #4` | 13% | Dev 20–25 Des · Int 26–28 Des | `🟡 SEBAGIAN` | UI/engine tersedia; status harian dan warning operasional masih 0, sehingga dashboard belum dapat disahkan. |
+| **B4** | WO/JO Mekanik, PM Forecast & Mobile Offline | `#10 → #11` | 17% | Dev 19–26 Des · Int 26–29 Des | `🟡 SEBAGIAN` | Fondasi WO, revisi target, Tugas Saya, dan queue offline tersedia; transaksi revisi/offline serta UAT foto/HP masih 0. |
+| **B5** | Gudang–SPB–PO & Monitoring Pengadaan | `#12 → #13` | 11% | Dev 20–27 Des · Int 26–29 Des | `🟡 SEBAGIAN` | Gate QA B5 lulus; alokasi stok, PO, tracking, dan follow-up operasional masih 0. |
+| **B6** | Notifikasi 7 Kategori & Reminder Otomatis | `#14` | 4% | Dev 23–26 Des · Int 27–28 Des | `🟡 SEBAGIAN` | API/scheduler/schema tersedia; rule/event/delivery operasional masih 0. |
+| **B7** | Biaya–Pendapatan, BBM/Kebocoran & Histori Unit | `#15, #16, #3 (akhir)` | 12% | Dev 21–26 Des · Int 27–29 Des | `🟡 SEBAGIAN` | 65 biaya, 262 fuel log, dan 7 baseline tersedia; pendapatan, staging penuh, dan investigasi kebocoran masih 0. |
+| **B8** | Laporan/Ekspor & RBAC/Responsif | `#17, #18` | 6% | Dev 19–27 Des · Int 28–29 Des | `🟡 SEBAGIAN` | XLSX Dump Truck sudah lolos gate; acceptance format, konsistensi seluruh ekspor, UAT role, dan audit perangkat belum ditutup. |
+| **B9** | Trial, Perbaikan, Go-Live & Evaluasi | `#19 → #20` | 10% | Trial 19–31 Des · Go-Live 1 Jan | `🟡 SEBAGIAN` | Readiness gate tersedia; trial nyata 0 dan sign-off approved 0. |
+| **B10** | Penutupan Audit, Stabilitas Test & Bukti Operasional | lintas paket | 0% *(quality gate)* | Sebelum B9 dinyatakan siap | `⬜ BELUM` | Batch baru untuk menutup gap audit lintas modul, membersihkan test, dan mengumpulkan bukti acceptance. |
+| | **TOTAL SCOPE ASLI** | **20 Paket** | **100%** | **19 Des 2026 – 5 Jan 2027** | **2 selesai · 18 proses** | **B10 tidak menambah bobot; menjadi quality gate penutupan seluruh batch.** |
+
+---
+
+## 3. Rincian Batch & Checklist Pekerjaan (Sudah vs. Belum Selesai)
 
 ---
 
@@ -46,16 +79,18 @@
 - [x] Pembuatan skrip rekonsiliasi B0 (`scripts/reconcile_laragon_b0.php`) dengan manifest SHA-256 dan marker idempoten `LOCAL_B0_RECONCILIATION_20261205`.
 - [x] Uji backup & restore pada `serviceplan_bra_b0_restore_20261205` (checksum 7 tabel inti cocok 100%).
 - [x] Rekonsiliasi staging `serviceplan_bra_20261204`: 437 aset, 1.681 master parts, 1.249 WO, 144 laporan, 16 akun lokal (termasuk resolusi ID `martin_planner`), 0 relasi anak yatim.
+- [x] Audit database aktif 9 Desember 2026: **444 aset**, **1.681 part**, **1.483 WO**, dan **0 aset aktif tanpa nomor lambung**.
+- [x] Rekonsiliasi Update Dump Truck terverifikasi melalui `tests/dumptruck_update_20261109_integration.php` dengan hasil **19 PASS, 0 FAIL**.
 - [x] Optimasi performa backend & frontend untuk hosting Hostinger (lazy-load 3,9 MB aset berat, startup 2-fase, batching query `api/pm_plans.php`, cache `.htaccess`).
 
 #### B. Pekerjaan yang Belum Selesai
 - [ ] Validasi 22 kelompok nomor polisi/plat berulang pada aset aktif oleh **Tim PIC Equipment**.
-- [ ] Konfirmasi assignment proyek untuk 119 aset tanpa proyek (termasuk 60 aset aktif) oleh **PIC Proyek**.
-- [ ] Validasi PIC/operator untuk 252 aset yang belum memiliki PIC operasional pada master data.
+- [ ] Konfirmasi assignment proyek untuk **59 aset aktif** tanpa `project_name` oleh **PIC Proyek** (angka audit database 9 Desember 2026).
+- [ ] Validasi PIC/operator untuk **276 aset aktif** yang belum memiliki `current_operator_name` pada master data (angka audit database 9 Desember 2026).
 - [ ] Konfirmasi klasifikasi arsip (67 penanda arsip) dan status unit terjual/duplikat oleh **PIC Equipment**.
 - [ ] Penetapan & pembekuan (*freeze*) daftar ID aset pilot (dari 181 kandidat awal lengkap).
 - [ ] HTTP smoke test pada staging + pengalihan (*cutover*) database aktif Laragon & Hostinger setelah validasi.
-- [ ] Pembuatan tabel manifest impor terpusat (`import_batches`, `import_batch_errors`) untuk seluruh impor lanjutan agar kelengkapan grid teraudit.
+- [x] Tabel manifest dan lineage impor terpusat tersedia sebagai `source_import_batches`, `source_import_rows`, dan `source_import_issues` untuk audit impor lanjutan.
 
 ---
 
@@ -67,16 +102,19 @@
 - [x] Upload & penyimpanan foto aset, PDF manual, STNK, KIR, dan SILO melalui `api/asset_files.php` dengan validasi MIME & RBAC.
 - [x] Halaman/modal properti unit (`scripts/unit-properties.js`, `api/unit_properties.php`) dan lokasi/site (`scripts/site-properties.js`).
 - [x] Filter lokasi/proyek dasar pada Dashboard dan scope lokasi RBAC di server (`api_location_scope_clause`).
+- [x] Generator QR dan tombol **Label QR** tersedia melalui library `scripts/vendor/qrcode-1.0.0.min.js` dan halaman properti unit.
+- [x] Kontrak filter proyek telah diterapkan pada dashboard serta query peta/aset, WO, biaya, laporan, dan ekspor sesuai scope lokasi akun.
+- [x] Struktur dokumen BPKB/STNK/KIR/SILO/manual/foto dan URL dokumen telah tersedia pada API/skema aset.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Paket #2 — Generator QR/Barcode & Label Cetak:** Generate QR/barcode unik per aset dengan tautan ID stabil (tahan perubahan nomor lambung) + cetak massal label QR.
-- [ ] **Paket #2 — Halaman Detail Mobile & 3 Tombol Lapangan:** Tampilan ringan khusus lapangan berisi:
+- [ ] **Paket #2 — Rollout Label QR:** Verifikasi tautan menggunakan ID aset stabil, cetak label secara massal, pasang pada unit pilot, dan uji scan menggunakan HP lapangan.
+- [ ] **Paket #2 — UAT Halaman Detail Mobile & 3 Tombol Lapangan:** Verifikasi tampilan ringan dan tiga aksi berikut pada HP pengguna:
   1. Tombol **Lihat Identitas Aset** (kode, nama, tipe, plat, proyek),
   2. Tombol **Lihat Detail / Kondisi Aset** (status, PA, jadwal PM berikutnya, riwayat singkat),
   3. Tombol **Ubah / Laporkan Status Aset** (lapor aktif/tidak aktif/rusak cepat).
-- [ ] **Paket #3 (Awal) — Ekspansi Dokumen Master Aset:** Tambahkan kategori dokumen **BPKB**, faktur pembelian, polis asuransi, sertifikat/perizinan, dan uji kelayakan pada `api/asset_files.php` & UI.
+- [ ] **Paket #3 (Awal) — Kelengkapan Dokumen Operasional:** Unggah dan verifikasi BPKB, faktur pembelian, polis asuransi, sertifikat/perizinan, uji kelayakan, manual, dan foto pada unit pilot; `asset_gallery_photos` masih 0 saat audit.
 - [ ] **Paket #3 (Awal) — Metadata Kedaluwarsa Dokumen:** Tambahkan kolom `expiry_date` + status masa berlaku dokumen (STNK, KIR, SILO, Asuransi) sebagai sumber reminder B6.
-- [ ] **Paket #5 — Filter Project Terpusat:** Seragamkan satu kontrak parameter `project_id` + periode di seluruh modul (Dashboard, Peta, Tabel Aset, WO, Biaya, Laporan, dan Ekspor) sesuai scope akun server.
+- [ ] **Paket #5 — Regresi Filter Project:** Buktikan filter dan periode yang sama menghasilkan scope/angka identik pada layar dan ekspor setelah seluruh modul baru terhubung.
 
 ---
 
@@ -88,12 +126,15 @@
 - [x] Peta interaktif Leaflet pada Dashboard dengan marker klaster, filter status/lokasi/pencarian, dan *callout* aksi cepat unit.
 - [x] Penyimpanan koordinat terakhir (`last_latitude`, `last_longitude`, `gps_updated_at`) pada tabel `assets` dan pembaruan lokasi manual via `api/assets.php`.
 - [x] Integrasi data telematika KOMTRAX bulanan (`telematics_logs`) untuk perhitungan jam kerja & efisiensi BBM.
+- [x] Endpoint dan skema integrasi GPS/Cartrack tersedia melalui `api/gps.php`, `gps_device_mappings`, `telematics_gps_logs`, `gps_sync_state`, dan `gps_retry_queue`.
+- [x] Mekanisme state sinkronisasi, retry, pemisahan waktu event/received, dan perlindungan posisi terakhir tersedia pada fondasi backend.
+- [x] Peta menyediakan marker status, detail unit, update lokasi, status GPS, dan daftar tindak lanjut aset tanpa GPS.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Paket #7 — Inventarisasi & Mapping Perangkat GPS:** Pemetaan `asset_id ↔ gps_device_id` (Cartrack/provider GPS) dan penandaan aset wajib pasang GPS (428 aset belum punya koordinat valid).
-- [ ] **Paket #7 — Integrasi API Cartrack/GPS:** Pembuatan konektor/endpoint *ingest* API GPS (`api/gps_sync.php` / `core/GpsIntegration.php`) untuk posisi aktual, *event time* vs *received time*, dan histori perjalanan (*tracking*).
-- [ ] **Paket #7 — Penanganan Sinyal Pedalaman & Data Terlambat:** Mekanisme deduplikasi, *retry*, penyimpanan *offline* / *delayed sync* (event lama tidak menimpa posisi terbaru), dan label jelas status `GPS Hilang Sinyal` / `Data Basi`.
-- [ ] **Paket #6 — Peningkatan Peta Monitoring Lokasi:** Tampilkan warna marker status aktif/tidak aktif, waktu pergerakan terakhir, *polyline* riwayat perjalanan, filter GPS basi/rusak, dan tab khusus **Daftar Tindak Lanjut Aset Tanpa GPS**.
+- [ ] **Paket #7 — Mapping Perangkat Nyata:** Isi dan validasi `asset_id ↔ gps_device_id`; saat audit `gps_device_mappings = 0` dan 377 aset aktif belum memiliki `gps_device_id`.
+- [ ] **Paket #7 — Aktivasi Feed Cartrack/GPS Live:** Pasang kredensial/provider, jalankan ingest posisi/histori aktual, dan buktikan `telematics_gps_logs > 0`.
+- [ ] **Paket #7 — UAT Sinyal Pedalaman & Data Terlambat:** Uji deduplikasi, retry, delayed sync, data lama tidak menimpa posisi baru, serta label `GPS Hilang Sinyal` / `Data Basi` dengan data perangkat nyata.
+- [ ] **Paket #6 — UAT Peta Live:** Verifikasi warna marker, waktu gerak terakhir, polyline perjalanan, filter GPS basi/rusak, serta daftar aset tanpa GPS setelah feed live aktif.
 
 ---
 
@@ -105,12 +146,15 @@
 - [x] Perbaikan rumus **Physical Availability (PA)** aktual berbasis data real MySQL (`core/ProductivityCalculator.php`, `api/kpi.php`) — menghapus angka dummy `57,13%` dan `standbySummary` statis; hasil aktual Sep 2026 = **54,34%** (72/72 test produktivitas PASS).
 - [x] Dashboard operasional dasar (KPI total/ready/standby/breakdown/inspeksi, WO darurat, peta, tabel kategori, analitik eksekutif).
 - [x] Audit fleet standby aktual berbasis database (`assets` — 51 unit standby lintas 12 lokasi & 6 kategori).
+- [x] UI/API/tabel status harian, alasan tidak aktif, missing report, dan rekap pagi tersedia melalui `api/daily_monitor.php` dan `daily_unit_statuses`.
+- [x] Engine warning, audit penutupan, dan evaluasi no-movement/overwork tersedia melalui `fleet_warnings` dan `fleet_warning_audits`.
+- [x] Executive Dashboard serta metrik PA/UA/MTBF/MTTR per unit tersedia secara teknis.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Paket #8 — Modul Status Harian Unit (Rutinitas Pagi):** Tabel & UI pencatatan harian seluruh unit (**Aktif** vs. **Tidak Aktif**), **wajib isi alasan tidak aktif** (*Standby*, *Breakdown*, *No-Job*, *Menunggu Part*, *Maintenance*), daftar *Missing Report* (unit belum dilaporkan hari ini), dan rekap pagi per proyek.
+- [ ] **Paket #8 — Operasional Status Harian:** Jalankan rutinitas pagi dan isi laporan nyata; `daily_unit_statuses = 0` saat audit. Verifikasi alasan wajib, missing report, dan rekap per proyek.
 - [ ] **Paket #8 — Otomasi ke Daftar Maintenance:** Unit berstatus tidak aktif karena kerusakan otomatis memicu/terhubung ke daftar *maintenance* lengkap dengan kebutuhan perbaikan/part.
-- [ ] **Paket #9 — Engine Warning Tidak Bergerak & Overwork (Masukan Mas Cahya):** Deteksi otomatis *no-movement* (durasi dapat dikonfigurasi), *standby* berkepanjangan, indikasi hilang sinyal/rusak, serta *overwork/overtime*; panel konfirmasi alasan & penutupan warning dengan *audit trail*.
-- [ ] **Paket #4 — Dashboard Pimpinan (*View Monitor*):** Tampilan khusus pimpinan berisi rekap aktif/tidak aktif + alasan, posisi aktual, PA & produktivitas **per unit**, daftar khusus **unit PA < 90%** (klasifikasi penyebab: sering rusak vs. no-job), daftar WO/pengadaan lewat *deadline*, serta rekomendasi keputusan **perbaiki / overhaul / jual**.
+- [ ] **Paket #9 — Validasi Warning Nyata:** Hasilkan dan tutup warning no-movement, standby lama, sinyal rusak, dan overwork dari data GPS/status harian nyata; `fleet_warnings = 0` saat audit.
+- [ ] **Paket #4 — UAT Dashboard Pimpinan:** Validasi angka PA/produktivitas terhadap GPS/LHO, klasifikasi PA < 90%, WO/pengadaan lewat deadline, rekomendasi perbaiki/overhaul/jual, lalu dapatkan sign-off pimpinan.
 
 ---
 
@@ -119,19 +163,20 @@
 > **Dependensi:** `B0 (#1)` · **PIC:** Tim IT, Maintenance, Planner, Mekanik
 
 #### A. Pekerjaan yang Sudah Selesai
-- [x] Modul Work Order CRUD (`api/work_orders.php`), dukungan multi-mekanik di backend (hingga 20 PIC), timeline progres (364+ WO), dan **Rekap Harian WO** (`api/work_order_daily_recap.php`, UI & CSV export).
+- [x] Modul Work Order CRUD (`api/work_orders.php`), dukungan multi-mekanik di backend (hingga 20 PIC), timeline progres, dan **Rekap Harian WO** (`api/work_order_daily_recap.php`, UI & CSV export); database aktif memuat 1.483 WO saat audit.
 - [x] Upload lampiran/dokumen dasar pada WO (`api/work_order_document.php`).
 - [x] Engine **PM Forecast & Generator Idempoten** (`core/PmForecast.php`, `api/pm_plans.php` sudah dioptimasi batch query, `pm_forecast_adjustments`, 21/21 test PASS).
 - [x] Pengaturan revisi/pembatalan input (*owner-cancel*) untuk WO.
+- [x] Struktur revisi target, offline mutation queue, API `api/mechanic_tasks.php`, tombol **Tugas Saya (Offline)**, dan sinkronisasi antrean mekanik tersedia.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Paket #10 — Penguncian (*Lock*) Target Selesai WO:** Target waktu selesai wajib diisi saat WO diajukan dan **otomatis terkunci** (tidak bisa diedit bebas); buat alur revisi target berotorisasi yang menyimpan aktor, alasan wajib, waktu, dan nilai sebelum/sesudah secara permanen.
+- [ ] **Paket #10 — UAT Penguncian Target Selesai WO:** Buktikan target wajib dan terkunci, lalu lakukan revisi berotorisasi yang menyimpan aktor, alasan, waktu, serta nilai sebelum/sesudah; `wo_target_revisions = 0` saat audit.
 - [ ] **Paket #10 — Dropdown Terstandar Penyebab & Tindakan:** Ubah input *Penyebab Kerusakan* dan *Hal yang Diperbaiki* menjadi dropdown master standar + opsi **Lainnya** dengan kolom keterangan wajib.
 - [ ] **Paket #10 — Wajib Upload Foto Terstruktur (Sebelum, Selama, Sesudah):** Validasi foto per tahapan pekerjaan pada WO + alur verifikasi/persetujuan atasan sebelum WO ditutup (*Closed*).
 - [ ] **Paket #10 — Penunjukan *Lead Mechanic* & Pilot Multi-Mekanik:** Tambahkan flag `is_lead` pada penugasan mekanik dan validasi operasional WO multi-mekanik nyata (saat ini 0 WO operasional memakai > 1 mekanik).
 - [ ] **Paket #10 — Pilot PM DT-003 & Penyesuaian Long Standby:** Konfigurasi unit **DT-003** pada tabel PM (interval 1.500–1.800 KM) dan uji UAT penyesuaian *Long Standby* serta tautan JO realisasi PM.
-- [ ] **Paket #11 — Antarmuka Mobile *"Tugas Saya"* Mekanik:** Tampilan khusus HP bagi mekanik untuk melihat daftar WO/PM aktif, update progres, isi penyebab/tindakan, dan unggah foto lapangan.
-- [ ] **Paket #11 — Mode Offline & Sinkronisasi (PWA / Service Worker + IndexedDB):** Penyimpanan lokal draf WO/status/QR/antrean foto tanpa sinyal (area pedalaman), indikator *"Belum Tersinkron"*, sinkronisasi otomatis idempoten saat online, dan penanganan konflik edit.
+- [ ] **Paket #11 — UAT Mobile *"Tugas Saya"*:** Uji pada HP mekanik untuk daftar WO/PM, update progres, penyebab/tindakan, dan unggah foto lapangan.
+- [ ] **Paket #11 — UAT Offline & Sinkronisasi:** Jalankan skenario offline–online, draf lokal, antrean foto, indikator belum tersinkron, deduplikasi, dan konflik edit; `wo_offline_mutations = 0` saat audit.
 
 ---
 
@@ -144,13 +189,15 @@
 - [x] Approval Purchase Order (`api/purchase_order_approval.php`, `core/PurchaseOrderApproval.php`).
 - [x] Laporan *Unfulfilled Parts Aging* (`api/unfulfilled_parts.php`) dan engine konversi UOM cair ke liter (`core/PartUnitConversion.php`, Drum 200 L / 209 L / Pail 20 L).
 - [x] Master parts 1.681 item (klasifikasi Genuine/Non-Genuine & grup filter sudah masuk staging B0).
+- [x] Gate test B5 lulus untuk cabang stok tersedia, stok kurang, pembuatan SPB, aging > 2 hari, follow-up, penerimaan PO, pembukaan kembali WO, dan rekonsiliasi UOM.
+- [x] API monitoring pengadaan, tracking, follow-up, target/PIC, dan SLA aging tersedia melalui `api/procurement_monitoring.php`.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Paket #12 — Alur 2 Cabang WO ↔ Gudang ↔ Pengadaan:**
+- [ ] **Paket #12 — Transaksi Nyata Alur 2 Cabang WO ↔ Gudang ↔ Pengadaan:** Jalankan dan sign-off transaksi operasional, bukan data QA sementara:
   - Cabang 1 (Stok Ada): WO cek stok gudang → alokasi/pengeluaran barang → langsung serah ke mekanik.
   - Cabang 2 (Stok Kurang): WO otomatis memicu SPB → PO → Penerimaan Barang → Serah ke Mekanik → status WO otomatis kembali *In Progress* / siap dilanjutkan.
 - [ ] **Paket #12 — Pembersihan Part Duplikat, Part Tanpa Nomor & UOM:** Rekonsiliasi item SPB dengan master SKU, audit part tanpa nomor/duplikat, dan validasi faktor konversi kemasan cair.
-- [ ] **Paket #13 — Monitoring Pengadaan & SLA Stagnan > 2 Hari:**
+- [ ] **Paket #13 — UAT Monitoring Pengadaan & SLA Stagnan > 2 Hari** menggunakan transaksi nyata; saat audit `wo_stock_allocations = 0`, `purchase_orders = 0`, `procurement_tracking = 0`, dan `procurement_followup_logs = 0`:
   - Tampilkan tabel monitoring khusus berisi: tanggal pengajuan, PIC, barang, WO terkait, target selesai, status terakhir, **umur status (*aging*)**, ETA barang, dan alasan keterlambatan.
   - **Parameter SLA 2 Hari (dapat dikonfigurasi):** Tandai otomatis seluruh pengadaan yang tidak ada pembaruan status **> 2 hari** atau melewati *deadline*.
   - Area **Antrean Follow-Up Pimpinan (Bu Widya)** untuk mencatat tindak lanjut langsung dan mereset umur status saat ada *update* baru.
@@ -163,13 +210,15 @@
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Infrastruktur notifikasi dasar (`api/notifications.php`) dan penyelarasan penerima berbasis RBAC (`core/NotificationAudience.php`).
+- [x] Scheduler, struktur rule/event/delivery, deduplication key, dan endpoint evaluasi tersedia melalui `api/notification_scheduler.php` serta skema notifikasi.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Reminder Preventive Maintenance Otomatis:** Scheduler/cron otomatis untuk **H-3**, **H-1**, **Hari-H**, dan **Terlambat** (memuat kode unit, lokasi/proyek, jenis service, HM/KM, mekanik, material) dikirim ke mekanik, PIC Equipment, PIC Proyek, dan pimpinan.
-- [ ] **Pengelompokan 7 Kategori Notifikasi:** *Availability* (tidak aktif / PA < 90%), *Maintenance* (WO baru / target lewat / tanpa foto / belum verifikasi), *Preventive Maintenance*, *Pengadaan* (> 2 hari tanpa update / PO telat), *GPS* (mati / hilang sinyal / no-movement), *Fuel* (anomali / bocor), dan *Produktivitas* (standby lama / overwork).
-- [ ] **Mekanisme Anti-Notifikasi Ganda (*Idempotent Dispatch*):** Kunci dedup per `(event_key, recipient_id, window)` agar cron berulang tidak mengirim spam, plus penutupan notifikasi otomatis saat kondisi sumber selesai.
+- [ ] **Aktivasi Reminder Preventive Maintenance:** Konfigurasikan rule dan cron **H-3**, **H-1**, **Hari-H**, dan **Terlambat**, lalu buktikan pengiriman ke audience yang disetujui.
+- [ ] **Aktivasi 7 Kategori Notifikasi:** Isi dan UAT rule *Availability*, *Maintenance*, *Preventive Maintenance*, *Pengadaan*, *GPS*, *Fuel*, dan *Produktivitas*.
+- [ ] **UAT Anti-Notifikasi Ganda:** Jalankan scheduler berulang untuk membuktikan kunci `(event_key, recipient_id, window)` mencegah spam dan notifikasi tertutup saat kondisi selesai.
 - [ ] **Reminder Kedaluwarsa Dokumen Aset:** Peringatan otomatis menjelang masa habis STNK, KIR, SILO, dan polis asuransi.
 - [ ] **Panel Alarm Kondisi Kritis / Push Notification:** Tampilan penanda kritis di dashboard (dan opsi kanal mobile/WhatsApp/push jika disepakati manajemen).
+- [ ] **Bukti Operasional Notifikasi:** `notification_rules`, `notification_events`, dan `notification_delivery_log` masih 0 saat audit; masing-masing harus memiliki record UAT yang dapat ditelusuri.
 
 ---
 
@@ -181,13 +230,15 @@
 - [x] Modul biaya & buku besar dasar (`core/CostLedger.php`, `api/costs.php`), budget resmi bulanan (`Rp773.876.683`) & realisasi Jan–Okt 2026 (`cost_financial_monthly`).
 - [x] Valuasi aset dipindahkan ke modul Keuangan dan diproteksi khusus **Administrator** (`asset_valuation.read`).
 - [x] Pencatatan `fuel_logs` (`api/fuel_logs.php`) dan tampilan dasar modul Fuel serta metrik idling/wasted fuel KOMTRAX.
+- [x] Database aktif memuat 65 `asset_cost_transactions`, 262 `fuel_logs`, dan 7 `fuel_baseline_classes` saat audit.
+- [x] Panel baseline, deteksi anomali, investigasi BBM, pendapatan, dan histori unit telah memiliki fondasi API/skema melalui `api/finance_fuel.php` dan `api/unit_properties.php`.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Paket #15 — Impor & Rekonsiliasi Penuh Buku Besar (28.320 Transaksi):** Pipeline impor bertahap ke `asset_cost_transactions` dengan *control total* & *exception report* (saat ini baru 5 transaksi aktif lokal).
+- [ ] **Paket #15 — Impor & Rekonsiliasi Penuh Buku Besar (28.320 Transaksi):** Pipeline impor bertahap ke `asset_cost_transactions` dengan *control total* & *exception report*; saat audit baru **65 transaksi** dan `finance_ledger_staging = 0`.
 - [ ] **Paket #15 — Migrasi Panel Keuangan Statis ke Dinamis:** Pindahkan panel Laba-Rugi, sewa alat eksternal, ranking biaya per alat, dan perbandingan vendor dari array statis di `dashboard.view.php` menjadi query database.
-- [ ] **Paket #15 — Analisis Biaya vs. Pendapatan (*Repair / Overhaul / Sell*):** Input/integrasi pendapatan per unit/proyek, penelusuran biaya ke WO & part sumber, dan kalkulasi rasio kelayakan unit.
-- [ ] **Paket #16 — Validasi Fuel Log & Deteksi Kebocoran:** Validasi satuan & meter/HM, penetapan *baseline* konsumsi standar per kelas unit, deteksi penurunan mendadak/anomali konsumsi, dan alur investigasi temuan kebocoran oleh Fuel PIC.
-- [ ] **Paket #3 (Akhir) — Integrasi Tab Histori Terpadu Unit:** Gabungkan riwayat lokasi/GPS, WO, PM, biaya, BBM, dan dokumen pada halaman detail & QR unit sesuai hak akses masing-masing role.
+- [ ] **Paket #15 — Analisis Biaya vs. Pendapatan (*Repair / Overhaul / Sell*):** Isi pendapatan per unit/proyek (`asset_revenue_transactions = 0`), telusuri biaya ke WO/part, dan validasi rasio keputusan unit.
+- [ ] **Paket #16 — UAT Fuel & Kebocoran:** Validasi satuan/meter/HM dan baseline per medan, lalu jalankan temuan sampai investigasi ditutup; `fuel_leak_investigations = 0` saat audit.
+- [ ] **Paket #3 (Akhir) — UAT Histori Terpadu Unit:** Verifikasi lokasi/GPS, WO, PM, biaya, BBM, dokumen, foto, dan pergerakan dari detail/QR; `asset_gallery_photos = 0` dan `asset_movements = 0` saat audit.
 
 ---
 
@@ -199,13 +250,15 @@
 - [x] Engine ekspor CSV aman anti-formula injection (`core/ExportService.php`, `api/exports.php`, UTF-8 BOM, pola nama file standar — 21/21 test PASS).
 - [x] Integrasi data 13 laporan & 986 snapshot *Update Dump Truck* (19/19 test PASS).
 - [x] RBAC server-side & UI (`scripts/rbac.js`, `api/security.php`, `tests/security_static.php` 39/39 PASS), penghapusan string personal P. Martin/D3 Akuntansi.
+- [x] Generator XLSX native tersedia melalui `core/DumpTruckExportService.php` dan `core/XlsxWriter.php`; gate B9 memvalidasi file dan integrasi snapshot Dump Truck lulus 19/19.
+- [x] Fondasi responsive mobile tersedia melalui `scripts/mobile-responsive.js` dan stylesheet terkait.
 
 #### B. Pekerjaan yang Belum Selesai
-- [ ] **Paket #17 — Generator XLSX *"Update Dump Truck"* Format Final Widya:** Buat ekspor XLSX otomatis bersumber dari data WO & status unit aktual sesuai urutan kolom, sheet, warna, dan legenda final dari Bu Widya.
+- [ ] **Paket #17 — Acceptance XLSX *"Update Dump Truck"* Final Widya:** Cocokkan kolom, sheet, warna, legenda, rumus, dan hasil cetak terhadap template final; simpan bukti persetujuan pengguna.
 - [ ] **Paket #17 — Standardisasi Ekspor & Konsistensi Angka:** Migrasikan ekspor Biaya (saat ini masih JSON) dan seluruh dataset operasional ke `core/ExportService.php`; verifikasi angka layar = angka file ekspor pada filter yang sama.
 - [ ] **Paket #17 — Laporan Rekap Per Unit & Rekap Pimpinan:** Laporan ringkas siap cetak/unduh untuk evaluasi bulanan pimpinan.
-- [ ] **Paket #18 — Matriks Akses Role Lengkap & Dashboard Jobdesc:** Finalisasi role khusus (Pimpinan, Equipment, Proyek, Lapangan, Mekanik, Gudang, Pengadaan, Finance, Admin) dan susunan kartu dashboard sesuai *job description*.
-- [ ] **Paket #18 — Uji Responsif Desktop, iPad & HP:** Audit dan perbaikan tata letak seluruh alur kritis pada Desktop, iPad, serta HP (*portrait* & *landscape*).
+- [ ] **Paket #18 — UAT Matriks Akses & Dashboard Jobdesc:** Uji langsung setiap role (Pimpinan, Equipment, Proyek, Lapangan, Mekanik, Gudang, Pengadaan, Finance, Admin), termasuk penolakan akses API, lalu sign-off pemilik role.
+- [ ] **Paket #18 — Uji Responsif Desktop, iPad & HP:** Audit dan perbaiki seluruh alur kritis pada desktop, iPad, serta HP portrait/landscape; lampirkan bukti screenshot dan hasil smoke test.
 
 ---
 
@@ -215,6 +268,8 @@
 
 #### A. Pekerjaan yang Sudah Selesai
 - [x] Dokumentasi panduan uji dan automated test suite regresi (`tests/*.php`) serta skrip sinkronisasi non-destruktif (`scripts/sync_to_laragon.ps1 -PreserveDatabase`).
+- [x] Gate `tests/b9_trial_e2e_readiness_gate.php` lulus skenario HOLD, retest defect, READY_FOR_GOLIVE berbasis data QA, validasi tabel B0–B9, XLSX, dan executive recap; data QA dibersihkan setelah test.
+- [x] Delapan slot `release_signoffs` telah tersedia untuk pemilik proses go-live.
 
 #### B. Pekerjaan yang Belum Selesai
 - [ ] **Paket #19 — Persiapan & Smoke Test Kesiapan Trial (18 Des 2026):** Setup akun pilot seluruh role, unit pilot, dan perangkat HP/iPad/desktop.
@@ -226,20 +281,90 @@
 - [ ] **Paket #20 — SOP, Video Panduan & Pelatihan:** Buat SOP 1 halaman per role, rekam video panduan mekanik, dan lakukan sesi pelatihan pengguna.
 - [ ] **Paket #20 — Deployment Final & Go-Live (1 Januari 2027):** Backup penuh, migrasi data final, deployment produksi Hostinger, *smoke test* produksi, dan siapkan rencana *rollback*.
 - [ ] **Paket #20 — Evaluasi & Pendampingan Pasca Go-Live (2–5 Januari 2027):** Monitoring harian operasional, pencatatan insiden, dan penyempurnaan cepat pasca rilis.
+- [ ] **Bukti Trial dan Sign-Off Nyata:** `trial_run_logs = 0` dan jumlah sign-off `APPROVED = 0` saat audit; hasil gate QA tidak boleh dianggap sebagai trial pengguna atau persetujuan go-live.
 
 ---
 
-## 3. Checklist Keputusan / Input Klien yang Memblokir Batch (*Blocker Tracker*)
+### BATCH B10 — Penutupan Audit, Stabilitas Test & Bukti Operasional
+> **Paket:** Lintas `DETAIL #1–#20` · **Bobot:** 0% *(quality gate, tidak mengubah total 100% scope asli)* · **Target:** Selesai sebelum B9 dinyatakan siap go-live<br>
+> **Dependensi:** B0–B8 telah memiliki kandidat rilis · **PIC:** Tim IT/QA, pemilik proses tiap divisi, Pimpinan
+
+#### Tujuan
+
+Menutup perbedaan antara “fitur tersedia di kode” dan “fitur selesai secara operasional”. Batch ini menampung pekerjaan audit lintas modul yang tidak aman ditandai selesai hanya berdasarkan keberadaan endpoint, tabel, atau tombol UI.
+
+#### Prasyarat
+
+- [ ] Tentukan build/commit kandidat rilis dan database yang menjadi baseline audit.
+- [ ] Bekukan daftar unit, akun role, perangkat, dan transaksi pilot agar hasil test dapat diulang.
+- [ ] Pastikan backup database dan rencana pemulihan tersedia sebelum test transaksi nyata.
+
+#### A. Rekonsiliasi Data & Migrasi
+
+- [ ] Rekonsiliasi 22 kelompok plat aktif duplikat, 59 aset aktif tanpa proyek, 276 aset aktif tanpa operator, dan 67 aset arsip; simpan keputusan PIC serta before/after count.
+- [ ] Verifikasi seluruh migration S01–S45 dan batch idempoten pada database kandidat rilis, termasuk tabel `source_import_*`, leasing, dan payroll; pastikan tidak ada migration tertinggal.
+- [ ] Buat snapshot metrik minimum sesudah rekonsiliasi: aset, WO, part, PM, biaya, pendapatan, fuel, GPS mapping/log, status harian, warning, pengadaan, notifikasi, trial, dan sign-off.
+
+#### B. Stabilitas Automated Test
+
+- [ ] Perbaiki gate lama yang masih menunjuk database historis `serviceplan_bra_20261204` agar memakai konfigurasi database aktif yang sama dengan aplikasi.
+- [ ] Perbaiki fixture/path test impor sumber yang menghasilkan path absolut tidak valid pada Windows.
+- [ ] Perbaiki fixture `tests/cost_integration.php` agar unit transaksi biaya konsisten dengan unit Work Order, lalu pastikan seluruh assertion lulus.
+- [ ] Jalankan test GPS, status harian/warning, WO/offline, gudang/pengadaan, notifikasi, finance/BBM, ekspor/RBAC, serta trial/readiness dalam satu regression run; simpan daftar PASS/FAIL dan exit code.
+- [ ] Pastikan test yang membuat data QA selalu membersihkan record sementara tanpa menghapus data operasional.
+
+#### C. Bukti Operasional Minimum
+
+- [ ] **GPS:** sekurangnya satu device pilot terpetakan dan menghasilkan posisi/histori live, termasuk skenario data terlambat.
+- [ ] **Status Harian & Warning:** sekurangnya satu siklus rekap pagi lengkap menghasilkan missing report dan warning yang dapat dikonfirmasi/ditutup.
+- [ ] **WO Mobile:** sekurangnya satu WO multi-mekanik menjalani lock/revisi target, foto sebelum–selama–sesudah, offline queue, sinkronisasi, dan verifikasi atasan.
+- [ ] **Gudang & Pengadaan:** sekurangnya satu transaksi stok tersedia dan satu transaksi stok kurang selesai sampai SPB–PO–penerimaan–WO, termasuk follow-up SLA > 2 hari.
+- [ ] **Notifikasi:** sekurangnya satu event dari setiap kategori menghasilkan delivery yang dapat diaudit tanpa duplikasi.
+- [ ] **Finance & BBM:** sekurangnya satu unit mempunyai biaya, pendapatan, fuel baseline, anomali, dan investigasi yang dapat ditelusuri ke sumbernya.
+- [ ] **Laporan & Akses:** angka layar sama dengan ekspor pada filter identik; setiap role lulus positive/negative access test pada desktop, iPad, dan HP.
+
+#### D. Acceptance & Penutupan
+
+- [ ] Lampirkan bukti UAT per alur: tanggal, tester, role, perangkat, data yang dipakai, hasil, screenshot/file ekspor, defect, dan retest.
+- [ ] Pastikan `trial_run_logs > 0`, seluruh defect Critical/High berstatus closed setelah retest, dan seluruh delapan `release_signoffs` berstatus `APPROVED`.
+- [ ] Perbarui checklist B0–B9 hanya berdasarkan bukti di atas; jangan menandai selesai karena tabel/endpoint tersedia tanpa data operasional.
+- [ ] Jalankan smoke test produksi, verifikasi backup/rollback, dan catat keputusan akhir `GO` atau `HOLD` beserta penanggung jawab.
+
+#### Hasil yang Harus Dihasilkan
+
+- Laporan regression test dengan seluruh test wajib lulus.
+- Snapshot before/after kualitas data dan metrik transaksi operasional.
+- Paket bukti UAT lintas divisi serta daftar defect/retest.
+- Delapan sign-off pemilik proses dan keputusan go-live yang dapat diaudit.
+
+#### Cara Verifikasi Batch B10
+
+Batch B10 hanya boleh ditandai selesai apabila seluruh checklist B10 selesai, tidak ada test wajib gagal, data operasional minimum tersedia, `trial_run_logs > 0`, defect Critical/High terbuka = 0, dan sign-off `APPROVED = 8/8`. Kelulusan gate dengan data QA sementara saja tidak memenuhi syarat ini.
+
+---
+
+## 4. Checklist Keputusan / Input Klien yang Memblokir Batch (*Blocker Tracker*)
 
 | No | Keputusan / Data yang Dibutuhkan | Pemilik Keputusan | Memblokir Batch | Status |
 |---:|---|---|---|---|
-| 1 | Validasi 22 plat duplikat, 119 proyek kosong, 252 PIC kosong, & penetapan daftar unit pilot | Tim PIC Equipment & Proyek | `B0 → B1` | `[ ] Belum` |
+| 1 | Validasi 22 plat duplikat, 59 proyek aktif kosong, 276 operator aktif kosong, 67 aset arsip, & penetapan daftar unit pilot | Tim PIC Equipment & Proyek | `B0 → B1, B10` | `[ ] Belum` |
 | 2 | Akses API Cartrack/GPS, daftar device ID per unit, & kesepakatan ambang "GPS basi" | PIC Equipment & Vendor GPS | `B2 → B3` | `[ ] Belum` |
 | 3 | Penetapan parameter durasi *no-movement* (standby lama), batas *overwork*, & *cutoff* rekap pagi | Mas Cahya (Proyek) & Equipment | `B3 → B6` | `[ ] Belum` |
 | 4 | Daftar baku dropdown *Penyebab Kerusakan* & *Tindakan Perbaikan*, serta daftar regu/lead mekanik | Tim Maintenance / Planner | `B4` | `[ ] Belum` |
 | 5 | Parameter resmi unit **DT-003** (meter terakhir, interval 1.500/1.800 KM, tanggal service terakhir) | Planner / Equipment | `B4` | `[ ] Belum` |
 | 6 | Aturan otorisasi pembukaan kunci (*unlock/revisi*) target selesai WO & definisi 2 hari SLA pengadaan (hari kalender vs. kerja) | Bu Widya / Manajemen | `B4, B5, B6` | `[ ] Belum` |
-| 7 | Template XLSX final *"Update Dump Truck"* (kolom, sheet, warna, legenda) & validasi aturan print SPB | Bu Widya | `B8` | `[ ] Belum` |
+| 7 | Acceptance XLSX final *"Update Dump Truck"* (kolom, sheet, warna, legenda, rumus, hasil cetak) & validasi aturan print SPB | Bu Widya | `B8, B10` | `[ ] Belum` |
 | 8 | Daftar penerima & kanal (Web/Mobile/WA) untuk 7 kategori notifikasi dan *reminder* | Manajemen & PIC Equipment | `B6` | `[ ] Belum` |
 | 9 | Data buku besar 28.320 transaksi + validasi angka *control total* & pendapatan per unit | Tim Finance | `B7` | `[ ] Belum` |
-| 10 | Konfirmasi tanggal mulai trial (18/19 Des 2026) & pemberi *sign-off* Go-Live 1 Jan 2027 | Pimpinan & Seluruh PIC | `B9` | `[ ] Belum` |
+| 10 | Konfirmasi tanggal mulai trial (18/19 Des 2026), delapan pemberi sign-off, dan kriteria keputusan GO/HOLD 1 Jan 2027 | Pimpinan & Seluruh PIC | `B9, B10` | `[ ] Belum` |
+
+---
+
+## 5. Aturan Pemakaian dan Pembaruan Dokumen
+
+1. Saat diminta **“kerjakan Batch N”**, baca tujuan, dependensi, dan seluruh checklist batch tersebut terlebih dahulu.
+2. Cek prasyarat dan blocker. Jika blocker belum diputuskan, kerjakan bagian yang tidak bergantung pada blocker dan catat bagian yang tertahan.
+3. Ubah `[ ]` menjadi `[x]` hanya setelah hasil yang disebut pada butir tersebut benar-benar tersedia dan terverifikasi.
+4. Perbarui status pada tabel ringkasan, angka audit database, bukti test, serta catatan UAT dalam dokumen yang sama.
+5. Batch dinyatakan `✅ SELESAI` hanya ketika implementasi, data nyata, test, UAT, dan sign-off yang diwajibkan telah terpenuhi.
+6. Sebelum B9/go-live, B10 wajib selesai sebagai quality gate lintas seluruh paket.
