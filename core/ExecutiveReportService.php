@@ -349,13 +349,26 @@ final class ExecutiveReportService
             $projectRows[] = $row;
         }
 
-        // Procurement stagnant > 2 days count (optional)
+        // Procurement stagnant > 2 days count (scoped by location and project)
         $stagnantProc = 0;
         try {
-            $stStmt = $db->query("SELECT COUNT(*) FROM purchase_requests pr
+            $stSql = "SELECT COUNT(*) FROM purchase_requests pr
+                INNER JOIN assets a ON a.asset_id = pr.asset_id
                 LEFT JOIN procurement_tracking pt ON pt.spb_id = pr.spb_id
                 WHERE pr.status NOT IN ('Cancelled','Closed','Issued')
-                  AND TIMESTAMPDIFF(DAY, COALESCE(pt.status_updated_at, pr.requested_at), NOW()) > 2");
+                  AND TIMESTAMPDIFF(DAY, COALESCE(pt.status_updated_at, pr.requested_at), NOW()) > 2";
+            $stParams = [];
+            if (!empty($scope['sql'])) {
+                $stSql .= ' AND (' . $scope['sql'] . ')';
+                $stParams = $scope['params'] ?? [];
+            }
+            $projectFilterVal = trim((string) ($filters['project'] ?? ''));
+            if ($projectFilterVal !== '') {
+                $stSql .= ' AND LOWER(TRIM(a.project_name)) = LOWER(:st_proj)';
+                $stParams[':st_proj'] = $projectFilterVal;
+            }
+            $stStmt = $db->prepare($stSql);
+            $stStmt->execute($stParams);
             $stagnantProc = (int) $stStmt->fetchColumn();
         } catch (Throwable $e) {
         }

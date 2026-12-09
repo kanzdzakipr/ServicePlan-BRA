@@ -111,9 +111,16 @@ final class WorkOrderSupport
 
         $result = [];
         $seen = [];
-        foreach ($value as $name) {
-            if (!is_scalar($name)) throw new InvalidArgumentException('Nama PIC mekanik tidak valid.');
-            $name = trim((string) $name);
+        foreach ($value as $item) {
+            if (is_array($item)) {
+                $rawName = $item['name'] ?? $item['mechanic_name'] ?? '';
+                if (!is_scalar($rawName)) throw new InvalidArgumentException('Nama PIC mekanik tidak valid.');
+                $name = trim((string) $rawName);
+            } elseif (is_scalar($item)) {
+                $name = trim((string) $item);
+            } else {
+                throw new InvalidArgumentException('Nama PIC mekanik tidak valid.');
+            }
             if ($name === '' || in_array(mb_strtolower($name, 'UTF-8'), ['belum ada pic', 'pending'], true)) continue;
             if (mb_strlen($name, 'UTF-8') > 100) throw new InvalidArgumentException('Nama PIC mekanik maksimal 100 karakter.');
             $key = mb_strtolower($name, 'UTF-8');

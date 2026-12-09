@@ -197,9 +197,9 @@ Urutan jalur kritis: `B0 → B1 → B2/B4 → B3/B5 → B6/B7 → B8 → B10 →
 
 #### B. Pekerjaan yang Belum Selesai
 - [ ] **Paket #10 — UAT Penguncian Target Selesai WO:** Buktikan target wajib dan terkunci, lalu lakukan revisi berotorisasi yang menyimpan aktor, alasan, waktu, serta nilai sebelum/sesudah; `wo_target_revisions = 0` saat audit.
-- [ ] **Paket #10 — Dropdown Terstandar Penyebab & Tindakan:** Ubah input *Penyebab Kerusakan* dan *Hal yang Diperbaiki* menjadi dropdown master standar + opsi **Lainnya** dengan kolom keterangan wajib.
-- [ ] **Paket #10 — Wajib Upload Foto Terstruktur (Sebelum, Selama, Sesudah):** Validasi foto per tahapan pekerjaan pada WO + alur verifikasi/persetujuan atasan sebelum WO ditutup (*Closed*).
-- [ ] **Paket #10 — Penunjukan *Lead Mechanic* & Pilot Multi-Mekanik:** Tambahkan flag `is_lead` pada penugasan mekanik dan validasi operasional WO multi-mekanik nyata (saat ini 0 WO operasional memakai > 1 mekanik).
+- [x] **Paket #10 — Dropdown Terstandar Penyebab & Tindakan *(Implementasi Teknis)*:** Input *Penyebab Kerusakan* dan *Hal yang Diperbaiki* diubah ke dropdown master standar + opsi **Lainnya** wajib keterangan pada `#modalNewWO`, `#modalWoStatusConfirm`, `#mechanicMyTasksModal`, serta validasi server `MechanicOfflineService::validateCauseAndAction()` (`tests/b4_wo_workflow_gate.php` 14/14 PASS; tinggal penyelarasan daftar baku final Maintenance bila ada revisi).
+- [x] **Paket #10 — Wajib Upload Foto Terstruktur (Sebelum, Selama, Sesudah) & Verifikasi Atasan *(Implementasi Teknis)*:** Skema `schema_s47_wo_b4_workflow.sql` (`work_order_photos`, `verification_status`), upload/view 3 tahap (`before`/`during`/`after`), dan panel verifikasi/persetujuan/penolakan atasan sebelum `Closed` aktif pada API & UI (`tests/b4_wo_workflow_gate.php` PASS; UAT operasional lapangan tetap diperlukan).
+- [ ] **Paket #10 — Penunjukan *Lead Mechanic* & Pilot Multi-Mekanik:** Flag `is_lead` (`work_order_mechanics`), chip bintang Lead pada `#modalNewWO`, dan API multi-mekanik sudah selesai & lulus `tests/b4_wo_workflow_gate.php`; validasi operasional WO multi-mekanik nyata (saat ini 0 WO operasional memakai > 1 mekanik) masih menunggu pilot/UAT.
 - [ ] **Paket #10 — Pilot PM DT-003 & Penyesuaian Long Standby:** Konfigurasi unit **DT-003** pada tabel PM (interval 1.500–1.800 KM) dan uji UAT penyesuaian *Long Standby* serta tautan JO realisasi PM.
 - [ ] **Paket #11 — UAT Mobile *"Tugas Saya"*:** Uji pada HP mekanik untuk daftar WO/PM, update progres, penyebab/tindakan, dan unggah foto lapangan.
 - [ ] **Paket #11 — UAT Offline & Sinkronisasi:** Jalankan skenario offline–online, draf lokal, antrean foto, indikator belum tersinkron, deduplikasi, dan konflik edit; `wo_offline_mutations = 0` saat audit.
@@ -261,7 +261,7 @@ Urutan jalur kritis: `B0 → B1 → B2/B4 → B3/B5 → B6/B7 → B8 → B10 →
 
 #### B. Pekerjaan yang Belum Selesai
 - [ ] **Paket #15 — Impor & Rekonsiliasi Penuh Buku Besar (28.320 Transaksi):** Pipeline impor bertahap ke `asset_cost_transactions` dengan *control total* & *exception report*; saat audit baru **65 transaksi** dan `finance_ledger_staging = 0`.
-- [ ] **Paket #15 — Migrasi Panel Keuangan Statis ke Dinamis:** Pindahkan panel Laba-Rugi, sewa alat eksternal, ranking biaya per alat, dan perbandingan vendor dari array statis di `dashboard.view.php` menjadi query database.
+- [x] **Paket #15 — Migrasi Panel Keuangan Statis ke Dinamis:** Panel Laba-Rugi (`api/costs.php?action=progress_summary`), sewa alat eksternal, ranking biaya per alat, ranking Dump Truck, dan perbandingan vendor di `dashboard.view.php` telah dipindahkan dari array statis ke query database (`CostLedger::getDynamicFinancePanels()` & `api/costs.php?action=dynamic_panels`, lulus `tests/b7_dynamic_panels_and_b8_export_gate.php` 15/15 PASS & `tests/b12_leasing_rental_test.php` 8/8 PASS).
 - [ ] **Paket #15 — Analisis Biaya vs. Pendapatan (*Repair / Overhaul / Sell*):** Isi pendapatan per unit/proyek (`asset_revenue_transactions = 0`), telusuri biaya ke WO/part, dan validasi rasio keputusan unit.
 - [ ] **Paket #16 — UAT Fuel & Kebocoran:** Validasi satuan/meter/HM dan baseline per medan, lalu jalankan temuan sampai investigasi ditutup; `fuel_leak_investigations = 0` saat audit.
 - [ ] **Paket #3 (Akhir) — UAT Histori Terpadu Unit:** Verifikasi lokasi/GPS, WO, PM, biaya, BBM, dokumen, foto, dan pergerakan dari detail/QR; `asset_gallery_photos = 0` dan `asset_movements = 0` saat audit.
@@ -281,10 +281,10 @@ Urutan jalur kritis: `B0 → B1 → B2/B4 → B3/B5 → B6/B7 → B8 → B10 →
 
 #### B. Pekerjaan yang Belum Selesai
 - [ ] **Paket #17 — Acceptance XLSX *"Update Dump Truck"* Final Widya:** Cocokkan kolom, sheet, warna, legenda, rumus, dan hasil cetak terhadap template final; simpan bukti persetujuan pengguna.
-- [ ] **Paket #17 — Standardisasi Ekspor & Konsistensi Angka:** Migrasikan ekspor Biaya (saat ini masih JSON) dan seluruh dataset operasional ke `core/ExportService.php`; verifikasi angka layar = angka file ekspor pada filter yang sama.
-- [ ] **Paket #17 — Laporan Rekap Per Unit & Rekap Pimpinan:** Laporan ringkas siap cetak/unduh untuk evaluasi bulanan pimpinan.
+- [x] **Paket #17 — Standardisasi Ekspor & Konsistensi Angka *(Implementasi Teknis)*:** Ekspor Biaya (`api/exports.php?module=costs` & `api/costs.php?format=csv`/`export=1`) telah mendukung filter `period`/`start_date`/`end_date`/`status`, seluruh dataset operasional (`work-orders`, `costs`, `assets`, `fuel-logs`, `inspections`, `daily-monitor`, `accidents`, `unit-recap`, `executive-recap`, `pm-forecast`) distandardisasi via `core/ExportService.php` dengan header aman & kolom layar–ekspor selaras (`tests/b8_reports_exports_rbac_gate.php` & `tests/b7_dynamic_panels_and_b8_export_gate.php` PASS).
+- [x] **Paket #17 — Laporan Rekap Per Unit & Rekap Pimpinan:** Laporan ringkas siap cetak/PDF (`api/executive_reports.php?action=print_recap`) dan unduh CSV (`executive-recap` / `unit-recap`) tersedia langsung dari modal B8 lengkap dengan cakupan proyek/periode dan kontrol akses biaya.
 - [ ] **Paket #18 — UAT Matriks Akses & Dashboard Jobdesc:** Uji langsung setiap role (Pimpinan, Equipment, Proyek, Lapangan, Mekanik, Gudang, Pengadaan, Finance, Admin), termasuk penolakan akses API, lalu sign-off pemilik role.
-- [ ] **Paket #18 — Uji Responsif Desktop, iPad & HP:** Audit dan perbaiki seluruh alur kritis pada desktop, iPad, serta HP portrait/landscape; lampirkan bukti screenshot dan hasil smoke test.
+- [ ] **Paket #18 — Uji Responsif Desktop, iPad & HP:** Perbaikan CSS/JS responsif telah diterapkan pada `scripts/dashboard.css`, `scripts/mobile-responsive.js`, `scripts/site-properties.css`, dan `dashboard.view.php` (fix konflik landscape HP vs tablet `min-height: 521px`, narrow tablet landscape ke `769–1199px` agar laptop 1280–1366px tidak salah klasifikasi, rail sidebar 64px untuk iPad portrait `769–1024px`, stack modal B3–B9 & grid Fuel/Biaya/Site pada HP `360–768px`, serta `filemtime` cache-busting). Bukti screenshot & UAT perangkat fisik masih menunggu verifikasi pengguna.
 
 ---
 
@@ -333,11 +333,11 @@ Menutup perbedaan antara “fitur tersedia di kode” dan “fitur selesai secar
 
 #### B. Stabilitas Automated Test
 
-- [ ] Perbaiki gate lama yang masih menunjuk database historis `serviceplan_bra_20261204` agar memakai konfigurasi database aktif yang sama dengan aplikasi.
-- [ ] Perbaiki fixture/path test impor sumber yang menghasilkan path absolut tidak valid pada Windows.
-- [ ] Perbaiki fixture `tests/cost_integration.php` agar unit transaksi biaya konsisten dengan unit Work Order, lalu pastikan seluruh assertion lulus.
-- [ ] Jalankan test GPS, status harian/warning, WO/offline, gudang/pengadaan, notifikasi, finance/BBM, ekspor/RBAC, serta trial/readiness dalam satu regression run; simpan daftar PASS/FAIL dan exit code.
-- [ ] Pastikan test yang membuat data QA selalu membersihkan record sementara tanpa menghapus data operasional.
+- [x] Perbaiki gate lama yang masih menunjuk database historis `serviceplan_bra_20261204` (`tests/b6_notifications_escalation_gate.php` & `tests/b7_finance_fuel_history_gate.php`) agar memakai konfigurasi database aktif yang sama dengan aplikasi.
+- [x] Perbaiki fixture/path test impor sumber & sinkronisasi skema S35–S47 + B24–B26 (`tests/b10_source_import_and_security_test.php`, `b11`, `b12`, `b13`, serta `WarehouseProcurementService::ensureSchema()` untuk kompatibilitas kolom S35/S39) sehingga seluruh test lulus pada Windows.
+- [x] Perbaiki fixture `tests/cost_integration.php` agar unit transaksi biaya konsisten dengan unit Work Order (`WO-26-101`), seluruh 38/38 assertion lulus.
+- [x] Jalankan test GPS/QR, WO/B4, gudang/pengadaan, notifikasi, finance/BBM, ekspor/RBAC, sumber impor, keamanan, repo integrity, serta trial/readiness dalam satu regression run: **17/17 suite PASS (exit code 0)**.
+- [x] Pastikan test yang membuat data QA selalu membersihkan record sementara tanpa menghapus data operasional (diverifikasi melalui `finally` cleanup pada B4, B5, B6, B7, B9, B10, dan `cost_integration`).
 
 #### C. Bukti Operasional Minimum
 

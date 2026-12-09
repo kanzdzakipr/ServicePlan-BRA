@@ -95,12 +95,20 @@ try {
             if (!InputRevision::isPrivileged()) {
                 api_json_response(403, ['status' => 'error', 'message' => 'Hanya atasan/supervisor berwenang yang dapat memverifikasi penutupan WO.']);
             }
+            $decision = strtoupper(trim((string) ($payload['decision'] ?? 'APPROVE')));
+            if ($decision === 'REJECT') {
+                $reason = trim((string) ($payload['reason'] ?? $payload['notes'] ?? ''));
+                $result = MechanicOfflineService::rejectVerification($db, $woId, $reason, (int) $userId, $actorName);
+                api_json_response(200, ['status' => 'success', 'verification' => $result]);
+            }
+            $requirePhotos = !array_key_exists('require_photos', $payload) || !empty($payload['require_photos']);
             $result = MechanicOfflineService::verifyAndClose(
                 $db,
                 $woId,
                 isset($payload['notes']) ? (string) $payload['notes'] : null,
                 (int) $userId,
-                $actorName
+                $actorName,
+                $requirePhotos
             );
             api_json_response(200, ['status' => 'success', 'verification' => $result]);
         }

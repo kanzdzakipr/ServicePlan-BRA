@@ -42,19 +42,84 @@ if (!defined('API_SKIP_ROUTING')) {
     if ($method === 'GET') {
         $action = isset($_GET['action']) ? trim((string)$_GET['action']) : '';
         if ($action === 'progress_summary') {
+            $projectFilter = trim((string) ($_GET['project'] ?? ''));
+            $yearFilter = trim((string) ($_GET['year'] ?? ''));
+
             $monthlyRows = $db->query("SELECT * FROM finance_progress_monthly ORDER BY period_month ASC")->fetchAll(PDO::FETCH_ASSOC);
             $byMonth = [];
             foreach ($monthlyRows as $mr) {
                 $byMonth[$mr['period_month']] = $mr;
             }
-            $projRows = $db->query("SELECT project_name AS name, revenue_amount AS revSep, share_pct AS pct FROM finance_progress_projects WHERE period_month = '2026-09' ORDER BY revenue_amount DESC")->fetchAll(PDO::FETCH_ASSOC);
+
+            $projSql = "SELECT project_name AS name, revenue_amount AS revSep, share_pct AS pct FROM finance_progress_projects WHERE period_month = '2026-09'";
+            $projParams = [];
+            if ($projectFilter !== '' && strtoupper($projectFilter) !== 'ALL') {
+                $projSql .= ' AND project_name LIKE :proj';
+                $projParams[':proj'] = '%' . $projectFilter . '%';
+            }
+            $projSql .= ' ORDER BY revenue_amount DESC';
+            $projStmt = $db->prepare($projSql);
+            $projStmt->execute($projParams);
+            $projRows = $projStmt->fetchAll(PDO::FETCH_ASSOC);
+
             $lenderRows = $db->query("SELECT lender_name AS name, installment_3yr AS c3, installment_5yr AS c5 FROM finance_leasing_lenders WHERE period_month = '2026-09' ORDER BY installment_3yr DESC")->fetchAll(PDO::FETCH_ASSOC);
             $contractCount = (int) $db->query("SELECT COUNT(*) FROM asset_leasing_contracts")->fetchColumn();
             $rateCount = (int) $db->query("SELECT COUNT(*) FROM asset_rental_rates")->fetchColumn();
 
+            // Live ledger revenue & cost summary scoped by location/project/year
+            $revWhere = ['r.reversed_at IS NULL'];
+            $revParams = [];
+            $costWhere = ['c.reversed_at IS NULL'];
+            $costParams = [];
+            if ($locationId !== null) {
+                $revWhere[] = 'a.current_location_id = :r_loc';
+                $revParams[':r_loc'] = $locationId;
+                $costWhere[] = 'a.current_location_id = :c_loc';
+                $costParams[':c_loc'] = $locationId;
+            }
+            if ($projectFilter !== '' && strtoupper($projectFilter) !== 'ALL') {
+                $revWhere[] = 'COALESCE(r.project_name, a.project_name) = :r_proj';
+                $revParams[':r_proj'] = $projectFilter;
+                $costWhere[] = 'a.project_name = :c_proj';
+                $costParams[':c_proj'] = $projectFilter;
+            }
+            if ($yearFilter !== '' && preg_match('/^\d{4}$/', $yearFilter)) {
+                $revWhere[] = 'YEAR(r.transaction_date) = :r_yr';
+                $revParams[':r_yr'] = (int) $yearFilter;
+                $costWhere[] = 'YEAR(c.transaction_date) = :c_yr';
+                $costParams[':c_yr'] = (int) $yearFilter;
+            }
+            $ledgerRevTotal = 0.0;
+            try {
+                $rStmt = $db->prepare('SELECT COALESCE(SUM(r.amount), 0) FROM asset_revenue_transactions r INNER JOIN assets a ON a.asset_id = r.asset_id WHERE ' . implode(' AND ', $revWhere));
+                $rStmt->execute($revParams);
+                $ledgerRevTotal = (float) $rStmt->fetchColumn();
+            } catch (Throwable $e) {
+                $ledgerRevTotal = 0.0;
+            }
+            $cStmt = $db->prepare('SELECT COALESCE(SUM(c.amount), 0) FROM asset_cost_transactions c INNER JOIN assets a ON a.asset_id = c.asset_id WHERE ' . implode(' AND ', $costWhere));
+            $cStmt->execute($costParams);
+            $ledgerCostTotal = (float) $cStmt->fetchColumn();
+
             $aug = $byMonth['2026-08'] ?? [];
             $sep = $byMonth['2026-09'] ?? [];
             $oct = $byMonth['2026-10'] ?? [];
+
+            $revAgu = (float) ($aug['total_revenue'] ?? 0);
+            $revSep = (float) ($sep['total_revenue'] ?? 0);
+            $expAgu = (float) ($aug['expense_3yr'] ?? 0);
+            $expSep3 = (float) ($sep['expense_3yr'] ?? 0);
+            $expSep5 = (float) ($sep['expense_5yr'] ?? 0);
+            $expOkt = (float) ($oct['expense_3yr'] ?? 0);
+            $l3Total = 0.0;
+            $l5Total = 0.0;
+            foreach ($lenderRows as $lr) {
+                $l3Total += (float) $lr['c3'];
+                $l5Total += (float) $lr['c5'];
+            }
+            $leasing3Yr = (float) ($sep['leasing_3yr'] ?? $l3Total);
+            $leasing5Yr = (float) ($sep['leasing_5yr'] ?? $l5Total);
+            $momRevPct = $revAgu > 0 ? round((($revSep - $revAgu) / $revAgu) * 100, 2) : 0.0;
 
             api_json_response(200, [
                 'status' => 'success',
@@ -62,12 +127,14 @@ if (!defined('API_SKIP_ROUTING')) {
                     'source' => 'database:finance_progress_monthly',
                     'contractsCount' => $contractCount,
                     'ratesCount' => $rateCount,
-                    'revenueAgu' => (float) ($aug['total_revenue'] ?? 0),
-                    'revenueSep' => (float) ($sep['total_revenue'] ?? 0),
-                    'expenseAgu' => (float) ($aug['expense_3yr'] ?? 0),
-                    'expenseSep3Yr' => (float) ($sep['expense_3yr'] ?? 0),
-                    'expenseSep5Yr' => (float) ($sep['expense_5yr'] ?? 0),
-                    'expenseOkt' => (float) ($oct['expense_3yr'] ?? 0),
+                    'revenueAgu' => $revAgu,
+                    'revenueSep' => $revSep,
+                    'momRevenuePct' => $momRevPct,
+                    'expenseAgu' => $expAgu,
+                    'profitAgu' => $revAgu - $expAgu,
+                    'expenseSep3Yr' => $expSep3,
+                    'expenseSep5Yr' => $expSep5,
+                    'expenseOkt' => $expOkt,
                     'salaryMechanicAgu' => (float) ($aug['salary_mechanic'] ?? 0),
                     'salaryMechanicSep' => (float) ($sep['salary_mechanic'] ?? 0),
                     'payrollHoAgu' => (float) ($aug['payroll_ho'] ?? 0),
@@ -75,11 +142,22 @@ if (!defined('API_SKIP_ROUTING')) {
                     'dpAgu' => (float) ($aug['dp_alat_baru'] ?? 0),
                     'dpSep' => (float) ($sep['dp_alat_baru'] ?? 0),
                     'dpOkt' => (float) ($oct['dp_alat_baru'] ?? 0),
-                    'leasing3Yr' => (float) ($sep['leasing_3yr'] ?? 0),
-                    'leasing5Yr' => (float) ($sep['leasing_5yr'] ?? 0),
+                    'leasing3Yr' => $leasing3Yr,
+                    'leasing5Yr' => $leasing5Yr,
+                    'leasingSavings' => $leasing3Yr - $leasing5Yr,
+                    'lenderTotal3Yr' => $l3Total > 0 ? $l3Total : $leasing3Yr,
+                    'lenderTotal5Yr' => $l5Total > 0 ? $l5Total : $leasing5Yr,
+                    'lenderTotalSaved' => ($l3Total > 0 ? $l3Total : $leasing3Yr) - ($l5Total > 0 ? $l5Total : $leasing5Yr),
                     'maintAgu' => (float) ($aug['maintenance_cost'] ?? 0),
                     'maintSep' => (float) ($sep['maintenance_cost'] ?? 0),
                     'maintOkt' => (float) ($oct['maintenance_cost'] ?? 0),
+                    'ledgerSummary' => [
+                        'totalRevenue' => $ledgerRevTotal,
+                        'totalCost' => $ledgerCostTotal,
+                        'netMargin' => $ledgerRevTotal - $ledgerCostTotal,
+                        'projectFilter' => $projectFilter ?: 'ALL',
+                        'yearFilter' => $yearFilter ?: 'ALL',
+                    ],
                     'projects' => array_map(static fn($r) => [
                         'name' => $r['name'],
                         'revSep' => (float) $r['revSep'],
@@ -91,6 +169,22 @@ if (!defined('API_SKIP_ROUTING')) {
                         'c5' => (float) $r['c5'],
                     ], $lenderRows),
                 ],
+            ]);
+        }
+
+        if ($action === 'dynamic_panels') {
+            $panelFilters = [
+                'project' => $_GET['project'] ?? null,
+                'location' => $_GET['location'] ?? null,
+                'year' => $_GET['year'] ?? null,
+                'start_date' => $_GET['start_date'] ?? null,
+                'end_date' => $_GET['end_date'] ?? null,
+                'cost_category' => $_GET['cost_category'] ?? null,
+            ];
+            $panels = CostLedger::getDynamicFinancePanels($db, $panelFilters, $locationId);
+            api_json_response(200, [
+                'status' => 'success',
+                'data' => $panels,
             ]);
         }
         $valuationRequested = (isset($_GET['valuation']) && $_GET['valuation'] === '1')
@@ -194,6 +288,15 @@ if (!defined('API_SKIP_ROUTING')) {
         }
 
         $result = CostLedger::getTransactions($db, $filters, $locationId);
+        if (isset($_GET['export']) || strtolower((string) ($_GET['format'] ?? '')) === 'csv') {
+            $csvColumns = ['cost_code', 'transaction_date', 'asset_id', 'wo_id', 'cost_category', 'description', 'vendor_name', 'amount', 'currency', 'reversed_at'];
+            $csvRows = [];
+            foreach ($result['transactions'] as $entry) {
+                $csvRows[] = array_intersect_key($entry, array_flip($csvColumns));
+            }
+            $periodLbl = !empty($filters['start_date']) ? substr((string) $filters['start_date'], 0, 7) : null;
+            ExportService::download($csvRows, 'costs', $periodLbl, !empty($filters['project']) ? (string) $filters['project'] : ($locationId !== null ? 'location-' . $locationId : 'semua-lokasi'), $csvColumns);
+        }
         api_json_response(200, [
             'status' => 'success',
             'data' => $result,

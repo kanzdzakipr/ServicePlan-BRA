@@ -93,6 +93,30 @@ final class WarehouseProcurementService
             KEY `idx_proc_followup_spb` (`spb_id`, `created_at`),
             KEY `idx_proc_followup_track` (`tracking_id`, `created_at`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // Ensure S39 columns exist even when table was first created by S35
+        $existingCols = $db->query("SHOW COLUMNS FROM `procurement_followup_logs`")->fetchAll(PDO::FETCH_COLUMN);
+        $colDefs = [
+            'tracking_id' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
+            'status_before' => 'VARCHAR(60) DEFAULT NULL',
+            'status_after' => "VARCHAR(60) NOT NULL DEFAULT 'Updated'",
+            'age_days_before' => 'INT NOT NULL DEFAULT 0',
+        ];
+        foreach ($colDefs as $colName => $colSpec) {
+            if (!in_array($colName, $existingCols, true)) {
+                $db->exec("ALTER TABLE `procurement_followup_logs` ADD COLUMN `{$colName}` {$colSpec}");
+            }
+        }
+        // Relax S35 NOT NULL legacy columns that S39 inserts do not always populate
+        if (in_array('asset_id', $existingCols, true)) {
+            $db->exec("ALTER TABLE `procurement_followup_logs` MODIFY COLUMN `asset_id` VARCHAR(100) DEFAULT NULL");
+        }
+        if (in_array('status_snapshot', $existingCols, true)) {
+            $db->exec("ALTER TABLE `procurement_followup_logs` MODIFY COLUMN `status_snapshot` VARCHAR(60) DEFAULT NULL");
+        }
+        if (in_array('actor_user_id', $existingCols, true)) {
+            $db->exec("ALTER TABLE `procurement_followup_logs` MODIFY COLUMN `actor_user_id` INT DEFAULT NULL");
+        }
     }
 
     /**

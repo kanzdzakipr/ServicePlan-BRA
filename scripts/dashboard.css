@@ -1865,7 +1865,7 @@ body.sidebar-collapsed .sidebar-menu li a i {
     min-width: 520px;
 }
 
-@media (max-width: 1440px) {
+@media (max-width: 1180px) {
     .dashboard-data-layout {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -25863,15 +25863,27 @@ screen and (orientation: landscape) and (max-height: 520px) {
         margin: 2px 0 8px !important;
     }
 
-    /* KPI Telemetry Strip: 5 Columns in 1 Row (Zero Vertical Waste) */
-    .telemetry-status-grid,
+    /* KPI Telemetry Strip: Adaptive Columns for Landscape Phone */
     #view-dashboard .telemetry-status-grid,
-    #view-fuel .telemetry-status-grid,
-    #view-asset .telemetry-status-grid,
-    .kpi-grid,
     .monitoring-summary {
         display: grid !important;
         grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        margin-bottom: 10px !important;
+    }
+
+    #view-fuel .telemetry-status-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        margin-bottom: 10px !important;
+    }
+
+    #view-asset .telemetry-status-grid,
+    #view-biaya .telemetry-status-grid,
+    .kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
         gap: 6px !important;
         margin-bottom: 10px !important;
     }
@@ -26225,9 +26237,28 @@ screen and (orientation: landscape) and (max-height: 520px) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. TABLETS & IPADS IN LANDSCAPE (Width: 769px–1366px, Height >= 521px)     */
+/* 1B. NARROW SMARTPHONES IN LANDSCAPE (Width <= 700px, Height <= 520px)      */
 /* -------------------------------------------------------------------------- */
-@media screen and (min-width: 769px) and (max-width: 1366px) and (orientation: landscape) {
+@media screen and (max-width: 700px) and (orientation: landscape) and (max-height: 520px) {
+    #view-dashboard .telemetry-status-grid,
+    #view-asset .telemetry-status-grid,
+    #view-biaya .telemetry-status-grid,
+    .monitoring-summary,
+    .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    .dashboard-layout,
+    .dashboard-data-layout,
+    .dash-grid-2 {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. TABLETS & IPADS IN LANDSCAPE (Width: 769px–1199px, Height >= 521px)     */
+/* -------------------------------------------------------------------------- */
+@media screen and (min-width: 769px) and (max-width: 1199px) and (orientation: landscape) and (min-height: 521px) {
     :root {
         --tablet-header-height: 52px;
     }
@@ -26295,15 +26326,28 @@ screen and (orientation: landscape) and (max-height: 520px) {
         padding: 14px 18px 24px !important;
     }
 
-    /* KPI Telemetry 5-Column Grid */
-    .telemetry-status-grid,
+    /* KPI Telemetry Grids: Match Card Counts per Module */
     #view-dashboard .telemetry-status-grid,
-    #view-fuel .telemetry-status-grid,
-    #view-asset .telemetry-status-grid,
-    .kpi-grid {
+    .monitoring-summary {
         display: grid !important;
         grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-        gap: 12px !important;
+        gap: 10px !important;
+        margin-bottom: 14px !important;
+    }
+
+    #view-fuel .telemetry-status-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        margin-bottom: 14px !important;
+    }
+
+    #view-asset .telemetry-status-grid,
+    #view-biaya .telemetry-status-grid,
+    .kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 10px !important;
         margin-bottom: 14px !important;
     }
 
@@ -27071,4 +27115,144 @@ button.telemetry-metric-btn:hover {
 button.telemetry-metric-btn.active {
     background-color: var(--primary-subtle);
     box-shadow: inset 0 2px 0 var(--primary);
+}
+
+/* ========================================================================== */
+/* B8 DEVICE-TUNED RESPONSIVE REFINEMENTS (Phone / Tablet / iPad / Laptop)    */
+/* ========================================================================== */
+
+/* Tablet & iPad Portrait (769px–1024px portrait: iPad 10th/Air/Pro 11") */
+@media screen and (min-width: 769px) and (max-width: 1024px) and (orientation: portrait) {
+    .top-header {
+        padding: 0 14px !important;
+        gap: 10px !important;
+    }
+
+    .top-header .search-bar input {
+        width: 150px !important;
+        min-width: 110px !important;
+    }
+
+    #view-fuel .telemetry-status-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    #view-biaya .telemetry-status-grid,
+    #progressSummaryCards {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    #view-dashboard .telemetry-status-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    .dashboard-layout,
+    .dashboard-data-layout {
+        grid-template-columns: 1fr !important;
+    }
+
+    .finance-two-col-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Handphone Portrait & Tablet Small (<= 768px) */
+@media screen and (max-width: 768px) {
+    /* Ensure Fuel & Biaya KPI strips never squish on phones */
+    #view-fuel .telemetry-status-grid,
+    #view-biaya .telemetry-status-grid,
+    #progressSummaryCards,
+    #b3MonitorKpiStrip {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    /* Fix B3–B9 .modal dialogs (which use .modal > div instead of .modal-content) */
+    .modal {
+        padding: 6px !important;
+    }
+
+    .modal > div {
+        width: 100% !important;
+        max-width: calc(100vw - 12px) !important;
+        max-height: 94dvh !important;
+        border-radius: 10px !important;
+    }
+
+    .modal [style*="grid-template-columns"],
+    #modalWoDetail [style*="grid-template-columns:1fr 1fr"],
+    #modalWoStatusConfirm [style*="grid-template-columns:1fr 1fr"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    .modal input,
+    .modal select,
+    .modal textarea {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #b8FilterProject,
+    #b8FilterPeriod {
+        width: 100% !important;
+    }
+
+    .b3-benchmark-tabs {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px !important;
+        padding-bottom: 4px;
+    }
+
+    .b3-benchmark-tabs > button {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+    }
+
+    .finance-two-col-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Compact Handphones (<= 430px: iPhone SE / 12-16 / Android 360-430px) */
+@media screen and (max-width: 430px) {
+    #view-biaya .telemetry-status-grid,
+    #progressSummaryCards {
+        grid-template-columns: 1fr !important;
+    }
+
+    .telemetry-metric-value {
+        font-size: 1.05rem !important;
+        overflow-wrap: anywhere;
+        white-space: normal !important;
+    }
+
+    #view-monitoring .page-title,
+    .page-title {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+    }
+
+    .wo-stage-photo-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Standard Laptops (1200px–1440px): Keep clean desktop spacing & 2-col grids */
+@media screen and (min-width: 1200px) and (max-width: 1440px) {
+    .content {
+        padding: 18px 22px 28px;
+    }
+
+    #view-fuel .telemetry-status-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #view-biaya .telemetry-status-grid {
+        gap: 12px;
+    }
 }

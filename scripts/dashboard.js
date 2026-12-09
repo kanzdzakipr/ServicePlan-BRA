@@ -6263,6 +6263,7 @@
 
   const state = {
     mechanics: [],
+    leadMechanic: "",
     photos: [],
     photoUrls: [],
     parts: [],
@@ -6423,22 +6424,47 @@
   function renderMechanics() {
     const container = byId("nwo-mechanic-chips");
     const legacy = byId("nwo-mechanic");
+    const leadInput = byId("nwo-lead-mechanic");
+    if (
+      state.mechanics.length &&
+      (!state.leadMechanic ||
+        !state.mechanics.some((m) => m.toLowerCase() === state.leadMechanic.toLowerCase()))
+    ) {
+      state.leadMechanic = state.mechanics[0];
+    } else if (!state.mechanics.length) {
+      state.leadMechanic = "";
+    }
     if (legacy)
       legacy.value = state.mechanics.length
         ? state.mechanics.join(", ")
         : "Belum ada PIC";
+    if (leadInput) leadInput.value = state.leadMechanic || "";
     if (!container) return;
     container.innerHTML = state.mechanics.length
       ? state.mechanics
-        .map(
-          (name, index) =>
-            `<span class="wo-chip"><i class="fa-solid fa-user-gear"></i>${escapeText(name)}<button type="button" data-mechanic-index="${index}" aria-label="Hapus ${escapeText(name)}">&times;</button></span>`,
-        )
+        .map((name, index) => {
+          const isLead =
+            state.leadMechanic &&
+            name.toLowerCase() === state.leadMechanic.toLowerCase();
+          return `<span class="wo-chip${isLead ? " wo-chip-lead" : ""}" style="${isLead ? "background:#fef3c7;border-color:#f59e0b;color:#92400e;" : ""}"><button type="button" data-lead-index="${index}" title="${isLead ? "Lead Mechanic aktif" : "Jadikan Lead Mechanic"}" style="background:none;border:none;padding:0 3px 0 0;cursor:pointer;color:${isLead ? "#d97706" : "#94a3b8"};"><i class="fa-${isLead ? "solid" : "regular"} fa-star"></i></button><i class="fa-solid fa-user-gear"></i>${escapeText(name)}${isLead ? '<strong style="font-size:0.68rem;margin-left:3px;text-transform:uppercase;">(Lead)</strong>' : ""}<button type="button" data-mechanic-index="${index}" aria-label="Hapus ${escapeText(name)}">&times;</button></span>`;
+        })
         .join("")
       : '<span class="wo-chip-empty">Belum ada PIC dipilih</span>';
+    container.querySelectorAll("[data-lead-index]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const picked = state.mechanics[Number(button.dataset.leadIndex)];
+        if (picked) {
+          state.leadMechanic = picked;
+          renderMechanics();
+        }
+      });
+    });
     container.querySelectorAll("[data-mechanic-index]").forEach((button) => {
       button.addEventListener("click", () => {
-        state.mechanics.splice(Number(button.dataset.mechanicIndex), 1);
+        const removed = state.mechanics.splice(Number(button.dataset.mechanicIndex), 1)[0];
+        if (removed && state.leadMechanic && removed.toLowerCase() === state.leadMechanic.toLowerCase()) {
+          state.leadMechanic = state.mechanics[0] || "";
+        }
         renderMechanics();
       });
     });
@@ -6968,9 +6994,13 @@
   function resetForm() {
     byId("newWoForm")?.reset();
     state.mechanics = [];
+    state.leadMechanic = "";
     state.photos = [];
     clearPhotoUrls();
     renderMechanics();
+    if (byId("nwo-cause-category")) byId("nwo-cause-category").value = "";
+    if (byId("nwo-action-category")) byId("nwo-action-category").value = "";
+    if (typeof window.syncNwoCategoryRequirements === "function") window.syncNwoCategoryRequirements();
     if (byId("nwo-photo-preview")) byId("nwo-photo-preview").innerHTML = "";
     if (byId("nwo-trouble-at")) byId("nwo-trouble-at").value = inputDateTime();
     if (byId("nwo-started-at")) byId("nwo-started-at").value = inputDateTime();
@@ -7036,8 +7066,20 @@
     const down = forcedOperation
       ? "No"
       : text(byId("nwo-down")?.value || "Yes");
+    const causeCategory = text(byId("nwo-cause-category")?.value);
+    const actionCategory = text(byId("nwo-action-category")?.value);
     const rootCause = text(byId("nwo-root-cause")?.value);
     const repairAction = text(byId("nwo-repair-action")?.value);
+    if (causeCategory === "LAINNYA" && !rootCause) {
+      setMessage("Keterangan penyebab kerusakan wajib diisi jika memilih kategori Lainnya.", "error");
+      byId("nwo-root-cause")?.focus();
+      return;
+    }
+    if (actionCategory === "LAINNYA" && !repairAction) {
+      setMessage("Keterangan tindakan perbaikan wajib diisi jika memilih kategori Lainnya.", "error");
+      byId("nwo-repair-action")?.focus();
+      return;
+    }
     const partsNeeded = text(byId("nwo-parts-needed")?.value);
     const partsItems = (state.draft || [])
       .filter((item) => Boolean(item.partNumber || item.description))
@@ -7050,6 +7092,11 @@
         isManual: Boolean(item.isManual),
       }));
     const mechanics = [...state.mechanics];
+    const leadMechanic = state.leadMechanic || mechanics[0] || "";
+    const mechanicsStructured = mechanics.map((name) => ({
+      name,
+      is_lead: Boolean(leadMechanic && name.toLowerCase() === leadMechanic.toLowerCase()),
+    }));
     const assignedTo = mechanics.length
       ? mechanics.join(", ")
       : "Belum ada PIC";
@@ -7066,6 +7113,8 @@
       priority,
       maintenanceType,
       issue,
+      causeCategory,
+      actionCategory,
       rootCause,
       repairAction,
       partsRequirement:
@@ -7073,6 +7122,7 @@
       partsRequirementNote: partsNeeded,
       partsItems: partsItems,
       assignedTo,
+      leadMechanic,
       downtime: down === "Yes" ? "0" : "-",
       equipmentType: text(byId("nwo-equipment-type")?.value),
       hullNumber: text(byId("nwo-hull-number")?.value),
@@ -7103,6 +7153,8 @@
       priority,
       maintenance_type: maintenanceType,
       issue_description: issue,
+      cause_category: causeCategory || null,
+      action_category: actionCategory || null,
       root_cause: rootCause,
       repair_action: repairAction,
       parts_requirement:
@@ -7119,7 +7171,8 @@
       is_downtime: down === "Yes",
       is_forced_operation: forcedOperation,
       mitigation_action: mitigation,
-      assigned_mechanics: mechanics,
+      lead_mechanic: leadMechanic || null,
+      assigned_mechanics: mechanicsStructured,
     };
     if (state.editingWoId) {
       const reason = window.prompt("Alasan koreksi input WO (wajib, maksimal 500 karakter):", "Koreksi data sebelum diproses");
@@ -7165,6 +7218,7 @@
       if (state.photos[0]) {
         const photoPayload = new FormData();
         photoPayload.append("wo_id", woId);
+        photoPayload.append("stage", "before");
         photoPayload.append("photo", state.photos[0], state.photos[0].name);
         try {
           const photoResponse = await fetch(
@@ -7278,8 +7332,11 @@
       setValue("nwo-prio", raw?.priority || "Normal");
       setValue("nwo-type", raw?.maintenance_type || "Corrective");
       setValue("nwo-issue", raw?.issue_description || "");
+      setValue("nwo-cause-category", raw?.cause_category || raw?.causeCategory || "");
+      setValue("nwo-action-category", raw?.action_category || raw?.actionCategory || "");
       setValue("nwo-root-cause", raw?.root_cause || "");
       setValue("nwo-repair-action", raw?.repair_action || "");
+      if (typeof window.syncNwoCategoryRequirements === "function") window.syncNwoCategoryRequirements();
       setValue("nwo-hull-number", raw?.hull_number || "");
       setValue("nwo-down", Number(raw?.is_downtime) === 1 ? "Yes" : "No");
       const forced = Number(raw?.is_forced_operation) === 1;
@@ -7291,6 +7348,7 @@
       try { mechanics = Array.isArray(raw?.assigned_mechanics_json) ? raw.assigned_mechanics_json : JSON.parse(raw?.assigned_mechanics_json || "[]"); } catch (_) { mechanics = []; }
       if (!mechanics.length && raw?.assigned_mechanic && raw.assigned_mechanic !== "Belum ada PIC") mechanics = String(raw.assigned_mechanic).split(",").map((item) => item.trim()).filter(Boolean);
       state.mechanics = mechanics;
+      state.leadMechanic = text(raw?.lead_mechanic || raw?.leadMechanic || mechanics[0] || "");
       renderMechanics();
       const title = byId("newWoTitle");
       if (title) title.textContent = `Revisi Work Order ${woId}`;
@@ -25663,7 +25721,7 @@
         "KONFIGURASI UI",
         "KPI Maintenance Planner",
         item.name,
-        `&ge; ${PLANNER_PM_MIN_TARGET}%`,
+        `>= ${PLANNER_PM_MIN_TARGET}%`,
         "",
         "",
         "",
@@ -25671,10 +25729,13 @@
       ]),
     );
 
+    const safeCsvCell = (val) => {
+      let s = String(val ?? "").replace(/\r\n|\r/g, "\n");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const csv = [headers, ...rows]
-      .map((row) =>
-        row.map((val) => `"${String(val).replace(/"/g, '""')}"`).join(","),
-      )
+      .map((row) => row.map(safeCsvCell).join(","))
       .join("\r\n");
     const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
     const link = document.createElement("a");

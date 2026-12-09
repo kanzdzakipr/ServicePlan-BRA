@@ -33,7 +33,7 @@ try {
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <link rel="stylesheet" href="scripts/dashboard.css?v=<?= filemtime(__DIR__ . '/scripts/dashboard.css') ?>">
     <link rel="stylesheet" href="scripts/unit-properties.css?v=<?= filemtime(__DIR__ . '/scripts/unit-properties.css') ?>">
-    <link rel="stylesheet" href="scripts/site-properties.css?v=20261023-cluster-2">
+    <link rel="stylesheet" href="scripts/site-properties.css?v=<?= filemtime(__DIR__ . '/scripts/site-properties.css') ?>">
     <meta name="csrf-token" content="<?= htmlspecialchars(api_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <script>
         window.APP_CSRF_TOKEN = '<?= htmlspecialchars(api_csrf_token(), ENT_QUOTES, 'UTF-8') ?>';
@@ -1923,15 +1923,15 @@ try {
                                 </div>
                             </div>
 
-                            <!-- SUB-VIEW 3: RANKING 111 DUMP TRUCK -->
+                            <!-- SUB-VIEW 3: RANKING DUMP TRUCK (DINAMIS DB) -->
                             <div id="subSecVal111" style="display:none;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.85rem; color:var(--text-muted); flex-wrap:wrap; gap:8px;">
-                                    <div>
-                                        Rekapitulasi <strong>111 Unit Dump Truck</strong> (2021 s.d. September 2026): Grand Total <code>Rp 8.525.060.907</code> (Ban: <code>Rp 2.618 M</code> | Non-Ban: <code>Rp 5.906 M</code>)
+                                    <div id="dtRankingSummaryBar">
+                                        Memuat rekapitulasi biaya Dump Truck dari database...
                                     </div>
                                     <div style="font-size:0.8rem;">
-                                        <span class="badge" style="background:#e0f2fe; color:#0369a1;">Porsi Ban: 30.7%</span>
-                                        <span class="badge" style="background:#fef3c7; color:#92400e;">Porsi Non-Ban: 69.3%</span>
+                                        <span class="badge" id="dtRankingTireBadge" style="background:#e0f2fe; color:#0369a1;">Porsi Ban: 0%</span>
+                                        <span class="badge" id="dtRankingNonTireBadge" style="background:#fef3c7; color:#92400e;">Porsi Non-Ban: 0%</span>
                                     </div>
                                 </div>
                                 <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
@@ -2005,7 +2005,7 @@ try {
                             </div>
 
                             <!-- Two Columns: Project Revenue vs Leasing Payments -->
-                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:15px;">
+                            <div class="finance-two-col-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap:15px;">
                                 <!-- Col 1: Revenue per Project -->
                                 <div class="panel" style="margin:0;">
                                     <div class="panel-header" style="font-size:0.9rem;">
@@ -2053,9 +2053,9 @@ try {
                                                 <tfoot>
                                                     <tr style="background:#f1f5f9; font-weight:700;">
                                                         <td>TOTAL CICILAN PER BULAN</td>
-                                                        <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp 5.697.792.229</td>
-                                                        <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp 3.418.675.337</td>
-                                                        <td style="text-align:right; color:#0369a1; font-family:var(--font-mono, monospace);">+Rp 2.279.116.892</td>
+                                                        <td id="progressLeasingFoot3Yr" style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp 0</td>
+                                                        <td id="progressLeasingFoot5Yr" style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp 0</td>
+                                                        <td id="progressLeasingFootSaved" style="text-align:right; color:#0369a1; font-family:var(--font-mono, monospace);">+Rp 0</td>
                                                     </tr>
                                                 </tfoot>
                                             </table>
@@ -2135,14 +2135,14 @@ try {
                             </div>
                         </div>
 
-                        <!-- TAB 4: REKAP BIAYA PER KELOMPOK ALAT & SEWA EKSTERNAL -->
+                        <!-- TAB 4: REKAP BIAYA PER KELOMPOK ALAT & SEWA EKSTERNAL (DINAMIS DB) -->
                         <div id="costTabSecRekap" style="display:none;">
                             <div style="margin-bottom:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px;">
                                 <h3 style="margin:0 0 4px 0; font-size:1.02rem;">
-                                    <i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Rekapitulasi Akumulasi Biaya Armada (Grand Total: <strong style="color:var(--danger);">Rp 16.257.857.996</strong>)
+                                    <i class="fa-solid fa-layer-group" style="color:var(--primary);"></i> Rekapitulasi Akumulasi Biaya Armada (Grand Total: <strong id="fleetRekapGrandTotal" style="color:var(--danger);">Rp 0</strong>)
                                 </h3>
                                 <span style="font-size:0.83rem; color:var(--text-muted);">
-                                    Sumber: Sheet <code>REKAP</code>, <code>DASHBOARD EQUIPMENT</code> &amp; <code>Sewa Excavator</code> (Top 5 Unit Biaya Tertinggi &amp; 6 Kontrak Sewa Vendor)
+                                    Sumber langsung database <code>asset_cost_transactions</code> &amp; <code>asset_leasing_contracts</code> (mengikuti filter proyek, lokasi &amp; tahun aktif)
                                 </span>
                             </div>
 
@@ -2152,7 +2152,7 @@ try {
                             </div>
 
                             <!-- Two Columns: Top 5 Highest Units per Category & External Rentals -->
-                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:15px;">
+                            <div class="finance-two-col-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap:15px;">
                                 <!-- Top 5 Highest Units -->
                                 <div class="panel" style="margin:0;">
                                     <div class="panel-header" style="font-size:0.9rem;">
@@ -2199,10 +2199,10 @@ try {
                                                 </tbody>
                                                 <tfoot>
                                                     <tr style="background:#f1f5f9; font-weight:700;">
-                                                        <td colspan="2">TOTAL PEMBAYARAN SEWA</td>
-                                                        <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp 217.500.000</td>
-                                                        <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp 25.000.000</td>
-                                                        <td style="text-align:center;"><span class="badge badge-success">Terbayar</span></td>
+                                                        <td colspan="2">TOTAL PEMBAYARAN SEWA / PEMBIAYAAN</td>
+                                                        <td id="fleetRentalsFootT1" style="text-align:right; font-family:var(--font-mono, monospace);">Rp 0</td>
+                                                        <td id="fleetRentalsFootT2" style="text-align:right; font-family:var(--font-mono, monospace);">Rp 0</td>
+                                                        <td style="text-align:center;"><span id="fleetRentalsFootBadge" class="badge badge-info">Database</span></td>
                                                     </tr>
                                                 </tfoot>
                                             </table>
@@ -4874,8 +4874,35 @@ try {
                     </div>
                     <div class="wo-form-grid">
                         <div class="wo-field wo-field-span-2"><label for="nwo-issue">Uraian jenis trouble <span>*</span></label><textarea id="nwo-issue" rows="3" class="form-control" placeholder="Gejala, indikator panel, bunyi abnormal, atau komponen terdampak" required></textarea></div>
-                        <div class="wo-field"><label for="nwo-root-cause">Dugaan penyebab</label><textarea id="nwo-root-cause" rows="3" class="form-control" placeholder="Isi jika penyebab awal sudah diketahui"></textarea></div>
-                        <div class="wo-field"><label for="nwo-repair-action">Pekerjaan / tindakan mekanik</label><textarea id="nwo-repair-action" rows="3" class="form-control" placeholder="Pemeriksaan, penyetelan, perbaikan, atau penggantian komponen"></textarea></div>
+                        <div class="wo-field">
+                            <label for="nwo-cause-category">Kategori Penyebab Kerusakan (Standar)</label>
+                            <select id="nwo-cause-category" class="form-control" style="margin-bottom:8px;" onchange="window.syncNwoCategoryRequirements && window.syncNwoCategoryRequirements()">
+                                <option value="">-- Pilih Kategori Penyebab --</option>
+                                <option value="AUS_KOMPONEN">Keausan Komponen Normal</option>
+                                <option value="KEBOCORAN_HIDROLIK">Kebocoran Hidrolik / Hose</option>
+                                <option value="KELISTRIKAN">Gangguan Kelistrikan / Sensor</option>
+                                <option value="ENGINE_OVERHEAT">Engine Overheat / Cooling</option>
+                                <option value="BAN_UNDERCARRIAGE">Ban / Undercarriage</option>
+                                <option value="MISOPERATION">Kesalahan Pengoperasian</option>
+                                <option value="LAINNYA">Lainnya (Wajib isi keterangan)</option>
+                            </select>
+                            <label for="nwo-root-cause">Detail Penyebab Kerusakan <span id="nwo-root-cause-req" style="color:#dc2626; display:none;">* Wajib</span></label>
+                            <textarea id="nwo-root-cause" rows="2" class="form-control" placeholder="Isi rincian penyebab (wajib bila memilih Lainnya)"></textarea>
+                        </div>
+                        <div class="wo-field">
+                            <label for="nwo-action-category">Kategori Hal yang Diperbaiki (Standar)</label>
+                            <select id="nwo-action-category" class="form-control" style="margin-bottom:8px;" onchange="window.syncNwoCategoryRequirements && window.syncNwoCategoryRequirements()">
+                                <option value="">-- Pilih Kategori Tindakan --</option>
+                                <option value="PENGGANTIAN_PART">Penggantian Suku Cadang</option>
+                                <option value="PERBAIKAN_ADJUSTMENT">Perbaikan &amp; Penyetelan</option>
+                                <option value="PM_SERVICE">Preventive Maintenance / Service Berkala</option>
+                                <option value="FLUSHING_GREASING">Flushing / Greasing / Top-up Oli</option>
+                                <option value="TROUBLESHOOTING_ELEKTRIK">Troubleshooting Elektrikal</option>
+                                <option value="LAINNYA">Lainnya (Wajib isi keterangan)</option>
+                            </select>
+                            <label for="nwo-repair-action">Detail Tindakan Perbaikan <span id="nwo-repair-action-req" style="color:#dc2626; display:none;">* Wajib</span></label>
+                            <textarea id="nwo-repair-action" rows="2" class="form-control" placeholder="Isi rincian tindakan (wajib bila memilih Lainnya)"></textarea>
+                        </div>
                         <div class="wo-field wo-field-span-2">
                             <div class="wo-parts-section-card">
                                 <div class="wo-parts-section-header">
@@ -4971,11 +4998,13 @@ try {
                                 <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:0.72rem; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; cursor:pointer;" onclick="addNewWOMechanic('Suwardi')">+ Suwardi</button>
                             </div>
                             <div class="wo-chip-list" id="nwo-mechanic-chips" aria-live="polite"><span class="wo-chip-empty">Belum ada PIC dipilih</span></div>
+                            <small style="display:block; margin-top:4px; color:var(--text-muted); font-size:0.74rem;"><i class="fa-solid fa-star" style="color:#f59e0b;"></i> Klik ikon bintang pada chip mekanik untuk menunjuk <strong>Lead Mechanic</strong>.</small>
                             <input type="hidden" id="nwo-mechanic" value="Belum ada PIC">
+                            <input type="hidden" id="nwo-lead-mechanic" value="">
                         </div>
                         <div class="wo-field">
-                            <label for="nwo-photo-input">Dokumentasi foto lapangan</label>
-                            <label class="wo-photo-dropzone" id="nwo-photo-dropzone" for="nwo-photo-input"><i class="fa-solid fa-camera"></i><strong>Pilih atau jatuhkan foto</strong><small>JPG, PNG, atau WebP &middot; maksimal 5 MB</small></label>
+                            <label for="nwo-photo-input">Dokumentasi Foto Sebelum Perbaikan (Tahap 1/3)</label>
+                            <label class="wo-photo-dropzone" id="nwo-photo-dropzone" for="nwo-photo-input"><i class="fa-solid fa-camera"></i><strong>Pilih atau jatuhkan foto kondisi sebelum</strong><small>JPG, PNG, atau WebP &middot; maksimal 5 MB (Foto Selama &amp; Sesudah dapat diunggah di detail WO)</small></label>
                             <input id="nwo-photo-input" class="wo-file-input" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewNewWOPhotos(this.files)">
                             <div class="wo-photo-preview" id="nwo-photo-preview"></div>
                         </div>
@@ -5143,12 +5172,78 @@ try {
                             </div>
                         </div>
 
-                        <!-- Foto Trouble jika ada -->
-                        <div id="modalWoPhotoContainer" style="display:none; margin-top:14px; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px;">
-                            <label style="font-weight:700; display:block; margin-bottom:8px; font-size:0.86rem;">
-                                <i class="fa-solid fa-camera"></i> Foto Dokumentasi Sebelum / Trouble:
-                            </label>
-                            <img id="modalWoPhotoImg" src="" alt="Dokumentasi Work Order" style="max-height:220px; border-radius:6px; border:1px solid #cbd5e1; object-fit:contain; cursor:pointer;" onclick="window.open(this.src, '_blank')">
+                        <!-- Foto Terstruktur 3 Tahapan (Sebelum, Selama, Sesudah) -->
+                        <div id="modalWoPhotoContainer" style="margin-top:14px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:14px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                                <label style="font-weight:700; margin:0; font-size:0.88rem; color:#0f172a;">
+                                    <i class="fa-solid fa-camera-retro" style="color:var(--primary);"></i> Dokumentasi Foto Terstruktur (Wajib Sebelum Ditutup)
+                                </label>
+                                <span id="modalWoPhotoSummaryBadge" class="badge bg-standby" style="font-size:0.75rem;">0/3 Foto Lengkap</span>
+                            </div>
+                            <div class="wo-stage-photo-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px;">
+                                <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:700;">
+                                        <span>1. Sebelum</span>
+                                        <span id="modalWoPhotoStatusBefore" style="font-size:0.72rem; color:#dc2626;">Belum ada</span>
+                                    </div>
+                                    <div style="height:120px; background:#f1f5f9; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                                        <img id="modalWoPhotoImg" src="" alt="Foto Sebelum" style="display:none; width:100%; height:100%; object-fit:cover; cursor:pointer;" onclick="window.open(this.src, '_blank')">
+                                        <span id="modalWoPhotoEmptyBefore" style="font-size:0.75rem; color:#94a3b8;">Belum diunggah</span>
+                                    </div>
+                                    <label class="btn btn-sm btn-outline-primary" style="margin:0; text-align:center; font-size:0.75rem; cursor:pointer;">
+                                        <i class="fa-solid fa-upload"></i> Unggah Sebelum
+                                        <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="window.uploadWoStagePhoto && window.uploadWoStagePhoto('before', this)">
+                                    </label>
+                                </div>
+                                <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:700;">
+                                        <span>2. Selama</span>
+                                        <span id="modalWoPhotoStatusDuring" style="font-size:0.72rem; color:#dc2626;">Belum ada</span>
+                                    </div>
+                                    <div style="height:120px; background:#f1f5f9; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                                        <img id="modalWoPhotoDuringImg" src="" alt="Foto Selama" style="display:none; width:100%; height:100%; object-fit:cover; cursor:pointer;" onclick="window.open(this.src, '_blank')">
+                                        <span id="modalWoPhotoEmptyDuring" style="font-size:0.75rem; color:#94a3b8;">Belum diunggah</span>
+                                    </div>
+                                    <label class="btn btn-sm btn-outline-primary" style="margin:0; text-align:center; font-size:0.75rem; cursor:pointer;">
+                                        <i class="fa-solid fa-upload"></i> Unggah Selama
+                                        <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="window.uploadWoStagePhoto && window.uploadWoStagePhoto('during', this)">
+                                    </label>
+                                </div>
+                                <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:700;">
+                                        <span>3. Sesudah</span>
+                                        <span id="modalWoPhotoStatusAfter" style="font-size:0.72rem; color:#dc2626;">Belum ada</span>
+                                    </div>
+                                    <div style="height:120px; background:#f1f5f9; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                                        <img id="modalWoPhotoAfterImg" src="" alt="Foto Sesudah" style="display:none; width:100%; height:100%; object-fit:cover; cursor:pointer;" onclick="window.open(this.src, '_blank')">
+                                        <span id="modalWoPhotoEmptyAfter" style="font-size:0.75rem; color:#94a3b8;">Belum diunggah</span>
+                                    </div>
+                                    <label class="btn btn-sm btn-outline-primary" style="margin:0; text-align:center; font-size:0.75rem; cursor:pointer;">
+                                        <i class="fa-solid fa-upload"></i> Unggah Sesudah
+                                        <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="window.uploadWoStagePhoto && window.uploadWoStagePhoto('after', this)">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel Verifikasi & Persetujuan Atasan -->
+                        <div id="modalWoVerificationPanel" style="margin-top:14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:14px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                                <strong style="font-size:0.86rem; color:#1e3a8a;"><i class="fa-solid fa-user-check"></i> Verifikasi &amp; Persetujuan Atasan Sebelum Closed</strong>
+                                <span id="modalWoVerificationBadge" class="badge bg-draft" style="font-size:0.74rem;">Belum Diverifikasi</span>
+                            </div>
+                            <div id="modalWoVerificationInfo" style="font-size:0.82rem; color:#334155; margin-bottom:10px;">-</div>
+                            <div id="modalWoVerificationActions" style="display:none; flex-direction:column; gap:8px;">
+                                <textarea id="modalWoVerificationNotes" rows="2" class="form-control" placeholder="Catatan verifikasi atasan / alasan penolakan..."></textarea>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.submitWoSupervisorDecision && window.submitWoSupervisorDecision('REJECT')">
+                                        <i class="fa-solid fa-rotate-left"></i> Tolak (Kembalikan ke In Progress)
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-success" onclick="window.submitWoSupervisorDecision && window.submitWoSupervisorDecision('APPROVE')">
+                                        <i class="fa-solid fa-circle-check"></i> Setujui &amp; Tutup WO (Closed)
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <div id="modalWoFallbackNotice" style="display:none; background:#fff3cd; color:#856404; padding:10px 14px; border-radius:8px; font-size:0.84rem; margin-top:14px; border:1px solid #ffeeba;">
@@ -5557,23 +5652,37 @@ try {
                                 <option value="Open">Open</option>
                                 <option value="In Progress">In Progress</option>
                                 <option value="Waiting Part">Waiting Part</option>
+                                <option value="Testing">Testing (Verifikasi Atasan)</option>
                                 <option value="Closed">Closed</option>
                             </select>
                         </div>
                     </div>
 
-                    <label style="font-weight:bold;">Mekanik / Teknisi Penanggung Jawab (FRM-WO-01)</label>
-                    <select id="woConfirmMechanic" class="form-control" style="margin-bottom: 12px;">
-                        <option value="Apeng (Lead Mechanic)">Apeng (Lead Mechanic)</option>
-                        <option value="Maman (Senior Technician)">Maman (Senior Technician)</option>
-                        <option value="Soleh (Hydraulic Specialist)">Soleh (Hydraulic Specialist)</option>
-                        <option value="Darmawan (Electrical Mechanic)">Darmawan (Electrical Mechanic)</option>
-                        <option value="Regar (Junior Mechanic)">Regar (Junior Mechanic)</option>
-                    </select>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                        <div>
+                            <label style="font-weight:bold;">Lead Mechanic (PIC Utama)</label>
+                            <input type="text" id="woConfirmLeadMechanic" list="nwo-mechanic-options" class="form-control" placeholder="Nama Lead Mechanic">
+                        </div>
+                        <div>
+                            <label style="font-weight:bold;">Tim Mekanik (pisahkan koma)</label>
+                            <input type="text" id="woConfirmMechanic" list="nwo-mechanic-options" class="form-control" placeholder="Rahmad K, Joni Septian">
+                        </div>
+                    </div>
 
-                    <label style="font-weight:bold;">Penyebab Kerusakan <span style="color:#dc3545;">*</span></label>
+                    <label style="font-weight:bold;">Kategori Penyebab Kerusakan (Standar) <span style="color:#dc3545;">*</span></label>
+                    <select id="woConfirmCauseCategory" class="form-control" style="margin-bottom: 8px;" onchange="window.syncWoConfirmCategoryRequirements && window.syncWoConfirmCategoryRequirements()">
+                        <option value="">-- Pilih Kategori Penyebab --</option>
+                        <option value="AUS_KOMPONEN">Keausan Komponen Normal</option>
+                        <option value="KEBOCORAN_HIDROLIK">Kebocoran Hidrolik / Hose</option>
+                        <option value="KELISTRIKAN">Gangguan Kelistrikan / Sensor</option>
+                        <option value="ENGINE_OVERHEAT">Engine Overheat / Cooling</option>
+                        <option value="BAN_UNDERCARRIAGE">Ban / Undercarriage</option>
+                        <option value="MISOPERATION">Kesalahan Pengoperasian</option>
+                        <option value="LAINNYA">Lainnya (Wajib isi keterangan)</option>
+                    </select>
+                    <label style="font-weight:bold;">Detail Penyebab Kerusakan <span id="woConfirmRootCauseReq" style="color:#dc3545;">*</span></label>
                     <textarea id="woConfirmRootCause" rows="2" class="form-control"
-                        placeholder="Wajib diisi sebelum WO ditutup" style="margin-bottom: 12px;"></textarea>
+                        placeholder="Wajib diisi bila memilih Lainnya atau sebelum WO ditutup" style="margin-bottom: 12px;"></textarea>
 
                     <label style="font-weight:bold;">Jenis Pemeliharaan</label>
                     <select id="woConfirmMaintenanceType" class="form-control" style="margin-bottom: 12px;">
@@ -5583,10 +5692,41 @@ try {
                         <option value="Emergency">Emergency</option>
                     </select>
 
-                    <label style="font-weight:bold;">Tindakan Perbaikan & Kelengkapan Sparepart</label>
-                    <textarea id="woConfirmAction" rows="3" class="form-control"
-                        placeholder="Tuliskan rincian tindakan perbaikan, penggantian sparepart, atau hasil inspeksi..."
+                    <label style="font-weight:bold;">Kategori Hal yang Diperbaiki (Standar)</label>
+                    <select id="woConfirmActionCategory" class="form-control" style="margin-bottom: 8px;" onchange="window.syncWoConfirmCategoryRequirements && window.syncWoConfirmCategoryRequirements()">
+                        <option value="">-- Pilih Kategori Tindakan --</option>
+                        <option value="PENGGANTIAN_PART">Penggantian Suku Cadang</option>
+                        <option value="PERBAIKAN_ADJUSTMENT">Perbaikan &amp; Penyetelan</option>
+                        <option value="PM_SERVICE">Preventive Maintenance / Service Berkala</option>
+                        <option value="FLUSHING_GREASING">Flushing / Greasing / Top-up Oli</option>
+                        <option value="TROUBLESHOOTING_ELEKTRIK">Troubleshooting Elektrikal</option>
+                        <option value="LAINNYA">Lainnya (Wajib isi keterangan)</option>
+                    </select>
+                    <label style="font-weight:bold;">Detail Tindakan Perbaikan &amp; Kelengkapan Sparepart <span id="woConfirmActionReq" style="color:#dc3545; display:none;">*</span></label>
+                    <textarea id="woConfirmAction" rows="2" class="form-control"
+                        placeholder="Tuliskan rincian tindakan perbaikan, penggantian sparepart, atau hasil inspeksi (wajib jika memilih Lainnya)..."
                         style="margin-bottom: 12px;"></textarea>
+
+                    <div id="woConfirmPhotoChecklist" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong style="font-size:0.82rem; color:#0f172a;"><i class="fa-solid fa-images" style="color:var(--primary);"></i> Wajib 3 Foto Terstruktur Sebelum Closed</strong>
+                            <span id="woConfirmPhotoBadge" class="badge bg-standby" style="font-size:0.72rem;">0/3</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;">
+                            <label class="btn btn-sm btn-outline-secondary" style="margin:0; font-size:0.74rem; text-align:center; cursor:pointer;">
+                                <span id="woConfirmPhotoLblBefore">1. Sebelum</span>
+                                <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="window.uploadWoConfirmStagePhoto && window.uploadWoConfirmStagePhoto('before', this)">
+                            </label>
+                            <label class="btn btn-sm btn-outline-secondary" style="margin:0; font-size:0.74rem; text-align:center; cursor:pointer;">
+                                <span id="woConfirmPhotoLblDuring">2. Selama</span>
+                                <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="window.uploadWoConfirmStagePhoto && window.uploadWoConfirmStagePhoto('during', this)">
+                            </label>
+                            <label class="btn btn-sm btn-outline-secondary" style="margin:0; font-size:0.74rem; text-align:center; cursor:pointer;">
+                                <span id="woConfirmPhotoLblAfter">3. Sesudah</span>
+                                <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="window.uploadWoConfirmStagePhoto && window.uploadWoConfirmStagePhoto('after', this)">
+                            </label>
+                        </div>
+                    </div>
 
                     <label style="font-weight:bold;">Status Efektif Unit Setelah Perbaikan</label>
                     <select id="woConfirmUnitStatus" class="form-control" style="margin-bottom: 15px;">
@@ -6515,6 +6655,9 @@ try {
                     priority: String(wo.priority || 'Normal'),
                     maintenanceType: String(wo.maintenanceType ?? wo.maintenance_type ?? 'Corrective'),
                     assignedTo: String(wo.assignedTo ?? wo.assigned_mechanic ?? 'Belum ada PIC'),
+                    leadMechanic: String(wo.leadMechanic ?? wo.lead_mechanic ?? ''),
+                    causeCategory: String(wo.causeCategory ?? wo.cause_category ?? ''),
+                    actionCategory: String(wo.actionCategory ?? wo.action_category ?? ''),
                     rootCause: String(wo.rootCause ?? wo.root_cause ?? ''),
                     repairAction: String(wo.repairAction ?? wo.repair_action ?? ''),
                     hullNumber: String(wo.hullNumber ?? wo.hull_number ?? ''),
@@ -6526,6 +6669,15 @@ try {
                     mitigationAction: String(wo.mitigationAction ?? wo.mitigation_action ?? ''),
                     estimatedCompletionAt: wo.estimatedCompletionAt ?? wo.estimated_completion_at ?? null,
                     beforePhotoUrl: wo.beforePhotoUrl ?? wo.before_photo_url ?? null,
+                    duringPhotoUrl: wo.duringPhotoUrl ?? wo.during_photo_url ?? null,
+                    afterPhotoUrl: wo.afterPhotoUrl ?? wo.after_photo_url ?? null,
+                    verificationStatus: wo.verificationStatus ?? wo.verification_status ?? null,
+                    verificationSupervisorId: wo.verificationSupervisorId ?? wo.verification_supervisor_id ?? null,
+                    verificationSupervisorName: wo.verificationSupervisorName ?? wo.verification_supervisor_name ?? null,
+                    supervisorVerifiedAt: wo.supervisorVerifiedAt ?? wo.supervisor_verified_at ?? null,
+                    supervisorVerificationNotes: wo.supervisorVerificationNotes ?? wo.supervisor_verification_notes ?? null,
+                    verificationRejectedReason: wo.verificationRejectedReason ?? wo.verification_rejected_reason ?? null,
+                    mechanicsStructured: Array.isArray(wo.mechanics_structured) ? wo.mechanics_structured : [],
                     reportedAt: wo.reportedAt ?? wo.reported_at ?? null,
                     repairStartedAt: wo.repairStartedAt ?? wo.repair_started_at ?? null,
                     closedAt: wo.closedAt ?? wo.closed_at ?? null,
@@ -6836,19 +6988,100 @@ try {
                 }
             };
 
+            const WO_CAUSE_LABELS = {
+                AUS_KOMPONEN: 'Keausan Komponen Normal',
+                KEBOCORAN_HIDROLIK: 'Kebocoran Hidrolik / Hose',
+                KELISTRIKAN: 'Gangguan Kelistrikan / Sensor',
+                ENGINE_OVERHEAT: 'Engine Overheat / Cooling',
+                BAN_UNDERCARRIAGE: 'Ban / Undercarriage',
+                MISOPERATION: 'Kesalahan Pengoperasian',
+                LAINNYA: 'Lainnya'
+            };
+            const WO_ACTION_LABELS = {
+                PENGGANTIAN_PART: 'Penggantian Suku Cadang',
+                PERBAIKAN_ADJUSTMENT: 'Perbaikan & Penyetelan',
+                PM_SERVICE: 'Preventive Maintenance / Service Berkala',
+                FLUSHING_GREASING: 'Flushing / Greasing / Top-up Oli',
+                TROUBLESHOOTING_ELEKTRIK: 'Troubleshooting Elektrikal',
+                LAINNYA: 'Lainnya'
+            };
+
+            window.syncNwoCategoryRequirements = function () {
+                const c = document.getElementById('nwo-cause-category')?.value || '';
+                const a = document.getElementById('nwo-action-category')?.value || '';
+                const cReq = document.getElementById('nwo-root-cause-req');
+                const aReq = document.getElementById('nwo-repair-action-req');
+                if (cReq) cReq.style.display = c === 'LAINNYA' ? 'inline' : 'none';
+                if (aReq) aReq.style.display = a === 'LAINNYA' ? 'inline' : 'none';
+            };
+
+            window.syncWoConfirmCategoryRequirements = function () {
+                const c = document.getElementById('woConfirmCauseCategory')?.value || '';
+                const a = document.getElementById('woConfirmActionCategory')?.value || '';
+                const cReq = document.getElementById('woConfirmRootCauseReq');
+                const aReq = document.getElementById('woConfirmActionReq');
+                if (cReq) cReq.style.display = (c === 'LAINNYA' || (document.getElementById('woConfirmToStatus')?.value === 'Closed')) ? 'inline' : 'none';
+                if (aReq) aReq.style.display = a === 'LAINNYA' ? 'inline' : 'none';
+            };
+
+            function renderWoConfirmPhotoChecklist(wo) {
+                const hasB = Boolean(wo?.beforePhotoUrl || wo?.before_photo_url);
+                const hasD = Boolean(wo?.duringPhotoUrl || wo?.during_photo_url);
+                const hasA = Boolean(wo?.afterPhotoUrl || wo?.after_photo_url);
+                const count = (hasB ? 1 : 0) + (hasD ? 1 : 0) + (hasA ? 1 : 0);
+                const badge = document.getElementById('woConfirmPhotoBadge');
+                if (badge) {
+                    badge.textContent = `${count}/3 ${count === 3 ? 'Lengkap' : 'Belum Lengkap'}`;
+                    badge.className = `badge ${count === 3 ? 'bg-operating' : 'bg-standby'}`;
+                }
+                const setLbl = (id, label, ok) => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerHTML = `${ok ? '<i class="fa-solid fa-check-circle" style="color:#16a34a;"></i> ' : '<i class="fa-solid fa-upload"></i> '}${label}`;
+                };
+                setLbl('woConfirmPhotoLblBefore', '1. Sebelum', hasB);
+                setLbl('woConfirmPhotoLblDuring', '2. Selama', hasD);
+                setLbl('woConfirmPhotoLblAfter', '3. Sesudah', hasA);
+            }
+
+            window.uploadWoConfirmStagePhoto = async function (stage, fileInput) {
+                const woId = document.getElementById('woConfirmId')?.value;
+                const file = fileInput?.files?.[0];
+                if (!woId || !file) return;
+                const fd = new FormData();
+                fd.append('wo_id', woId);
+                fd.append('stage', stage);
+                fd.append('photo', file, file.name);
+                try {
+                    const resp = await fetch('api/work_orders.php?action=upload-photo', { method: 'POST', body: fd });
+                    const json = await resp.json();
+                    if (!resp.ok || json.status !== 'success') throw new Error(json.message || 'Gagal unggah foto.');
+                    const wo = getWoById(woId);
+                    if (wo && json.data) {
+                        wo.beforePhotoUrl = json.data.beforePhotoUrl ?? wo.beforePhotoUrl;
+                        wo.duringPhotoUrl = json.data.duringPhotoUrl ?? wo.duringPhotoUrl;
+                        wo.afterPhotoUrl = json.data.afterPhotoUrl ?? wo.afterPhotoUrl;
+                        renderWoConfirmPhotoChecklist(wo);
+                    }
+                    showWoStatusToast(json.message || 'Foto berhasil diunggah');
+                } catch (err) {
+                    alert(err.message || 'Gagal mengunggah foto.');
+                } finally {
+                    fileInput.value = '';
+                }
+            };
+
             window.openWoStatusConfirmModal = function (woId, fromStatus, toStatus, assetId, issue) {
-                const allowedStatuses = ['Open', 'In Progress', 'Waiting Part', 'Closed'];
+                const allowedStatuses = ['Open', 'In Progress', 'Waiting Part', 'Testing', 'Closed'];
                 const wo = getWoById(woId);
-                
+
                 if (!toStatus) toStatus = 'Closed';
-                
+
                 if (!wo || !allowedStatuses.includes(toStatus) || wo.status === toStatus) return;
 
                 fromStatus = wo.status;
                 assetId = wo.assetId || wo.unitId || assetId || '';
                 issue = String(wo.issue || wo.description || issue || '');
 
-                // Tidak boleh ada modal detail lain yang menutupi konfirmasi status.
                 document.querySelectorAll('.modal-overlay.active').forEach(modal => {
                     if (modal.id && modal.id !== 'modalWoStatusConfirm') closeModal(modal.id);
                 });
@@ -6864,12 +7097,26 @@ try {
                 if (fromBadge) fromBadge.textContent = fromStatus;
                 if (toSelect) toSelect.value = toStatus;
 
+                const leadInput = document.getElementById('woConfirmLeadMechanic');
+                const mechInput = document.getElementById('woConfirmMechanic');
+                const causeCatSelect = document.getElementById('woConfirmCauseCategory');
+                const actionCatSelect = document.getElementById('woConfirmActionCategory');
                 const rootCauseInput = document.getElementById('woConfirmRootCause');
+                const actionInput = document.getElementById('woConfirmAction');
                 const maintenanceTypeSelect = document.getElementById('woConfirmMaintenanceType');
+
+                const currentMech = wo.assignedTo && wo.assignedTo !== 'Belum ada PIC' ? wo.assignedTo : '';
+                if (mechInput) mechInput.value = currentMech;
+                if (leadInput) leadInput.value = wo.leadMechanic || (currentMech ? currentMech.split(',')[0].trim() : '');
+                if (causeCatSelect) causeCatSelect.value = wo.causeCategory || '';
+                if (actionCatSelect) actionCatSelect.value = wo.actionCategory || '';
                 if (rootCauseInput) rootCauseInput.value = wo.rootCause || '';
+                if (actionInput) actionInput.value = wo.repairAction || '';
                 if (maintenanceTypeSelect) maintenanceTypeSelect.value = wo.maintenanceType || 'Corrective';
 
                 window.updateWoConfirmAutofill(woId, assetId, issue, wo.assignedTo);
+                window.syncWoConfirmCategoryRequirements();
+                renderWoConfirmPhotoChecklist(wo);
 
                 openModal('modalWoStatusConfirm');
             };
@@ -6878,8 +7125,17 @@ try {
                 const woId = document.getElementById('woConfirmId').value;
                 const targetStatus = document.getElementById('woConfirmToStatus').value;
                 const assetId = document.getElementById('woConfirmAssetId').value;
-                const mechanic = document.getElementById('woConfirmMechanic').value;
-                const actionLog = document.getElementById('woConfirmAction').value;
+                const leadMechanic = (document.getElementById('woConfirmLeadMechanic')?.value || '').trim();
+                const rawMechText = (document.getElementById('woConfirmMechanic')?.value || '').trim();
+                const mechList = rawMechText.split(',').map(s => s.trim()).filter(Boolean);
+                if (leadMechanic && !mechList.some(m => m.toLowerCase() === leadMechanic.toLowerCase())) {
+                    mechList.unshift(leadMechanic);
+                }
+                const effectiveLead = leadMechanic || mechList[0] || '';
+                const mechanic = mechList.length ? mechList.join(', ') : effectiveLead;
+                const causeCategory = (document.getElementById('woConfirmCauseCategory')?.value || '').trim();
+                const actionCategory = (document.getElementById('woConfirmActionCategory')?.value || '').trim();
+                const actionLog = document.getElementById('woConfirmAction').value.trim();
                 const unitStatus = document.getElementById('woConfirmUnitStatus').value;
                 const rootCause = document.getElementById('woConfirmRootCause').value.trim();
                 const maintenanceType = document.getElementById('woConfirmMaintenanceType').value;
@@ -6892,19 +7148,38 @@ try {
                     return;
                 }
 
-                const previousStatus = wo.status;
-                if (targetStatus === 'Closed' && !rootCause) {
-                    alert('Penyebab kerusakan wajib diisi sebelum Work Order ditutup.');
+                if (causeCategory === 'LAINNYA' && !rootCause) {
+                    alert('Keterangan penyebab kerusakan wajib diisi jika memilih kategori Lainnya.');
                     document.getElementById('woConfirmRootCause').focus();
+                    return;
+                }
+                if (actionCategory === 'LAINNYA' && !actionLog) {
+                    alert('Keterangan tindakan perbaikan wajib diisi jika memilih kategori Lainnya.');
+                    document.getElementById('woConfirmAction').focus();
+                    return;
+                }
+
+                const effectiveRootCause = rootCause || (causeCategory ? (WO_CAUSE_LABELS[causeCategory] || causeCategory) : '');
+                const effectiveAction = actionLog || (actionCategory ? (WO_ACTION_LABELS[actionCategory] || actionCategory) : '');
+
+                const previousStatus = wo.status;
+                if (targetStatus === 'Closed' && !effectiveRootCause) {
+                    alert('Penyebab kerusakan wajib dipilih/diisi sebelum Work Order ditutup.');
+                    document.getElementById('woConfirmCauseCategory')?.focus();
                     return;
                 }
                 const payload = {
                     wo_id: woId,
                     status: targetStatus,
+                    lead_mechanic: effectiveLead || null,
                     assigned_mechanic: mechanic,
-                    root_cause: rootCause,
-                    repair_action: actionLog,
-                    maintenance_type: maintenanceType
+                    assigned_mechanics: mechList.map(name => ({ name, is_lead: Boolean(effectiveLead && name.toLowerCase() === effectiveLead.toLowerCase()) })),
+                    cause_category: causeCategory || null,
+                    action_category: actionCategory || null,
+                    root_cause: effectiveRootCause,
+                    repair_action: effectiveAction,
+                    maintenance_type: maintenanceType,
+                    require_structured_photos: targetStatus === 'Closed'
                 };
 
                 try {
@@ -6918,35 +7193,38 @@ try {
                     if (res.status === 'success') {
                         wo.status = targetStatus;
                         wo.lastUpdate = new Date().toISOString();
-                        wo.assignedTo = mechanic;
-                        wo.rootCause = rootCause;
-                        wo.repairAction = actionLog;
+                        wo.assignedTo = mechanic || wo.assignedTo;
+                        wo.leadMechanic = effectiveLead;
+                        wo.causeCategory = causeCategory;
+                        wo.actionCategory = actionCategory;
+                        wo.rootCause = effectiveRootCause;
+                        wo.repairAction = effectiveAction;
                         wo.maintenanceType = maintenanceType;
+                        if (targetStatus === 'Testing') wo.verificationStatus = 'PENDING';
+                        if (targetStatus === 'Closed') {
+                            wo.verificationStatus = 'VERIFIED';
+                            wo.supervisorVerifiedAt = wo.lastUpdate;
+                        }
                         wo.statusHistory = Array.isArray(wo.statusHistory) ? wo.statusHistory : [];
                         wo.statusHistory.unshift({
                             fromStatus: previousStatus,
                             toStatus: targetStatus,
                             mechanic,
-                            action: actionLog,
+                            action: effectiveAction,
                             updatedAt: wo.lastUpdate
                         });
-                        // Tempatkan WO terbaru di urutan pertama agar perpindahannya langsung
-                        // terlihat, termasuk pada kolom Closed yang berisi ratusan card.
                         const updatedWoIndex = globalData.work_orders.findIndex(item => item.woId === woId);
                         if (updatedWoIndex > 0) {
                             globalData.work_orders.splice(updatedWoIndex, 1);
                             globalData.work_orders.unshift(wo);
                         }
 
-                        // Sync integrated status for Asset & Monitoring Unit
                         if (assetId && globalData.assets) {
-                            const updatedAsset = setIntegratedAssetStatus(assetId, unitStatus, 'Work Order', woId, actionLog);
+                            const updatedAsset = setIntegratedAssetStatus(assetId, unitStatus, 'Work Order', woId, effectiveAction);
                             if (updatedAsset) updatedAsset.syncExpectedStatus = unitStatus;
                         }
 
                         closeModal('modalWoStatusConfirm');
-
-                        // Synchronize state and update all UI views instantly
                         window.syncFleetState();
 
                         const movedCard = document.getElementById(`wo-card-${woId}`);
@@ -7523,28 +7801,30 @@ try {
                     if (modalWoMaintenanceType) modalWoMaintenanceType.textContent = detail.maintenanceType;
                     if (modalWoHmKm) modalWoHmKm.textContent = detail.currentHmKm ? `${Number(detail.currentHmKm).toLocaleString('id-ID')} HM/KM` : '-';
                     if (modalWoLocation) modalWoLocation.textContent = detail.rawLocation || '-';
-                    if (modalWoMechanic) modalWoMechanic.textContent = detail.assignedTo;
+                    if (modalWoMechanic) {
+                        const leadTxt = detail.leadMechanic ? `<span style="display:inline-flex;align-items:center;gap:4px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:1px 7px;font-size:0.72rem;margin-right:6px;"><i class="fa-solid fa-star"></i> Lead: ${escapeHtml(detail.leadMechanic)}</span>` : '';
+                        modalWoMechanic.innerHTML = leadTxt + escapeHtml(detail.assignedTo || 'Belum ada PIC');
+                    }
                     if (modalWoReportedAt) modalWoReportedAt.textContent = formatWoDateTime(detail.reportedAt);
                     if (modalWoStartedAt) modalWoStartedAt.textContent = formatWoDateTime(detail.repairStartedAt);
                     if (modalWoEstimatedAt) modalWoEstimatedAt.textContent = formatWoDateTime(detail.estimatedCompletionAt);
                     if (modalWoClosedAt) modalWoClosedAt.textContent = formatWoDateTime(detail.closedAt);
                     if (modalWoDuration) modalWoDuration.textContent = formatWoDuration(detail.handlingDurationMinutes);
-                    if (modalWoRootCause) modalWoRootCause.textContent = detail.rootCause || 'Belum dicatat.';
-                    if (modalWoRepairAction) modalWoRepairAction.textContent = detail.repairAction || 'Belum ada tindakan tercatat.';
+                    if (modalWoRootCause) {
+                        const cLbl = detail.causeCategory ? `<div style="margin-bottom:4px;"><span class="badge bg-standby" style="font-size:0.72rem;">${escapeHtml(WO_CAUSE_LABELS[detail.causeCategory] || detail.causeCategory)}</span></div>` : '';
+                        modalWoRootCause.innerHTML = cLbl + escapeHtml(detail.rootCause || 'Belum dicatat.');
+                    }
+                    if (modalWoRepairAction) {
+                        const aLbl = detail.actionCategory ? `<div style="margin-bottom:4px;"><span class="badge bg-operating" style="font-size:0.72rem;">${escapeHtml(WO_ACTION_LABELS[detail.actionCategory] || detail.actionCategory)}</span></div>` : '';
+                        modalWoRepairAction.innerHTML = aLbl + escapeHtml(detail.repairAction || 'Belum ada tindakan tercatat.');
+                    }
                     if (modalWoMitigationAction) modalWoMitigationAction.textContent = detail.mitigationAction || '-';
                     if (modalWoTimeline) modalWoTimeline.innerHTML = renderWoTimeline(detail.timeline);
                     if (noticeEl) noticeEl.style.display = 'none';
 
-                    const photoContainer = document.getElementById('modalWoPhotoContainer');
-                    const photoImg = document.getElementById('modalWoPhotoImg');
-                    if (photoContainer && photoImg) {
-                        if (detail.beforePhotoUrl) {
-                            photoImg.src = detail.beforePhotoUrl;
-                            photoContainer.style.display = 'block';
-                        } else {
-                            photoContainer.style.display = 'none';
-                        }
-                    }
+                    window._activeWoDetailId = detail.woId;
+                    window.renderWoDetailStructuredPhotos(detail);
+                    window.renderWoDetailVerificationPanel(detail);
 
                     if (assetBtn) assetBtn.onclick = () => { closeModal('modalWoDetail'); openAssetModal(detail.assetId, 'BREAKDOWN', 'Heavy Equipment', 'Site Project'); };
                     if (documentBtn) {
@@ -7607,6 +7887,134 @@ try {
                 } catch (error) {
                     console.error('Detail Work Order gagal dimuat:', error);
                     if (modalWoTimeline) modalWoTimeline.innerHTML = `<div style="color:#dc3545;">${escapeHtml(error.message)}</div>`;
+                }
+            };
+
+            window.renderWoDetailStructuredPhotos = function (detail) {
+                const container = document.getElementById('modalWoPhotoContainer');
+                if (container) container.style.display = 'block';
+                const stages = [
+                    { key: 'Before', url: detail?.beforePhotoUrl || detail?.before_photo_url || '', imgId: 'modalWoPhotoImg', emptyId: 'modalWoPhotoEmptyBefore', statusId: 'modalWoPhotoStatusBefore' },
+                    { key: 'During', url: detail?.duringPhotoUrl || detail?.during_photo_url || '', imgId: 'modalWoPhotoDuringImg', emptyId: 'modalWoPhotoEmptyDuring', statusId: 'modalWoPhotoStatusDuring' },
+                    { key: 'After', url: detail?.afterPhotoUrl || detail?.after_photo_url || '', imgId: 'modalWoPhotoAfterImg', emptyId: 'modalWoPhotoEmptyAfter', statusId: 'modalWoPhotoStatusAfter' }
+                ];
+                let doneCount = 0;
+                stages.forEach(s => {
+                    const img = document.getElementById(s.imgId);
+                    const empty = document.getElementById(s.emptyId);
+                    const st = document.getElementById(s.statusId);
+                    if (s.url) {
+                        doneCount++;
+                        if (img) { img.src = s.url; img.style.display = 'block'; }
+                        if (empty) empty.style.display = 'none';
+                        if (st) { st.textContent = 'Terunggah'; st.style.color = '#16a34a'; }
+                    } else {
+                        if (img) { img.src = ''; img.style.display = 'none'; }
+                        if (empty) empty.style.display = 'block';
+                        if (st) { st.textContent = 'Belum ada'; st.style.color = '#dc2626'; }
+                    }
+                });
+                const badge = document.getElementById('modalWoPhotoSummaryBadge');
+                if (badge) {
+                    badge.textContent = `${doneCount}/3 Foto ${doneCount === 3 ? 'Lengkap' : 'Belum Lengkap'}`;
+                    badge.className = `badge ${doneCount === 3 ? 'bg-operating' : 'bg-standby'}`;
+                }
+            };
+
+            window.renderWoDetailVerificationPanel = function (detail) {
+                const badge = document.getElementById('modalWoVerificationBadge');
+                const info = document.getElementById('modalWoVerificationInfo');
+                const actions = document.getElementById('modalWoVerificationActions');
+                const notesEl = document.getElementById('modalWoVerificationNotes');
+                if (notesEl) notesEl.value = '';
+                const isVerified = Boolean(detail?.supervisorVerifiedAt || detail?.supervisor_verified_at || detail?.verificationStatus === 'VERIFIED');
+                const isRejected = detail?.verificationStatus === 'REJECTED';
+                const canApprove = typeof window.hasPermission === 'function'
+                    ? (window.hasPermission('work_orders.write') || window.hasPermission('wo.approve'))
+                    : true;
+
+                if (isVerified) {
+                    if (badge) { badge.textContent = 'Diverifikasi Atasan'; badge.className = 'badge bg-operating'; }
+                    if (info) {
+                        const sup = detail.verificationSupervisorName || (detail.verificationSupervisorId ? `Supervisor #${detail.verificationSupervisorId}` : 'Atasan');
+                        info.innerHTML = `Disetujui oleh <strong>${escapeHtml(sup)}</strong> pada <strong>${escapeHtml(formatWoDateTime(detail.supervisorVerifiedAt))}</strong>.${detail.supervisorVerificationNotes ? `<br>Catatan: ${escapeHtml(detail.supervisorVerificationNotes)}` : ''}`;
+                    }
+                    if (actions) actions.style.display = 'none';
+                } else if (isRejected) {
+                    if (badge) { badge.textContent = 'Ditolak Atasan'; badge.className = 'badge bg-breakdown'; }
+                    if (info) info.innerHTML = `Dikembalikan ke In Progress. Alasan: <strong>${escapeHtml(detail.verificationRejectedReason || detail.supervisorVerificationNotes || '-')}</strong>`;
+                    if (actions) actions.style.display = (canApprove && detail.status !== 'Closed' && detail.status !== 'Cancelled') ? 'flex' : 'none';
+                } else {
+                    if (badge) {
+                        badge.textContent = detail.status === 'Testing' ? 'Menunggu Verifikasi Atasan' : 'Belum Diverifikasi';
+                        badge.className = `badge ${detail.status === 'Testing' ? 'bg-standby' : 'bg-draft'}`;
+                    }
+                    if (info) {
+                        info.textContent = detail.status === 'Testing'
+                            ? 'Mekanik telah menyelesaikan perbaikan dan menunggu persetujuan atasan (wajib 3/3 foto Sebelum, Selama, Sesudah).'
+                            : 'Pastikan foto Sebelum, Selama, dan Sesudah lengkap sebelum verifikasi & penutupan WO.';
+                    }
+                    if (actions) actions.style.display = (canApprove && detail.status !== 'Closed' && detail.status !== 'Cancelled') ? 'flex' : 'none';
+                }
+            };
+
+            window.uploadWoStagePhoto = async function (stage, fileInput) {
+                const woId = window._activeWoDetailId || document.getElementById('modalWoId')?.textContent?.trim();
+                const file = fileInput?.files?.[0];
+                if (!woId || !file) return;
+                const fd = new FormData();
+                fd.append('wo_id', woId);
+                fd.append('stage', stage);
+                fd.append('photo', file, file.name);
+                try {
+                    const resp = await fetch('api/work_orders.php?action=upload-photo', { method: 'POST', credentials: 'same-origin', body: fd });
+                    const json = await resp.json();
+                    if (!resp.ok || json.status !== 'success') throw new Error(json.message || 'Gagal unggah foto.');
+                    const cached = typeof getWoById === 'function' ? getWoById(woId) : null;
+                    if (cached && json.data) {
+                        cached.beforePhotoUrl = json.data.beforePhotoUrl ?? cached.beforePhotoUrl;
+                        cached.duringPhotoUrl = json.data.duringPhotoUrl ?? cached.duringPhotoUrl;
+                        cached.afterPhotoUrl = json.data.afterPhotoUrl ?? cached.afterPhotoUrl;
+                    }
+                    window.renderWoDetailStructuredPhotos({
+                        beforePhotoUrl: json.data?.beforePhotoUrl,
+                        duringPhotoUrl: json.data?.duringPhotoUrl,
+                        afterPhotoUrl: json.data?.afterPhotoUrl
+                    });
+                    if (typeof showWoStatusToast === 'function') showWoStatusToast(json.message || 'Foto berhasil diunggah.');
+                } catch (err) {
+                    alert(err.message || 'Gagal mengunggah foto.');
+                } finally {
+                    fileInput.value = '';
+                }
+            };
+
+            window.submitWoSupervisorDecision = async function (decision) {
+                const woId = window._activeWoDetailId || document.getElementById('modalWoId')?.textContent?.trim();
+                if (!woId) return;
+                const notes = (document.getElementById('modalWoVerificationNotes')?.value || '').trim();
+                if (decision === 'REJECT' && !notes) {
+                    alert('Alasan penolakan wajib diisi agar mekanik mengetahui perbaikan yang diperlukan.');
+                    document.getElementById('modalWoVerificationNotes')?.focus();
+                    return;
+                }
+                try {
+                    const headers = { 'Content-Type': 'application/json' };
+                    const csrf = typeof getCsrfToken === 'function' ? await getCsrfToken() : (window.APP_CSRF_TOKEN || '');
+                    if (csrf) headers['X-CSRF-Token'] = csrf;
+                    const resp = await fetch('api/work_orders.php?action=verify-close', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers,
+                        body: JSON.stringify({ wo_id: woId, decision, notes, require_photos: true })
+                    });
+                    const json = await resp.json();
+                    if (!resp.ok || json.status !== 'success') throw new Error(json.message || 'Verifikasi gagal.');
+                    if (typeof showWoStatusToast === 'function') showWoStatusToast(json.message || 'Verifikasi berhasil.');
+                    if (typeof window.openWoDetailModal === 'function') await window.openWoDetailModal(woId);
+                    if (typeof window.syncFleetState === 'function') window.syncFleetState();
+                } catch (err) {
+                    alert(err.message || 'Gagal memproses verifikasi atasan.');
                 }
             };
 
@@ -7980,7 +8388,11 @@ try {
                 initWorkOrderView(scopedData.work_orders);
                 if (mapInitialized) initMap(scopedData.assets);
                 window.SpareLogistics?.refresh?.();
-                if (document.getElementById('view-biaya')?.classList.contains('active')) window.loadCostDashboard?.();
+                if (document.getElementById('view-biaya')?.classList.contains('active')) {
+                    window.loadCostDashboard?.();
+                    window.loadProgressMonitoringData?.(true);
+                    window.loadDynamicFinancePanels?.(true);
+                }
                 renderProjectMaster();
                 window.refreshProcurementMonitoringBadge?.();
                 if (document.getElementById('modalProcurementMonitoring')?.classList.contains('active')) {
@@ -13885,35 +14297,16 @@ try {
                 }
             ];
 
-            // Top Ranking Dump Truck dari 111 Unit (Total Rp 8.525.060.907)
-            let globalDtRanking = [
-                { rank: 1, nopol: 'BM 8737 DO / DT 9884 JE (DT 01)', year: 2017, tire: 122528710, nonTire: 315490268, total: 438018978, cost2026: 41259500, age: 72, avg: 6083597 },
-                { rank: 2, nopol: 'B 9642 KYW (DT 16)', year: 2018, tire: 115950000, nonTire: 254996464, total: 370946464, cost2026: 125139464, age: 48, avg: 7728051 },
-                { rank: 3, nopol: 'B 9892 PYW (DT 15)', year: 2018, tire: 96450000, nonTire: 256859848, total: 353309848, cost2026: 147775848, age: 48, avg: 7360622 },
-                { rank: 4, nopol: 'BM 9841 QO (114)', year: 2022, tire: 104250000, nonTire: 219159000, total: 323409000, cost2026: 116239000, age: 24, avg: 13475375 },
-                { rank: 5, nopol: 'BM 8736 DO / DT 9883 JE (DT 02)', year: 2017, tire: 111804198, nonTire: 188627185, total: 300431383, cost2026: 44243685, age: 72, avg: 4172658 },
-                { rank: 6, nopol: 'BG 8367 IJ (DT 30)', year: 2018, tire: 114400000, nonTire: 186109365, total: 300509365, cost2026: 121703365, age: 48, avg: 6260612 },
-                { rank: 7, nopol: 'BM 9252 JU (DT 04)', year: 2018, tire: 98150000, nonTire: 172901358, total: 271051358, cost2026: 101851358, age: 48, avg: 5646903 },
-                { rank: 8, nopol: 'BG 8163 NK (DT 32)', year: 2019, tire: 86080000, nonTire: 170397365, total: 256477365, cost2026: 72911365, age: 48, avg: 5343278 },
-                { rank: 9, nopol: 'B 9701 PYW (DT 14)', year: 2018, tire: 98850000, nonTire: 154682000, total: 253532000, cost2026: 127607000, age: 48, avg: 5281917 },
-                { rank: 10, nopol: 'B 9092 ZYT (DT 41)', year: 2024, tire: 64500000, nonTire: 187802000, total: 252302000, cost2026: 136419815, age: 24, avg: 10512583 },
-                { rank: 11, nopol: 'BM 8739 DO (DT 03)', year: 2017, tire: 88700000, nonTire: 161298450, total: 249998450, cost2026: 51200000, age: 72, avg: 3472201 },
-                { rank: 12, nopol: 'BM 9283 JO (104)', year: 2022, tire: 62500000, nonTire: 178234000, total: 240734000, cost2026: 79240000, age: 24, avg: 10030583 },
-                { rank: 13, nopol: 'BM 9284 JO (105)', year: 2022, tire: 58900000, nonTire: 174820000, total: 233720000, cost2026: 82150000, age: 24, avg: 9738333 },
-                { rank: 14, nopol: 'B 9643 KYW (DT 17)', year: 2018, tire: 78500000, nonTire: 148900000, total: 227400000, cost2026: 94100000, age: 48, avg: 4737500 },
-                { rank: 15, nopol: 'BM 9286 JO (99)', year: 2022, tire: 54100000, nonTire: 168240000, total: 222340000, cost2026: 67800000, age: 24, avg: 9264167 },
-                { rank: 16, nopol: 'BG 8368 IJ (DT 31)', year: 2018, tire: 71200000, nonTire: 149250000, total: 220450000, cost2026: 84600000, age: 48, avg: 4592708 },
-                { rank: 17, nopol: 'BM 9175 NU (95)', year: 2022, tire: 48500000, nonTire: 165700000, total: 214200000, cost2026: 63100000, age: 24, avg: 8925000 },
-                { rank: 18, nopol: 'B 9091 ZYT (DT 40)', year: 2024, tire: 52000000, nonTire: 158400000, total: 210400000, cost2026: 122500000, age: 24, avg: 8766667 },
-                { rank: 19, nopol: 'BM 9282 JO (106)', year: 2022, tire: 46200000, nonTire: 157300000, total: 203500000, cost2026: 61400000, age: 24, avg: 8479167 },
-                { rank: 20, nopol: 'BM 8738 DO (DT 05)', year: 2017, tire: 69400000, nonTire: 132100000, total: 201500000, cost2026: 38200000, age: 72, avg: 2798611 }
-            ];
+            // Top Ranking Dump Truck (Dinamis dari database melalui api/costs.php?action=dynamic_panels)
+            let globalDtRanking = [];
+            let globalDtRankingMeta = { unitCount: 0, grandTotal: 0, tireTotal: 0, nonTireTotal: 0, tirePct: 0, nonTirePct: 0 };
             <?php else: ?>
             // Safe empty datasets prevent runtime errors without embedding
             // valuation, buyer offer, or disposal figures in non-admin HTML.
             let globalValuations = [];
             let globalDtEvaluasi = [];
             let globalDtRanking = [];
+            let globalDtRankingMeta = { unitCount: 0, grandTotal: 0, tireTotal: 0, nonTireTotal: 0, tirePct: 0, nonTirePct: 0 };
             <?php endif; ?>
 
             // LPJ Bulanan 2026 (Januari s.d. Desember 2026) - Plafon Rp 773.876.683/bln
@@ -13948,16 +14341,31 @@ try {
                 { code: 'B.2', name: 'Mekanik & Tim Equipment (Lembur/Insentif)', yearBudget: 63926154, monthBudget: 5327180, pct: 0.69, desc: 'Dukungan lembur mekanik & crew internal' }
             ];
 
-            // Monitoring Progress Data (API-driven from B12 finance_progress_* tables)
+            // Monitoring Progress Data (API-driven from B12 finance_progress_* & dynamic ledger tables)
             let currentLeasingScheme = '3yr'; // '3yr' or '5yr'
             let globalProgressData = null;
             let progressDataLoading = false;
 
-            window.loadProgressMonitoringData = async function () {
-                if (progressDataLoading) return;
+            function getActiveFinanceFilterQuery() {
+                const params = new URLSearchParams();
+                const proj = (typeof window.getActiveProjectFilter === 'function' ? window.getActiveProjectFilter() : (document.getElementById('globalProjectFilter')?.value || '')).trim();
+                const yr = (document.getElementById('costFilterTahun')?.value || '').trim();
+                const loc = (document.getElementById('costFilterLokasi')?.value || '').trim();
+                const cat = (document.getElementById('costFilterKategori')?.value || '').trim();
+                if (proj && proj.toUpperCase() !== 'ALL') params.set('project', proj);
+                if (yr && yr.toUpperCase() !== 'ALL') params.set('year', yr);
+                if (loc && loc.toUpperCase() !== 'ALL') params.set('location', loc);
+                if (cat && cat.toUpperCase() !== 'ALL') params.set('cost_category', cat);
+                return params.toString();
+            }
+
+            window.loadProgressMonitoringData = async function (forceReload = false) {
+                if (progressDataLoading && !forceReload) return;
                 progressDataLoading = true;
                 try {
-                    const res = await fetch('api/costs.php?action=progress_summary', { credentials: 'same-origin' });
+                    const qs = getActiveFinanceFilterQuery();
+                    const url = 'api/costs.php?action=progress_summary' + (qs ? '&' + qs : '');
+                    const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
                     const json = await res.json();
                     if (res.ok && json.status === 'success' && json.data) {
                         globalProgressData = json.data;
@@ -13970,66 +14378,63 @@ try {
                 }
             };
 
-            // Rekap Per Kelompok Alat (Grand Total Rp 16.257.857.996) - Sheet 'REKAP' & 'DASHBOARD EQUIPMENT'
+            // Dynamic Finance Panels (Ranking Biaya per Alat, Sewa Alat Eksternal, Perbandingan Vendor)
             let globalFleetRekap = {
-                grandTotal: 16257857996,
-                groups: [
-                    { name: 'Dump Truck', units: 57, total: 7686069962, pct: 47.28, color: '#2563eb' },
-                    { name: 'Bulldozer & Motor Grader', units: 10, total: 3313380295, pct: 20.38, color: '#f59e0b' },
-                    { name: 'Excavator (PC & CAT)', units: 21, total: 2357001582, pct: 14.50, color: '#10b981' },
-                    { name: 'Non-Equipment (Lintas Proyek)', units: 0, total: 1494773500, pct: 9.19, color: '#64748b' },
-                    { name: 'Kendaraan Operasional & Trado', units: 16, total: 718407497, pct: 4.42, color: '#06b6d4' },
-                    { name: 'Compactor / Vibro Roller', units: 10, total: 688225160, pct: 4.23, color: '#8b5cf6' }
-                ],
-                top5PerCategory: [
-                    { cat: 'Compactor', code: 'PF 03', name: 'Bomag Pad Foot BW211D-40', sn: '961884301060', cost: 60813850 },
-                    { cat: 'Compactor', code: 'PF 04', name: 'Compactor CAT CS11GC', sn: 'B9F00894', cost: 51613599 },
-                    { cat: 'Compactor', code: 'PF 01', name: 'Bomag Pad Foot BW211D-40', sn: '961884301016', cost: 29874506 },
-                    { cat: 'Motor Grader', code: 'GR 1', name: 'CAT Motor Grader 120K', sn: 'SZP03116', cost: 203541589 },
-                    { cat: 'Motor Grader', code: 'GR 2', name: 'Komatsu Motor Grader GD535-5', sn: '2066', cost: 100240000 },
-                    { cat: 'Motor Grader', code: 'GR 3', name: 'Komatsu Motor Grader GD535-5', sn: '2067', cost: 82893000 },
-                    { cat: 'Bulldozer', code: 'Dozer 06', name: 'Bulldozer CAT D6R', sn: 'S6X01390', cost: 564950149 },
-                    { cat: 'Bulldozer', code: 'Dozer 04', name: 'Komatsu Bulldozer D85ESS', sn: '13895', cost: 329476615 },
-                    { cat: 'Bulldozer', code: 'Dozer 02', name: 'Bulldozer D7G', sn: '44W92550', cost: 166224222 },
-                    { cat: 'Excavator', code: 'Exca 04', name: 'Excavator CAT 320D', sn: 'BZP03563', cost: 299734122 },
-                    { cat: 'Excavator', code: 'Exca 06', name: 'Excavator CAT 320 GX', sn: 'ZBT01798', cost: 152724591 },
-                    { cat: 'Excavator', code: 'Exca 01', name: 'Excavator PC 210-10M0', sn: 'C01531', cost: 146693916 },
-                    { cat: 'Dump Truck', code: 'DT 15', name: 'Hino Dump Truck', sn: 'B 9892 PYW', cost: 165490848 },
-                    { cat: 'Dump Truck', code: 'DT 01', name: 'Hino FM 260 JD', sn: 'DT 9884 JE', cost: 148161267 },
-                    { cat: 'Dump Truck', code: 'DT 14', name: 'Hino Dump Truck', sn: 'B 9701 PYW', cost: 144696282 },
-                    { cat: 'Trado', code: 'TR 02', name: 'Hino FM 260 JD (Trado)', sn: 'BM 9237 JU', cost: 211658200 },
-                    { cat: 'Trado', code: 'TR 01', name: 'Trado Nissan', sn: 'BK 8143 XE', cost: 106564120 }
-                ],
-                rentals: [
-                    { type: 'Excavator PC 200 (PHR WUR)', vendor: 'PT Sumber Rezeki Mandiri', t1: 65000000, t2: 25000000, status: 'Aktif' },
-                    { type: 'Vibro Roller Bomag (Lahat)', vendor: 'CV Mandiri Persada', t1: 45000000, t2: 0, status: 'Aktif' },
-                    { type: 'Bulldozer D65P (Morowali)', vendor: 'PT Bumi Raya Teknik', t1: 55000000, t2: 0, status: 'Aktif' },
-                    { type: 'Motor Grader GD 511A (WUR)', vendor: 'PT Trans Pasifik Heavy', t1: 30000000, t2: 0, status: 'Selesai' },
-                    { type: 'Excavator PC 200 (Lahat)', vendor: 'Mitra Usaha Mandiri', t1: 12500000, t2: 0, status: 'Selesai' },
-                    { type: 'Vibro Bomag Single Drum (WUR)', vendor: 'PT Perkasa Perkasa Alat', t1: 10000000, t2: 0, status: 'Selesai' }
-                ]
+                grandTotal: 0,
+                groups: [],
+                top5PerCategory: [],
+                rentals: [],
+                rentalsTotalT1: 0,
+                rentalsTotalT2: 0,
+                rentalsGrandTotal: 0,
+                loaded: false
             };
+            let globalVendorPrices = [];
+            let globalVendorCategories = [];
+            let dynamicFinancePanelsLoading = false;
 
-            // Katalog Komparasi Harga Vendor (Ban & Pelumas/Oli) - Sheet 'PERBANDINGAN HARGA'
-            let globalVendorPrices = [
-                { category: 'BAN', vendor: 'PT VERON INDONESIA', item: 'SAILUN 10.00R20 PRS811', area: 'Pekanbaru / Riau', price: 3900000, top: 'Termasuk PPN, Tempo 30 Hari', status: 'Rekomendasi Utama' },
-                { category: 'BAN', vendor: 'PT VERON INDONESIA', item: 'SAILUN 10.00R20 PRS850', area: 'Pekanbaru / Riau', price: 4250000, top: 'Termasuk PPN, Tempo 30 Hari', status: 'Kompetitif' },
-                { category: 'BAN', vendor: 'CV KREATIF JAYA BERSAMA', item: 'Vikrant 10.00R20 (Made in India)', area: 'Palembang / Riau', price: 4300000, top: 'Tempo 30 Hari, Kualitas Bagus', status: 'Pilihan 2' },
-                { category: 'BAN', vendor: 'PT BHINNEKA RODA INDONESIA', item: 'Neolin 10.00R20', area: 'Jakarta / Pekanbaru', price: 4350000, top: 'Termasuk PPN, Tempo 30 Hari', status: 'Aktif' },
-                { category: 'BAN', vendor: 'KARUNA', item: 'Gajah Tunggal (GT) 10.00R20', area: 'Pekanbaru', price: 4150000, top: 'Tempo > 30 Hari, Ready Stok', status: 'Stok Terjamin' },
-                { category: 'BAN', vendor: 'Atik', item: 'Gajah Tunggal Ragi Cacing 10.00R20', area: 'Pekanbaru', price: 3980000, top: 'Khusus Cash (Tidak Terima Tempo)', status: 'Cash Only' },
-                { category: 'BAN', vendor: 'CV MAJU JAYA UTAMA', item: 'COCREA CR801 Kawat 10.00R20 (1 Set)', area: 'Jakarta / Duri', price: 3600000, top: 'Kawat Radial 1 Set, Tempo 30 Hari', status: 'Hemat' },
-                { category: 'BAN', vendor: 'CV MAJU JAYA UTAMA', item: 'COCREA CR903 Kawat Kasar 11.00R20 (1 Set)', area: 'Jakarta / Duri', price: 4580000, top: 'Heavy Duty 11.00R20, Tempo 30 Hari', status: 'Heavy Duty' },
-                { category: 'BAN', vendor: 'SUMBER BAN', item: 'Golden Crown CB905 12.00R20', area: 'Pekanbaru', price: 5500000, top: 'Termasuk PPN, Area Pekanbaru', status: 'Ukuran Besar' },
-                { category: 'BAN', vendor: 'PT KUMALA SUKSES BERSAMA', item: 'Ban ROATIGER RT752 12.00R20', area: 'Kendari / Sulawesi', price: 5350000, top: 'Termasuk PPN, Area Kendari', status: 'Site Sulawesi' },
-                { category: 'OLI', vendor: 'PT Surya Mandiri Makmur', item: 'Oli Mesin SAE 15W40 (Drum 209L)', area: 'Riau / Pekanbaru', price: 8569000, top: 'Harga per Liter Rp 41.000 (Exc PPN)', status: 'Rekomendasi Oli' },
-                { category: 'OLI', vendor: 'PT Giar Putra Mahkota', item: 'Oli Mesin SAE 15W40 (Drum 200L)', area: 'Pekanbaru', price: 8400000, top: 'Harga per Liter Rp 42.000', status: 'Kompetitif' },
-                { category: 'OLI', vendor: 'PT King Indo', item: 'Oli Mesin SAE 15W40 (Drum 200L)', area: 'Pekanbaru / Jkt', price: 8649000, top: 'Harga per Liter Rp 43.245', status: 'Aktif' },
-                { category: 'OLI', vendor: 'PT Riodi Jaya', item: 'Oli Mesin SAE 15W40 (Drum 200L)', area: 'Palembang / Riau', price: 9739400, top: 'Termasuk PPN', status: 'Reguler' },
-                { category: 'OLI', vendor: 'Pertamina Lubricants', item: 'Oli Mesin Meditran SX 15W40 (Drum 200L)', area: 'Kendari / Sulawesi', price: 11300000, top: 'Distribusi Resmi Sulawesi', status: 'Site Timur' },
-                { category: 'OLI', vendor: 'PT Surya Mandiri Makmur', item: 'Hydraulic Oil ISO VG 68 (Drum 209L)', area: 'Riau / Pekanbaru', price: 7850000, top: 'Oli Hidrolik Excavator & Dozer', status: 'Rekomendasi Hidrolik' },
-                { category: 'OLI', vendor: 'PT King Indo', item: 'Hydraulic Oil Tellus S2 V 68 (Drum 200L)', area: 'Pekanbaru', price: 7920000, top: 'Oli Hidrolik Standard ISO', status: 'Aktif' }
-            ];
+            window.loadDynamicFinancePanels = async function (forceReload = false) {
+                if (dynamicFinancePanelsLoading && !forceReload) return;
+                dynamicFinancePanelsLoading = true;
+                try {
+                    const qs = getActiveFinanceFilterQuery();
+                    const url = 'api/costs.php?action=dynamic_panels' + (qs ? '&' + qs : '');
+                    const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+                    const json = await res.json();
+                    if (res.ok && json.status === 'success' && json.data) {
+                        const d = json.data;
+                        globalFleetRekap = {
+                            ...(d.fleetRekap || { grandTotal: 0, groups: [], top5PerCategory: [], rentals: [], rentalsTotalT1: 0, rentalsTotalT2: 0, rentalsGrandTotal: 0 }),
+                            loaded: true
+                        };
+                        if (d.dtRanking) {
+                            globalDtRanking = Array.isArray(d.dtRanking.rows) ? d.dtRanking.rows : [];
+                            globalDtRankingMeta = d.dtRanking;
+                        }
+                        if (d.vendorComparison) {
+                            globalVendorPrices = Array.isArray(d.vendorComparison.rows) ? d.vendorComparison.rows : [];
+                            globalVendorCategories = Array.isArray(d.vendorComparison.categories) ? d.vendorComparison.categories : [];
+                            const sel = document.getElementById('vendorFilterKat');
+                            if (sel) {
+                                const prev = sel.value || 'ALL';
+                                const opts = ['<option value="ALL">Kategori: Semua (' + globalVendorPrices.length + ')</option>']
+                                    .concat(globalVendorCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`));
+                                sel.innerHTML = opts.join('');
+                                if (globalVendorCategories.includes(prev)) sel.value = prev;
+                            }
+                        }
+                        renderFleetRekap();
+                        renderVendorCatalog();
+                        if (document.getElementById('dtRankingTableBody')) {
+                            renderDtRankingTable(globalDtRanking);
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Gagal memuat dynamic_panels:', err);
+                } finally {
+                    dynamicFinancePanelsLoading = false;
+                }
+            };
 
             let globalPos = [
                 { poId: 'PO-DFT.01508', date: '03 Jun 2026', vendor: 'PT Trakindo Utama', desc: 'Bearing As, Bulk Seal, Dowel, Bolt Hex Excavator Mini', woId: 'WO-26-892', spbId: 'SPB-2026-06-015', subtotal: 77021550, ppn: 8472371, total: 85493921, status: 'Lunas' },
@@ -14068,6 +14473,9 @@ try {
                 renderVendorCatalog();
                 renderCostPoTable(globalPos);
                 renderCostPmCompTable(globalPmComparisons);
+                if (!globalFleetRekap.loaded) {
+                    window.loadDynamicFinancePanels();
+                }
             };
 
             // Visual Chart: 10 Bulan Operasional 2026 (Jan–Okt 2026) vs Budget Rp 773,9 Jt
@@ -14437,31 +14845,45 @@ try {
                 `).join('');
             };
 
-            // Render Ranking 111 Dump Truck Table
+            // Render Ranking Dump Truck Table (Dinamis DB)
             window.renderDtRankingTable = function(rankingList) {
                 const tbody = document.getElementById('dtRankingTableBody');
                 if (!tbody) return;
+                const summaryBar = document.getElementById('dtRankingSummaryBar');
+                const tireBadge = document.getElementById('dtRankingTireBadge');
+                const nonTireBadge = document.getElementById('dtRankingNonTireBadge');
+                const meta = globalDtRankingMeta || { unitCount: 0, grandTotal: 0, tireTotal: 0, nonTireTotal: 0, tirePct: 0, nonTirePct: 0 };
+                if (summaryBar) {
+                    summaryBar.innerHTML = `Rekapitulasi <strong>${Number(meta.unitCount || rankingList.length)} Unit Dump Truck</strong> (Live DB): Grand Total <code>Rp ${Math.round(Number(meta.grandTotal || 0)).toLocaleString('id-ID')}</code> (Ban: <code>Rp ${Math.round(Number(meta.tireTotal || 0)).toLocaleString('id-ID')}</code> | Non-Ban: <code>Rp ${Math.round(Number(meta.nonTireTotal || 0)).toLocaleString('id-ID')}</code>)`;
+                }
+                if (tireBadge) tireBadge.textContent = `Porsi Ban: ${Number(meta.tirePct || 0).toFixed(1)}%`;
+                if (nonTireBadge) nonTireBadge.textContent = `Porsi Non-Ban: ${Number(meta.nonTirePct || 0).toFixed(1)}%`;
+
+                if (!rankingList || !rankingList.length) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--text-muted);">Belum ada transaksi biaya Dump Truck pada filter aktif.</td></tr>';
+                    return;
+                }
 
                 tbody.innerHTML = rankingList.map(r => `
                     <tr style="border-bottom:1px solid #e2e8f0;">
                         <td style="text-align:center; font-weight:700; color:#475569;">#${r.rank}</td>
                         <td><strong>${escapeHtml(r.nopol)}</strong></td>
-                        <td>${r.year}</td>
+                        <td>${escapeHtml(String(r.year ?? '-'))}</td>
                         <td style="text-align:right; font-family:var(--font-mono, monospace); color:#0284c7;">
-                            Rp ${(r.tire).toLocaleString('id-ID')}
+                            Rp ${Math.round(Number(r.tire || 0)).toLocaleString('id-ID')}
                         </td>
                         <td style="text-align:right; font-family:var(--font-mono, monospace); color:#475569;">
-                            Rp ${(r.nonTire).toLocaleString('id-ID')}
+                            Rp ${Math.round(Number(r.nonTire || 0)).toLocaleString('id-ID')}
                         </td>
                         <td style="text-align:right; font-weight:700; color:var(--danger); font-family:var(--font-mono, monospace);">
-                            Rp ${(r.total).toLocaleString('id-ID')}
+                            Rp ${Math.round(Number(r.total || 0)).toLocaleString('id-ID')}
                         </td>
                         <td style="text-align:right; font-weight:600; font-family:var(--font-mono, monospace); background:#f8fafc;">
-                            Rp ${(r.cost2026).toLocaleString('id-ID')}
+                            Rp ${Math.round(Number(r.cost2026 || 0)).toLocaleString('id-ID')}
                         </td>
-                        <td style="text-align:center;">${r.age} bln</td>
+                        <td style="text-align:center;">${Number(r.age || 0)} bln</td>
                         <td style="text-align:right; font-family:var(--font-mono, monospace); font-size:0.8rem;">
-                            Rp ${(r.avg).toLocaleString('id-ID')}
+                            Rp ${Math.round(Number(r.avg || 0)).toLocaleString('id-ID')}
                         </td>
                     </tr>
                 `).join('');
@@ -14488,7 +14910,7 @@ try {
                 renderProgressMonitoring();
             };
 
-            // Render Monitoring Progress Tab
+            // Render Monitoring Progress Tab (Dinamis DB)
             window.renderProgressMonitoring = function() {
                 if (!globalProgressData) {
                     window.loadProgressMonitoringData();
@@ -14496,23 +14918,31 @@ try {
                 }
                 const is5Yr = currentLeasingScheme === '5yr';
                 const p = globalProgressData;
-                const sepExpense = is5Yr ? p.expenseSep5Yr : p.expenseSep3Yr;
-                const sepLeasing = is5Yr ? p.leasing5Yr : p.leasing3Yr;
-                const sepProfit = p.revenueSep - sepExpense;
-                const sepMargin = p.revenueSep > 0 ? ((sepProfit / p.revenueSep) * 100).toFixed(2) : '0.00';
+                const sepExpense = is5Yr ? Number(p.expenseSep5Yr || 0) : Number(p.expenseSep3Yr || 0);
+                const sepLeasing = is5Yr ? Number(p.leasing5Yr || 0) : Number(p.leasing3Yr || 0);
+                const revSep = Number(p.revenueSep || 0);
+                const revAgu = Number(p.revenueAgu || 0);
+                const expAgu = Number(p.expenseAgu || 0);
+                const profitAgu = typeof p.profitAgu === 'number' ? p.profitAgu : (revAgu - expAgu);
+                const sepProfit = revSep - sepExpense;
+                const sepMargin = revSep > 0 ? ((sepProfit / revSep) * 100).toFixed(2) : '0.00';
+                const momPct = Number(p.momRevenuePct ?? (revAgu > 0 ? (((revSep - revAgu) / revAgu) * 100) : 0)).toFixed(1);
+                const savingsM = (Number(p.leasingSavings ?? (Number(p.leasing3Yr || 0) - Number(p.leasing5Yr || 0))) / 1e9).toFixed(2);
+                const projCount = Array.isArray(p.projects) ? p.projects.length : 0;
+                const lenderCount = Array.isArray(p.leasingList) ? p.leasingList.length : 0;
 
                 // Update Executive Summary Cards
                 const cardsContainer = document.getElementById('progressSummaryCards');
                 if (cardsContainer) {
                     cardsContainer.innerHTML = `
-                        <div class="telemetry-metric-item" title="Total Pendapatan Proyek Sep 2026: Rp 6.226.843.327">
+                        <div class="telemetry-metric-item" title="Total Pendapatan Proyek Sep 2026: Rp ${Math.round(revSep).toLocaleString('id-ID')}">
                             <div class="telemetry-metric-header">
                                 <span class="telemetry-metric-label">Pendapatan Sep 2026</span>
                                 <i class="fa-solid fa-hand-holding-dollar" style="color:var(--success);"></i>
                             </div>
-                            <div class="telemetry-metric-value font-mono" style="color:var(--success);">Rp 6.227 Jt</div>
+                            <div class="telemetry-metric-value font-mono" style="color:var(--success);">Rp ${(revSep / 1000000).toFixed(1)} Jt</div>
                             <div class="telemetry-metric-footer">
-                                <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-arrow-trend-up"></i> Naik +19.2% MoM (10 Proyek)</span>
+                                <span style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-solid fa-arrow-trend-up"></i> ${Number(momPct) >= 0 ? '+' : ''}${momPct}% MoM (${projCount} Proyek)</span>
                             </div>
                         </div>
 
@@ -14523,18 +14953,18 @@ try {
                             </div>
                             <div class="telemetry-metric-value font-mono" style="color:${is5Yr ? 'var(--primary)' : 'var(--danger)'};">Rp ${(sepExpense / 1000000).toFixed(1)} Jt</div>
                             <div class="telemetry-metric-footer">
-                                <span style="font-size:0.72rem; color:var(--text-muted);">${is5Yr ? 'Skema 5 Th (Hemat Rp 2,28 M)' : 'Skema 3 Th Normal'}</span>
+                                <span style="font-size:0.72rem; color:var(--text-muted);">${is5Yr ? 'Skema 5 Th (Hemat Rp ' + savingsM + ' M)' : 'Skema 3 Th Normal'}</span>
                             </div>
                         </div>
 
-                        <div class="telemetry-metric-item" title="Cicilan 11 Leasing & Bank">
+                        <div class="telemetry-metric-item" title="Cicilan ${lenderCount} Leasing & Bank">
                             <div class="telemetry-metric-header">
                                 <span class="telemetry-metric-label">Cicilan Leasing Sep</span>
                                 <i class="fa-solid fa-building-columns" style="color:#0284c7;"></i>
                             </div>
                             <div class="telemetry-metric-value font-mono" style="color:#0284c7;">Rp ${(sepLeasing / 1000000).toFixed(1)} Jt</div>
                             <div class="telemetry-metric-footer">
-                                <span style="font-size:0.72rem; color:var(--text-muted);">11 Bank / Lembaga Leasing</span>
+                                <span style="font-size:0.72rem; color:var(--text-muted);">${lenderCount} Bank / Lembaga Leasing (${Number(p.contractsCount || 0)} kontrak)</span>
                             </div>
                         </div>
 
@@ -14553,104 +14983,129 @@ try {
                     `;
                 }
 
+                const lblBadge = document.getElementById('lblLeasingBadge');
+                if (lblBadge) {
+                    lblBadge.textContent = is5Yr ? 'Skema 5 Tahun' : 'Skema 3 Tahun';
+                    lblBadge.style.background = is5Yr ? '#dcfce7' : '#fee2e2';
+                    lblBadge.style.color = is5Yr ? '#15803d' : '#b91c1c';
+                }
+
                 // Update Table PL
                 const thSep = document.getElementById('thSepLabel');
                 if (thSep) thSep.innerText = `September 2026 (${is5Yr ? 'Skema 5 Th' : 'Skema 3 Th'})`;
 
                 const plBody = document.getElementById('progressPlTableBody');
                 if (plBody) {
-                    plBody.innerHTML = `
-                        <tr style="background:#f8fafc; font-weight:700;">
-                            <td>A. Total Pendapatan (Versi Project)</td>
-                            <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp ${(p.revenueAgu).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp ${(p.revenueSep).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; color:var(--text-muted); font-family:var(--font-mono, monospace);"><em>Menunggu Invoice</em></td>
-                            <td>Naik +19.24% MoM (PHR Road +Rp 685 Jt, TPM +Rp 644 Jt)</td>
-                        </tr>
-                        <tr>
-                            <td style="padding-left:20px;">├─ 1. Gaji Pekerja Mekanik (4 Site)</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.salaryMechanicAgu).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.salaryMechanicSep).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);"><em>Termasuk di Ops</em></td>
-                            <td>Yard KM 12 Duri Rp 116,9 Jt, Adera Rp 9,4 Jt, Lahat Rp 7,5 Jt, Morowali Rp 6,0 Jt</td>
-                        </tr>
-                        <tr>
-                            <td style="padding-left:20px;">├─ 2. Payroll HO (Tim Equipment)</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.payrollHoAgu).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.payrollHoSep).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);"><em>Termasuk di Ops</em></td>
-                            <td>Gaji bulanan manajemen & planner HO</td>
-                        </tr>
-                        <tr>
-                            <td style="padding-left:20px;">├─ 3. Down Payment (DP) Alat Baru</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.dpAgu).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.dpSep).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.dpOkt).toLocaleString('id-ID')}</td>
-                            <td>Agu: Shantui, UT, Kobexindo &bull; Sep-Okt: Mitsui Tahap 1 & 2</td>
-                        </tr>
-                        <tr>
-                            <td style="padding-left:20px;">├─ 4. Cicilan Leasing &amp; Bank</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.leasing3Yr).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-weight:700; color:${is5Yr ? '#15803d' : '#b91c1c'}; font-family:var(--font-mono, monospace);">Rp ${(sepLeasing).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.leasing5Yr).toLocaleString('id-ID')}</td>
-                            <td>${is5Yr ? 'Hemat Rp 2,28 M / bulan setelah restrukturisasi' : 'Kewajiban cicilan 3 tahun normal'}</td>
-                        </tr>
-                        <tr>
-                            <td style="padding-left:20px;">└─ 5. Biaya Maintenance &amp; Operasional</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.maintAgu).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.maintSep).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(p.maintOkt).toLocaleString('id-ID')}</td>
-                            <td>Okt turun ke Rp 1.010,49 Jt (efisiensi suku cadang)</td>
-                        </tr>
-                        <tr style="background:#f1f5f9; font-weight:800; border-top:2px solid #cbd5e1;">
-                            <td>B. Total Pengeluaran Kas</td>
-                            <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp ${(p.expenseAgu).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; color:${is5Yr ? '#15803d' : '#b91c1c'}; font-family:var(--font-mono, monospace);">Rp ${(sepExpense).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp ${(p.expenseOkt).toLocaleString('id-ID')}</td>
-                            <td>${is5Yr ? 'Arus kas terjaga sehat' : 'Beban cicilan tinggi membebani kas'}</td>
-                        </tr>
-                        <tr style="background:${sepProfit >= 0 ? '#f0fdf4' : '#fef2f2'}; font-weight:800; border-top:2px solid ${sepProfit >= 0 ? '#86efac' : '#fca5a5'};">
-                            <td>PROFIT / DEFISIT OPERASIONAL (A - B)</td>
-                            <td style="text-align:right; color:#dc2626; font-family:var(--font-mono, monospace);">-Rp 4.204.172.354</td>
-                            <td style="text-align:right; color:${sepProfit >= 0 ? '#15803d' : '#dc2626'}; font-family:var(--font-mono, monospace);">${sepProfit >= 0 ? '+' : ''}Rp ${(sepProfit).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">-</td>
-                            <td><strong>${sepProfit >= 0 ? 'SURPLUS ARUS KAS (+14.47%)' : 'DEFISIT KAS (-22.13%)'}</strong></td>
-                        </tr>
-                    `;
+                    if (revAgu === 0 && revSep === 0 && expAgu === 0 && sepExpense === 0) {
+                        plBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--text-muted);">Belum ada data Laba-Rugi bulanan pada tabel <code>finance_progress_monthly</code>.</td></tr>';
+                    } else {
+                        plBody.innerHTML = `
+                            <tr style="background:#f8fafc; font-weight:700;">
+                                <td>A. Total Pendapatan (Versi Project)</td>
+                                <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp ${Math.round(revAgu).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; color:#15803d; font-family:var(--font-mono, monospace);">Rp ${Math.round(revSep).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; color:var(--text-muted); font-family:var(--font-mono, monospace);"><em>Menunggu Invoice</em></td>
+                                <td>Perubahan ${Number(momPct) >= 0 ? '+' : ''}${momPct}% MoM (${projCount} proyek tercatat)</td>
+                            </tr>
+                            <tr>
+                                <td style="padding-left:20px;">├─ 1. Gaji Pekerja Mekanik</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.salaryMechanicAgu || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.salaryMechanicSep || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);"><em>Termasuk di Ops</em></td>
+                                <td>Data aktual tabel <code>finance_progress_monthly</code></td>
+                            </tr>
+                            <tr>
+                                <td style="padding-left:20px;">├─ 2. Payroll HO (Tim Equipment)</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.payrollHoAgu || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.payrollHoSep || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);"><em>Termasuk di Ops</em></td>
+                                <td>Gaji bulanan manajemen &amp; planner HO</td>
+                            </tr>
+                            <tr>
+                                <td style="padding-left:20px;">├─ 3. Down Payment (DP) Alat Baru</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.dpAgu || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.dpSep || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.dpOkt || 0)).toLocaleString('id-ID')}</td>
+                                <td>Realisasi DP pengadaan unit baru per bulan</td>
+                            </tr>
+                            <tr>
+                                <td style="padding-left:20px;">├─ 4. Cicilan Leasing &amp; Bank</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.leasing3Yr || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-weight:700; color:${is5Yr ? '#15803d' : '#b91c1c'}; font-family:var(--font-mono, monospace);">Rp ${Math.round(sepLeasing).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.leasing5Yr || 0)).toLocaleString('id-ID')}</td>
+                                <td>${is5Yr ? 'Hemat Rp ' + savingsM + ' M / bulan setelah restrukturisasi' : 'Kewajiban cicilan 3 tahun normal (' + lenderCount + ' lembaga)'}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding-left:20px;">└─ 5. Biaya Maintenance &amp; Operasional</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.maintAgu || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.maintSep || 0)).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.maintOkt || 0)).toLocaleString('id-ID')}</td>
+                                <td>Realisasi pemeliharaan armada per periode</td>
+                            </tr>
+                            <tr style="background:#f1f5f9; font-weight:800; border-top:2px solid #cbd5e1;">
+                                <td>B. Total Pengeluaran Kas</td>
+                                <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp ${Math.round(expAgu).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; color:${is5Yr ? '#15803d' : '#b91c1c'}; font-family:var(--font-mono, monospace);">Rp ${Math.round(sepExpense).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; color:#b91c1c; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(p.expenseOkt || 0)).toLocaleString('id-ID')}</td>
+                                <td>${is5Yr ? 'Arus kas terjaga sehat (skema 5 tahun)' : 'Beban cicilan 3 tahun menekan arus kas'}</td>
+                            </tr>
+                            <tr style="background:${sepProfit >= 0 ? '#f0fdf4' : '#fef2f2'}; font-weight:800; border-top:2px solid ${sepProfit >= 0 ? '#86efac' : '#fca5a5'};">
+                                <td>PROFIT / DEFISIT OPERASIONAL (A - B)</td>
+                                <td style="text-align:right; color:${profitAgu >= 0 ? '#15803d' : '#dc2626'}; font-family:var(--font-mono, monospace);">${profitAgu >= 0 ? '+' : ''}Rp ${Math.round(profitAgu).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; color:${sepProfit >= 0 ? '#15803d' : '#dc2626'}; font-family:var(--font-mono, monospace);">${sepProfit >= 0 ? '+' : ''}Rp ${Math.round(sepProfit).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace);">-</td>
+                                <td><strong>${sepProfit >= 0 ? 'SURPLUS ARUS KAS (+' + sepMargin + '%)' : 'DEFISIT KAS (' + sepMargin + '%)'}</strong></td>
+                            </tr>
+                        `;
+                    }
                 }
 
                 // Render Project Revenues Body
                 const projBody = document.getElementById('progressProjectRevBody');
                 if (projBody) {
-                    projBody.innerHTML = p.projects.map(proj => `
+                    const projs = Array.isArray(p.projects) ? p.projects : [];
+                    projBody.innerHTML = projs.length ? projs.map(proj => `
                         <tr>
                             <td><strong>${escapeHtml(proj.name)}</strong></td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(proj.revSep).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-weight:600;">${proj.pct}%</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(proj.revSep || 0)).toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; font-weight:600;">${Number(proj.pct || 0).toFixed(1)}%</td>
                             <td style="width:120px;">
                                 <div style="width:100%; background:#e2e8f0; height:6px; border-radius:3px;">
-                                    <div style="width:${proj.pct * 2}%; background:var(--primary); height:100%; border-radius:3px;"></div>
+                                    <div style="width:${Math.min(100, Number(proj.pct || 0) * 2)}%; background:var(--primary); height:100%; border-radius:3px;"></div>
                                 </div>
                             </td>
                         </tr>
-                    `).join('');
+                    `).join('') : '<tr><td colspan="4" style="text-align:center; padding:16px; color:var(--text-muted);">Tidak ada data pendapatan proyek untuk filter aktif.</td></tr>';
                 }
 
-                // Render Leasing Body
+                // Render Leasing Body & dynamic footer
                 const leaseBody = document.getElementById('progressLeasingBody');
+                let sum3 = 0, sum5 = 0;
                 if (leaseBody) {
-                    leaseBody.innerHTML = p.leasingList.map(l => {
-                        const saved = l.c3 - l.c5;
+                    const lenders = Array.isArray(p.leasingList) ? p.leasingList : [];
+                    leaseBody.innerHTML = lenders.length ? lenders.map(l => {
+                        const c3 = Number(l.c3 || 0);
+                        const c5 = Number(l.c5 || 0);
+                        const saved = c3 - c5;
+                        sum3 += c3; sum5 += c5;
                         return `
                             <tr>
                                 <td><strong>${escapeHtml(l.name)}</strong></td>
-                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#b91c1c;">Rp ${(l.c3).toLocaleString('id-ID')}</td>
-                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#15803d; font-weight:600;">Rp ${(l.c5).toLocaleString('id-ID')}</td>
-                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#0284c7;">+Rp ${(saved).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#b91c1c;">Rp ${Math.round(c3).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#15803d; font-weight:600;">Rp ${Math.round(c5).toLocaleString('id-ID')}</td>
+                                <td style="text-align:right; font-family:var(--font-mono, monospace); color:#0284c7;">+Rp ${Math.round(saved).toLocaleString('id-ID')}</td>
                             </tr>
                         `;
-                    }).join('');
+                    }).join('') : '<tr><td colspan="4" style="text-align:center; padding:16px; color:var(--text-muted);">Belum ada data cicilan lembaga pembiayaan.</td></tr>';
                 }
+                const f3 = document.getElementById('progressLeasingFoot3Yr');
+                const f5 = document.getElementById('progressLeasingFoot5Yr');
+                const fS = document.getElementById('progressLeasingFootSaved');
+                const tot3 = sum3 || Number(p.lenderTotal3Yr || 0);
+                const tot5 = sum5 || Number(p.lenderTotal5Yr || 0);
+                if (f3) f3.textContent = `Rp ${Math.round(tot3).toLocaleString('id-ID')}`;
+                if (f5) f5.textContent = `Rp ${Math.round(tot5).toLocaleString('id-ID')}`;
+                if (fS) fS.textContent = `+Rp ${Math.round(tot3 - tot5).toLocaleString('id-ID')}`;
             };
 
             // Render LPJ 2026 Table
@@ -14697,62 +15152,89 @@ try {
                 `).join('');
             };
 
-            // Render Fleet Rekap Tab
+            // Render Fleet Rekap Tab (Dinamis DB)
             window.renderFleetRekap = function() {
+                if (!globalFleetRekap.loaded && !dynamicFinancePanelsLoading) {
+                    window.loadDynamicFinancePanels();
+                }
                 const r = globalFleetRekap;
+                const grandEl = document.getElementById('fleetRekapGrandTotal');
+                if (grandEl) grandEl.textContent = `Rp ${Math.round(Number(r.grandTotal || 0)).toLocaleString('id-ID')}`;
+
                 const grid = document.getElementById('fleetCategoryGrid');
                 if (grid) {
-                    grid.innerHTML = r.groups.map(g => `
-                        <div class="telemetry-metric-item" title="${g.name}: Rp ${(g.total).toLocaleString('id-ID')}">
+                    const groups = Array.isArray(r.groups) ? r.groups : [];
+                    grid.innerHTML = groups.length ? groups.map(g => {
+                        const valText = Number(g.total || 0) >= 1e9
+                            ? `Rp ${(Number(g.total) / 1e9).toFixed(2)} M`
+                            : `Rp ${(Number(g.total || 0) / 1e6).toFixed(1)} Jt`;
+                        return `
+                        <div class="telemetry-metric-item" title="${escapeHtml(g.name)}: Rp ${Math.round(Number(g.total || 0)).toLocaleString('id-ID')}">
                             <div class="telemetry-metric-header">
                                 <span class="telemetry-metric-label">${escapeHtml(g.name)}</span>
                                 <span class="badge" style="background:${g.color}20; color:${g.color}; font-size:0.7rem;">${g.units > 0 ? g.units + ' Unit' : 'Non-Unit'}</span>
                             </div>
                             <div class="telemetry-metric-value font-mono" style="color:${g.color}; font-size:1.1rem; white-space:nowrap;">
-                                Rp ${(g.total / 1000000000).toFixed(2)} M
+                                ${valText}
                             </div>
                             <div class="telemetry-metric-footer">
-                                <span style="font-size:0.72rem; color:var(--text-muted);">${g.pct}% dari total pengeluaran armada</span>
+                                <span style="font-size:0.72rem; color:var(--text-muted);">${Number(g.pct || 0).toFixed(1)}% dari total (${Number(g.txCount || 0)} tx)</span>
                             </div>
-                        </div>
-                    `).join('');
+                        </div>`;
+                    }).join('') : '<div style="padding:14px; color:var(--text-muted); font-size:0.84rem;">Belum ada transaksi biaya armada pada filter aktif.</div>';
                 }
 
                 const top5Body = document.getElementById('fleetTop5Body');
                 if (top5Body) {
-                    top5Body.innerHTML = r.top5PerCategory.map(u => `
+                    const top5 = Array.isArray(r.top5PerCategory) ? r.top5PerCategory : [];
+                    top5Body.innerHTML = top5.length ? top5.map(u => `
                         <tr>
                             <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(u.cat)}</span></td>
                             <td><strong>${escapeHtml(u.code)}</strong><br><small class="text-muted">${escapeHtml(u.name)}</small></td>
-                            <td><span class="font-mono" style="font-size:0.75rem;">${escapeHtml(u.sn)}</span></td>
-                            <td style="text-align:right; font-weight:700; color:var(--danger); font-family:var(--font-mono, monospace);">Rp ${(u.cost).toLocaleString('id-ID')}</td>
+                            <td><span class="font-mono" style="font-size:0.75rem;">${escapeHtml(u.sn || '-')}</span></td>
+                            <td style="text-align:right; font-weight:700; color:var(--danger); font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(u.cost || 0)).toLocaleString('id-ID')}</td>
                         </tr>
-                    `).join('');
+                    `).join('') : '<tr><td colspan="4" style="text-align:center; padding:16px; color:var(--text-muted);">Belum ada data ranking biaya unit untuk filter aktif.</td></tr>';
                 }
 
                 const rentalsBody = document.getElementById('fleetRentalsBody');
                 if (rentalsBody) {
-                    rentalsBody.innerHTML = r.rentals.map(rent => `
+                    const rentals = Array.isArray(r.rentals) ? r.rentals : [];
+                    rentalsBody.innerHTML = rentals.length ? rentals.map(rent => `
                         <tr>
-                            <td><strong>${escapeHtml(rent.type)}</strong></td>
+                            <td><strong>${escapeHtml(rent.type)}</strong>${rent.description ? `<br><small class="text-muted">${escapeHtml(rent.description)}</small>` : ''}</td>
                             <td>${escapeHtml(rent.vendor)}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">Rp ${(rent.t1).toLocaleString('id-ID')}</td>
-                            <td style="text-align:right; font-family:var(--font-mono, monospace);">${rent.t2 > 0 ? 'Rp ' + (rent.t2).toLocaleString('id-ID') : '-'}</td>
-                            <td style="text-align:center;"><span class="badge ${rent.status === 'Aktif' ? 'bg-operating' : 'badge-secondary'}">${rent.status}</span></td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">${Number(rent.t1 || 0) > 0 ? 'Rp ' + Math.round(Number(rent.t1)).toLocaleString('id-ID') : '-'}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">${Number(rent.t2 || 0) > 0 ? 'Rp ' + Math.round(Number(rent.t2)).toLocaleString('id-ID') : '-'}</td>
+                            <td style="text-align:center;"><span class="badge ${rent.status === 'Aktif' || rent.status === 'Tercatat' ? 'bg-operating' : 'badge-secondary'}">${escapeHtml(rent.status)}</span></td>
                         </tr>
-                    `).join('');
+                    `).join('') : '<tr><td colspan="5" style="text-align:center; padding:16px; color:var(--text-muted);">Belum ada data sewa alat eksternal / pembiayaan pada filter aktif.</td></tr>';
                 }
+                const ft1 = document.getElementById('fleetRentalsFootT1');
+                const ft2 = document.getElementById('fleetRentalsFootT2');
+                const fBadge = document.getElementById('fleetRentalsFootBadge');
+                if (ft1) ft1.textContent = `Rp ${Math.round(Number(r.rentalsTotalT1 || 0)).toLocaleString('id-ID')}`;
+                if (ft2) ft2.textContent = `Rp ${Math.round(Number(r.rentalsTotalT2 || 0)).toLocaleString('id-ID')}`;
+                if (fBadge) fBadge.textContent = `${(r.rentals || []).length} Baris DB`;
             };
 
-            // Render Vendor Catalog
+            // Render Vendor Catalog (Dinamis DB)
             window.renderVendorCatalog = function() {
                 const tbody = document.getElementById('vendorCatalogBody');
                 if (!tbody) return;
+                if (!globalFleetRekap.loaded && !dynamicFinancePanelsLoading) {
+                    window.loadDynamicFinancePanels();
+                }
 
                 const filterKat = document.getElementById('vendorFilterKat')?.value || 'ALL';
-                let list = globalVendorPrices;
+                let list = Array.isArray(globalVendorPrices) ? globalVendorPrices : [];
                 if (filterKat !== 'ALL') {
-                    list = list.filter(v => v.category === filterKat);
+                    list = list.filter(v => String(v.category || '').toUpperCase() === filterKat.toUpperCase());
+                }
+
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">Belum ada data transaksi vendor pada filter aktif.</td></tr>';
+                    return;
                 }
 
                 tbody.innerHTML = list.map((item, idx) => `
@@ -14760,17 +15242,17 @@ try {
                         <td style="text-align:center; color:#64748b;">${idx + 1}</td>
                         <td><strong>${escapeHtml(item.vendor)}</strong></td>
                         <td>
-                            <span class="badge" style="background:${item.category === 'BAN' ? '#e0f2fe' : '#fef3c7'}; color:${item.category === 'BAN' ? '#0369a1' : '#92400e'}; font-size:0.7rem; margin-right:4px;">${item.category}</span>
+                            <span class="badge" style="background:${item.category === 'BAN' ? '#e0f2fe' : '#fef3c7'}; color:${item.category === 'BAN' ? '#0369a1' : '#92400e'}; font-size:0.7rem; margin-right:4px;">${escapeHtml(item.category)}</span>
                             <strong>${escapeHtml(item.item)}</strong>
                         </td>
-                        <td><i class="fa-solid fa-location-dot" style="color:#64748b; font-size:0.75rem;"></i> ${escapeHtml(item.area)}</td>
+                        <td><i class="fa-solid fa-location-dot" style="color:#64748b; font-size:0.75rem;"></i> ${escapeHtml(item.area || '-')}</td>
                         <td style="text-align:right; font-weight:700; color:var(--primary); font-family:var(--font-mono, monospace);">
-                            Rp ${(item.price).toLocaleString('id-ID')}
+                            Rp ${Math.round(Number(item.price || 0)).toLocaleString('id-ID')}
                         </td>
-                        <td style="font-size:0.8rem; color:#334155;">${escapeHtml(item.top)}</td>
+                        <td style="font-size:0.8rem; color:#334155;">${escapeHtml(item.top || '-')}</td>
                         <td style="text-align:center;">
-                            <span class="badge ${item.status.includes('Utama') || item.status.includes('Rekomendasi') ? 'badge-success' : 'badge-info'}" style="font-size:0.7rem;">
-                                ${escapeHtml(item.status)}
+                            <span class="badge ${String(item.status || '').includes('Utama') || String(item.status || '').includes('Terverifikasi') ? 'badge-success' : 'badge-info'}" style="font-size:0.7rem;">
+                                ${escapeHtml(item.status || 'Aktif')}
                             </span>
                         </td>
                     </tr>
@@ -14985,6 +15467,9 @@ try {
                     filteredValuations = filteredValuations.filter(v => v.name.toLowerCase().includes(loc.toLowerCase()) || loc === 'Duri');
                 }
                 renderCostValuationTable(filteredValuations);
+                window.loadProgressMonitoringData?.(true);
+                window.loadDynamicFinancePanels?.(true);
+                window.loadCostDashboard?.();
             };
 
             window.searchCostValuationTable = function () {
@@ -17360,9 +17845,18 @@ try {
                                 <input type="text" id="mtRepairAction" placeholder="Detail tindakan / Lainnya" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
                             </div>
                             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-                                <input type="text" id="mtBeforePhoto" placeholder="URL Foto Sebelum" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
-                                <input type="text" id="mtDuringPhoto" placeholder="URL Foto Selama" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
-                                <input type="text" id="mtAfterPhoto" placeholder="URL Foto Sesudah" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                <div style="display:flex; flex-direction:column; gap:4px;">
+                                    <input type="text" id="mtBeforePhoto" placeholder="Foto Sebelum" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                    <label class="btn btn-sm btn-outline-secondary" style="margin:0; font-size:0.7rem; padding:3px 6px; text-align:center; cursor:pointer;"><i class="fa-solid fa-camera"></i> Upload Sebelum<input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="uploadMtStagePhoto('before', this)"></label>
+                                </div>
+                                <div style="display:flex; flex-direction:column; gap:4px;">
+                                    <input type="text" id="mtDuringPhoto" placeholder="Foto Selama" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                    <label class="btn btn-sm btn-outline-secondary" style="margin:0; font-size:0.7rem; padding:3px 6px; text-align:center; cursor:pointer;"><i class="fa-solid fa-camera"></i> Upload Selama<input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="uploadMtStagePhoto('during', this)"></label>
+                                </div>
+                                <div style="display:flex; flex-direction:column; gap:4px;">
+                                    <input type="text" id="mtAfterPhoto" placeholder="Foto Sesudah" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                                    <label class="btn btn-sm btn-outline-secondary" style="margin:0; font-size:0.7rem; padding:3px 6px; text-align:center; cursor:pointer;"><i class="fa-solid fa-camera"></i> Upload Sesudah<input type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="uploadMtStagePhoto('after', this)"></label>
+                                </div>
                             </div>
                             <div style="display:grid; grid-template-columns:100px 1fr; gap:8px;">
                                 <input type="number" step="0.25" min="0" id="mtWorkHours" placeholder="Jam kerja" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
@@ -17479,10 +17973,52 @@ try {
                 document.getElementById('mtAfterPhoto').value = t.after_photo_url || '';
             }
 
+            async function uploadMtStagePhoto(stage, fileInput) {
+                const woId = document.getElementById('mtWoId')?.value?.trim();
+                const file = fileInput?.files?.[0];
+                if (!woId || !file) { alert('Pilih WO terlebih dahulu sebelum mengunggah foto.'); return; }
+                const fd = new FormData();
+                fd.append('wo_id', woId);
+                fd.append('stage', stage);
+                fd.append('photo', file, file.name);
+                try {
+                    const res = await fetch('api/work_orders.php?action=upload-photo', { method: 'POST', credentials: 'same-origin', body: fd });
+                    const json = await res.json();
+                    if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Gagal unggah foto.');
+                    const map = { before: 'mtBeforePhoto', during: 'mtDuringPhoto', after: 'mtAfterPhoto' };
+                    const targetEl = document.getElementById(map[stage]);
+                    if (targetEl && json.data?.photoUrl) targetEl.value = json.data.photoUrl;
+                    const fb = document.getElementById('mtSyncFeedback');
+                    if (fb) fb.textContent = json.message || 'Foto berhasil diunggah.';
+                } catch (err) {
+                    alert(err.message || 'Gagal mengunggah foto.');
+                } finally {
+                    fileInput.value = '';
+                }
+            }
+
             function queueMechanicUpdate(e) {
                 e.preventDefault();
                 const woId = document.getElementById('mtWoId').value.trim();
                 if (!woId) return;
+                const causeCat = document.getElementById('mtCauseCategory').value;
+                const actionCat = document.getElementById('mtActionCategory').value;
+                const rootCause = document.getElementById('mtRootCause').value.trim();
+                const repairAction = document.getElementById('mtRepairAction').value.trim();
+                if (causeCat === 'LAINNYA' && !rootCause) {
+                    alert('Detail penyebab kerusakan wajib diisi jika memilih kategori Lainnya.');
+                    document.getElementById('mtRootCause').focus();
+                    return;
+                }
+                if (actionCat === 'LAINNYA' && !repairAction) {
+                    alert('Detail tindakan perbaikan wajib diisi jika memilih kategori Lainnya.');
+                    document.getElementById('mtRepairAction').focus();
+                    return;
+                }
+                const leadVal = document.getElementById('mtLeadMechanic').value.trim();
+                const mechNames = document.getElementById('mtMechanics').value.split(',').map(s => s.trim()).filter(Boolean);
+                if (leadVal && !mechNames.some(m => m.toLowerCase() === leadVal.toLowerCase())) mechNames.unshift(leadVal);
+                const effLead = leadVal || mechNames[0] || '';
                 const q = getMtQueue();
                 q.push({
                     client_mutation_id: 'MT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
@@ -17490,12 +18026,12 @@ try {
                     expected_version: Number(document.getElementById('mtExpectedVersion').value || 0),
                     status: document.getElementById('mtStatus').value,
                     progress_percent: Number(document.getElementById('mtProgress').value || 0),
-                    lead_mechanic: document.getElementById('mtLeadMechanic').value.trim(),
-                    assigned_mechanics: document.getElementById('mtMechanics').value.split(',').map(s => s.trim()).filter(Boolean),
-                    cause_category: document.getElementById('mtCauseCategory').value,
-                    action_category: document.getElementById('mtActionCategory').value,
-                    root_cause: document.getElementById('mtRootCause').value.trim(),
-                    repair_action: document.getElementById('mtRepairAction').value.trim(),
+                    lead_mechanic: effLead,
+                    assigned_mechanics: mechNames.map(name => ({ name, is_lead: Boolean(effLead && name.toLowerCase() === effLead.toLowerCase()) })),
+                    cause_category: causeCat,
+                    action_category: actionCat,
+                    root_cause: rootCause,
+                    repair_action: repairAction,
                     before_photo_url: document.getElementById('mtBeforePhoto').value.trim(),
                     during_photo_url: document.getElementById('mtDuringPhoto').value.trim(),
                     after_photo_url: document.getElementById('mtAfterPhoto').value.trim(),
@@ -18357,12 +18893,16 @@ try {
 
                     <div class="b8-export-bar" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                         <button type="button" onclick="downloadB8Export('dump-truck-xlsx')" class="btn btn-sm" style="background:#15803d; color:#fff; font-weight:700; font-size:0.78rem; display:inline-flex; align-items:center; gap:5px;"><i class="fa-solid fa-file-excel"></i> Update Dump Truck (.xlsx)</button>
+                        <button type="button" onclick="openB8PrintRecap()" class="btn btn-sm" style="background:#0f172a; color:#fff; font-weight:700; font-size:0.78rem; display:inline-flex; align-items:center; gap:5px;"><i class="fa-solid fa-print"></i> Cetak / PDF Rekap Pimpinan</button>
                         <button type="button" onclick="downloadB8Export('executive-recap')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.78rem;"><i class="fa-solid fa-download"></i> Rekap Pimpinan (.csv)</button>
                         <button type="button" onclick="downloadB8Export('unit-recap')" class="btn btn-sm" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; font-size:0.78rem;"><i class="fa-solid fa-download"></i> Rekap Per Unit (.csv)</button>
                         <button type="button" onclick="downloadB8Export('work-orders')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">WO (.csv)</button>
                         <button type="button" onclick="downloadB8Export('costs')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">Biaya (.csv)</button>
                         <button type="button" onclick="downloadB8Export('fuel-logs')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">BBM (.csv)</button>
                         <button type="button" onclick="downloadB8Export('assets')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">Master Asset (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('pm-forecast')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">PM Forecast (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('inspections')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">Inspeksi P2H (.csv)</button>
+                        <button type="button" onclick="downloadB8Export('daily-monitor')" class="btn btn-sm" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;">Status Harian (.csv)</button>
                     </div>
 
                     <div id="b8ControlStrip" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px;"></div>
@@ -18387,6 +18927,8 @@ try {
                                         <th style="padding:7px 8px; text-align:right;">PA &lt; 90%</th>
                                         <th style="padding:7px 8px; text-align:right;">WO (Open)</th>
                                         <th style="padding:7px 8px; text-align:right;">BBM (L)</th>
+                                        <th class="b8-cost-col" style="padding:7px 8px; text-align:right; display:none;">Biaya (Rp)</th>
+                                        <th class="b8-cost-col" style="padding:7px 8px; text-align:right; display:none;">Pendapatan (Rp)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="b8ExecTableBody"></tbody>
@@ -18404,6 +18946,8 @@ try {
                                         <th style="padding:6px 8px; text-align:right;">WO (Open)</th>
                                         <th style="padding:6px 8px; text-align:right;">Downtime (Jam)</th>
                                         <th style="padding:6px 8px;">PM Berikutnya</th>
+                                        <th class="b8-cost-col" style="padding:6px 8px; text-align:right; display:none;">Biaya (Rp)</th>
+                                        <th class="b8-cost-col" style="padding:6px 8px; text-align:right; display:none;">Pendapatan (Rp)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="b8UnitTableBody"></tbody>
@@ -18501,6 +19045,14 @@ try {
                 window.location.href = 'api/exports.php?' + qs.toString();
             }
 
+            function openB8PrintRecap() {
+                const { project, period } = getB8FilterParams();
+                const qs = new URLSearchParams({ action: 'print_recap' });
+                if (project) qs.set('project', project);
+                if (period) qs.set('period', period);
+                window.open('api/executive_reports.php?' + qs.toString(), '_blank', 'noopener');
+            }
+
             async function loadB8Reports() {
                 const { project, period } = getB8FilterParams();
                 const qs = new URLSearchParams();
@@ -18530,6 +19082,11 @@ try {
                             ${finCard}`;
                     }
 
+                    const showCostCols = Boolean(execRes.can_read_cost);
+                    document.querySelectorAll('#b8ExecutiveExportModal .b8-cost-col').forEach(el => {
+                        el.style.display = showCostCols ? '' : 'none';
+                    });
+
                     const execBody = document.getElementById('b8ExecTableBody');
                     if (execBody) {
                         const rows = execRes.project_rows || [];
@@ -18542,7 +19099,8 @@ try {
                             <td style="padding:6px 8px; text-align:right; color:${r.pa_below_90_count > 0 ? '#dc2626' : '#64748b'};">${r.pa_below_90_count}</td>
                             <td style="padding:6px 8px; text-align:right;">${r.wo_count} (${r.open_wo_count})</td>
                             <td style="padding:6px 8px; text-align:right;">${Number(r.fuel_liters || 0).toLocaleString('id-ID')}</td>
-                        </tr>`).join('') : '<tr><td colspan="8" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data proyek.</td></tr>';
+                            ${showCostCols ? `<td style="padding:6px 8px; text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(r.total_cost || 0)).toLocaleString('id-ID')}</td><td style="padding:6px 8px; text-align:right; font-family:var(--font-mono, monospace); color:#15803d;">Rp ${Math.round(Number(r.total_revenue || 0)).toLocaleString('id-ID')}</td>` : ''}
+                        </tr>`).join('') : `<tr><td colspan="${showCostCols ? 10 : 8}" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data proyek.</td></tr>`;
                     }
 
                     const unitBody = document.getElementById('b8UnitTableBody');
@@ -18556,7 +19114,8 @@ try {
                             <td style="padding:6px 8px; text-align:right;">${u.wo_count} (${u.open_wo_count})</td>
                             <td style="padding:6px 8px; text-align:right;">${u.downtime_hours}</td>
                             <td style="padding:6px 8px;">${escapeHtml(u.next_pm_date)}</td>
-                        </tr>`).join('') : '<tr><td colspan="7" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data unit.</td></tr>';
+                            ${showCostCols ? `<td style="padding:6px 8px; text-align:right; font-family:var(--font-mono, monospace);">Rp ${Math.round(Number(u.total_cost || 0)).toLocaleString('id-ID')}</td><td style="padding:6px 8px; text-align:right; font-family:var(--font-mono, monospace); color:#15803d;">Rp ${Math.round(Number(u.total_revenue || 0)).toLocaleString('id-ID')}</td>` : ''}
+                        </tr>`).join('') : `<tr><td colspan="${showCostCols ? 9 : 7}" style="padding:12px; text-align:center; color:#64748b;">Tidak ada data unit.</td></tr>`;
                     }
 
                     const dtBody = document.getElementById('b8DtTableBody');
@@ -18816,7 +19375,7 @@ try {
                 } catch (err) { alert(err.message); }
             }
         </script>
-<script src="scripts/mobile-responsive.js?v=20260929-2"></script>
+<script src="scripts/mobile-responsive.js?v=<?= filemtime(__DIR__ . '/scripts/mobile-responsive.js') ?>"></script>
 </body>
 
 </html>

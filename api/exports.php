@@ -15,6 +15,7 @@ $project = trim((string) ($_GET['project'] ?? ''));
 $projectFilter = $project === '' ? '' : ' AND LOWER(TRIM(a.project_name)) = LOWER(:export_project)';
 $projectParams = $project === '' ? [] : [':export_project' => $project];
 $rows=[];
+$columns=null;
 
 switch($module){
 case 'work-orders':
@@ -96,23 +97,51 @@ case 'costs':
     if ($locationId === null && !api_has_global_location_scope()) {
         api_json_response(403, ['status' => 'error', 'message' => 'Lokasi akun belum ditetapkan.']);
     }
+    $costStartDate = trim((string) ($_GET['start_date'] ?? ''));
+    $costEndDate = trim((string) ($_GET['end_date'] ?? ''));
+    if ($period !== null && $costStartDate === '' && $costEndDate === '') {
+        if (preg_match('/^\d{4}-\d{2}$/', $period) === 1) {
+            $pStart = DateTimeImmutable::createFromFormat('!Y-m', $period);
+            if ($pStart) {
+                $costStartDate = $pStart->format('Y-m-01');
+                $costEndDate = $pStart->modify('last day of this month')->format('Y-m-d');
+            }
+        } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $period) === 1) {
+            $costStartDate = $period;
+            $costEndDate = $period;
+        }
+    }
     $transactions = CostLedger::getTransactions($db, [
         'project' => $project,
+        'asset_id' => $_GET['asset_id'] ?? null,
         'cost_category' => $_GET['cost_category'] ?? null,
+        'start_date' => $costStartDate ?: null,
+        'end_date' => $costEndDate ?: null,
+        'status' => $_GET['status'] ?? 'all',
     ], $locationId)['transactions'];
+    $columns = [
+        'cost_code', 'transaction_date', 'asset_id', 'wo_id', 'cost_category',
+        'description', 'vendor_name', 'amount', 'currency', 'reversed_at',
+    ];
     foreach ($transactions as $entry) {
-        $rows[] = array_intersect_key($entry, array_flip([
-            'cost_code', 'transaction_date', 'asset_id', 'wo_id', 'cost_category',
-            'description', 'vendor_name', 'amount', 'currency', 'reversed_at',
-        ]));
+        $rows[] = array_intersect_key($entry, array_flip($columns));
     }
     break;
 case 'asset-valuation':
     api_require_permission('asset_valuation.read');
-    $valSql = 'SELECT uv.* FROM unit_valuations uv LEFT JOIN assets a ON a.asset_id = uv.asset_id WHERE 1=1' . $projectFilter . ' ORDER BY uv.asset_id';
+    $scope = api_location_scope_clause('a', 'export_val_location');
+    $valSql = 'SELECT uv.valuation_id,uv.asset_id,a.asset_code,a.project_name,l.location_name,uv.unit_name,uv.total_repair_cost,uv.purchase_price,uv.book_value,uv.monthly_rental_rate,uv.monthly_leasing_installment,uv.market_price_min,uv.market_price_max FROM unit_valuations uv LEFT JOIN assets a ON a.asset_id = uv.asset_id LEFT JOIN locations l ON l.location_id = a.current_location_id WHERE 1=1'
+        . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter . ' ORDER BY uv.asset_id';
     $valStmt = $db->prepare($valSql);
-    $valStmt->execute($projectParams);
-    $rows = $valStmt->fetchAll(PDO::FETCH_ASSOC);break;
+    $valStmt->execute($scope['params'] + $projectParams);
+    $rows = $valStmt->fetchAll(PDO::FETCH_ASSOC);
+    $columns = ['valuation_id','asset_id','asset_code','project_name','location_name','unit_name','total_repair_cost','purchase_price','book_value','monthly_rental_rate','monthly_leasing_installment','market_price_min','market_price_max'];
+    try {
+        $curUser = api_current_user();
+        $db->prepare('INSERT INTO valuation_access_audit (actor_user_id,action,filter_json) VALUES (:actor,:act,:flt)')
+            ->execute([':actor' => (int) ($curUser['id'] ?? 0), ':act' => 'EXPORT', ':flt' => json_encode(['project' => $project])]);
+    } catch (Throwable $e) {}
+    break;
 case 'dump-truck-xlsx':
     api_require_permission('work_orders.read');
     $scope = api_location_scope_clause('a', 'export_dt_location');
@@ -159,12 +188,15 @@ case 'executive-recap':
 case 'assets':
     api_require_permission('assets.read');
     $scope = api_location_scope_clause('a', 'export_assets_location');
-    $aSql = "SELECT a.asset_id,a.asset_code,a.hull_number,a.license_plate,a.category,a.make_model,a.project_name,COALESCE(l.location_name,a.raw_location_notes) location_name,a.status,a.is_active
-             FROM assets a LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE a.is_active=1"
+    $aSql = "SELECT a.asset_id,a.asset_code,a.hull_number,a.license_plate,a.serial_number,a.year_manufacture,a.category,a.make_model,a.project_name,COALESCE(l.location_name,a.raw_location_notes) location_name,a.status,a.last_hm_km,a.gps_updated_at,a.is_active
+             FROM assets a LEFT JOIN locations l ON l.location_id=a.current_location_id
+             WHERE a.is_active=1
+               AND NOT EXISTS (SELECT 1 FROM archived_items arc WHERE arc.item_type='asset' AND arc.item_id=a.asset_id)"
             . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter . ' ORDER BY a.project_name, a.asset_code';
     $aStmt = $db->prepare($aSql);
     $aStmt->execute($scope['params'] + $projectParams);
     $rows = $aStmt->fetchAll(PDO::FETCH_ASSOC);
+    $columns = ['asset_id','asset_code','hull_number','license_plate','serial_number','year_manufacture','category','make_model','project_name','location_name','status','last_hm_km','gps_updated_at','is_active'];
     break;
 case 'fuel-logs':
     api_require_permission('fuel.read');
@@ -173,28 +205,83 @@ case 'fuel-logs':
              FROM fuel_logs f INNER JOIN assets a ON a.asset_id=f.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE 1=1"
             . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
     $fParams = $scope['params'] + $projectParams;
-    if ($period !== null && preg_match('/^\d{4}-\d{2}$/', $period) === 1) {
-        $fStart = DateTimeImmutable::createFromFormat('!Y-m', $period);
-        if ($fStart) {
-            $fSql .= ' AND f.refuel_date >= :fps AND f.refuel_date < :fpe';
-            $fParams[':fps'] = $fStart->format('Y-m-01');
-            $fParams[':fpe'] = $fStart->modify('+1 month')->format('Y-m-01');
+    if ($period !== null) {
+        if (preg_match('/^\d{4}-\d{2}$/', $period) === 1) {
+            $fStart = DateTimeImmutable::createFromFormat('!Y-m', $period);
+            if ($fStart) {
+                $fSql .= ' AND f.refuel_date >= :fps AND f.refuel_date < :fpe';
+                $fParams[':fps'] = $fStart->format('Y-m-01');
+                $fParams[':fpe'] = $fStart->modify('+1 month')->format('Y-m-01');
+            }
+        } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $period) === 1) {
+            $fSql .= ' AND DATE(f.refuel_date) = :fday';
+            $fParams[':fday'] = $period;
         }
     }
     $fStmt = $db->prepare($fSql . ' ORDER BY f.refuel_date DESC, f.fuel_log_id DESC LIMIT 2000');
     $fStmt->execute($fParams);
     $rows = $fStmt->fetchAll(PDO::FETCH_ASSOC);
+    $columns = ['fuel_log_id','refuel_date','asset_id','asset_code','project_name','location_name','liters_issued','current_hm_km','calculated_lph','baseline_lph','is_anomaly','driver_name'];
     break;
 case 'inspections':
     api_require_permission('inspections.read');
     $scope = api_location_scope_clause('a', 'export_insp_location');
     $iSql = "SELECT i.inspection_id,i.inspection_date,i.asset_id,a.asset_code,a.project_name,COALESCE(l.location_name,'-') location_name,i.inspector_name,i.overall_status,i.notes
              FROM inspections i INNER JOIN assets a ON a.asset_id=i.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE 1=1"
-            . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter . ' ORDER BY i.inspection_date DESC LIMIT 2000';
-    $iStmt = $db->prepare($iSql);
-    $iStmt->execute($scope['params'] + $projectParams);
+            . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
+    $iParams = $scope['params'] + $projectParams;
+    if ($period !== null) {
+        if (preg_match('/^\d{4}-\d{2}$/', $period) === 1) {
+            $iStart = DateTimeImmutable::createFromFormat('!Y-m', $period);
+            if ($iStart) {
+                $iSql .= ' AND i.inspection_date >= :ips AND i.inspection_date < :ipe';
+                $iParams[':ips'] = $iStart->format('Y-m-01');
+                $iParams[':ipe'] = $iStart->modify('+1 month')->format('Y-m-01');
+            }
+        } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $period) === 1) {
+            $iSql .= ' AND DATE(i.inspection_date) = :iday';
+            $iParams[':iday'] = $period;
+        }
+    }
+    $iStmt = $db->prepare($iSql . ' ORDER BY i.inspection_date DESC LIMIT 2000');
+    $iStmt->execute($iParams);
     $rows = $iStmt->fetchAll(PDO::FETCH_ASSOC);
+    $columns = ['inspection_id','inspection_date','asset_id','asset_code','project_name','location_name','inspector_name','overall_status','notes'];
+    break;
+case 'daily-monitor':
+    api_require_permission('dashboard.read');
+    $scope = api_location_scope_clause('a', 'export_dm_location');
+    $dSql = "SELECT d.status_date,d.asset_id,a.asset_code,a.license_plate,a.project_name,COALESCE(l.location_name,a.raw_location_notes) location_name,d.operational_status,d.inactive_reason,d.reported_by_name,d.source_type,d.notes
+             FROM daily_unit_statuses d INNER JOIN assets a ON a.asset_id=d.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE 1=1"
+            . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter;
+    $dParams = $scope['params'] + $projectParams;
+    if ($period !== null && preg_match('/^\d{4}-\d{2}$/', $period) === 1) {
+        $dSql .= ' AND DATE_FORMAT(d.status_date, "%Y-%m") = :dm_period';
+        $dParams[':dm_period'] = $period;
+    } elseif ($period !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $period) === 1) {
+        $dSql .= ' AND d.status_date = :dm_day';
+        $dParams[':dm_day'] = $period;
+    }
+    $dStmt = $db->prepare($dSql . ' ORDER BY d.status_date DESC, a.asset_code ASC LIMIT 3000');
+    $dStmt->execute($dParams);
+    $rows = $dStmt->fetchAll(PDO::FETCH_ASSOC);
+    $columns = ['status_date','asset_id','asset_code','license_plate','project_name','location_name','operational_status','inactive_reason','reported_by_name','source_type','notes'];
+    break;
+case 'accidents':
+    api_require_permission('dashboard.read');
+    $scope = api_location_scope_clause('a', 'export_acc_location');
+    $accSql = "SELECT ac.accident_id,ac.incident_date,ac.asset_id,a.asset_code,a.project_name,COALESCE(l.location_name,ac.location_text,'-') location_name,ac.severity,ac.status,ac.operator_name,ac.description
+               FROM accidents ac INNER JOIN assets a ON a.asset_id=ac.asset_id LEFT JOIN locations l ON l.location_id=a.current_location_id WHERE 1=1"
+            . ($scope['sql'] === '' ? '' : ' AND (' . $scope['sql'] . ')') . $projectFilter . ' ORDER BY ac.incident_date DESC LIMIT 2000';
+    try {
+        $accStmt = $db->prepare($accSql);
+        $accStmt->execute($scope['params'] + $projectParams);
+        $rows = $accStmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $rows = [];
+    }
+    $columns = ['accident_id','incident_date','asset_id','asset_code','project_name','location_name','severity','status','operator_name','description'];
     break;
 default: api_json_response(422,['status'=>'error','message'=>'Modul ekspor tidak didukung.']);
 }
-ExportService::download($rows,$module,$period,$project ?: $locationLabel);
+ExportService::download($rows,$module,$period,$project ?: $locationLabel,$columns);

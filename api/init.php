@@ -169,9 +169,14 @@ try {
                              w.hull_number as hullNumber, w.equipment_type as equipmentType,
                              w.current_hm_km as currentHmKm, w.trouble_at as troubleAt,
                              w.raw_location as rawLocation, w.assigned_mechanics_json as assignedMechanicsJson,
+                             w.lead_mechanic as leadMechanic, w.cause_category as causeCategory, w.action_category as actionCategory,
                              w.is_forced_operation as isForcedOperation, w.mitigation_action as mitigationAction,
                              w.estimated_completion_at as estimatedCompletionAt,
-                             w.before_photo_url as beforePhotoUrl,
+                             w.target_locked as targetLocked, w.progress_percent as progressPercent,
+                             w.before_photo_url as beforePhotoUrl, w.during_photo_url as duringPhotoUrl, w.after_photo_url as afterPhotoUrl,
+                             w.verification_status as verificationStatus, w.verification_supervisor_id as verificationSupervisorId,
+                             w.supervisor_verified_at as supervisorVerifiedAt, w.supervisor_verification_notes as supervisorVerificationNotes,
+                             w.verification_rejected_reason as verificationRejectedReason,
                             TIMESTAMPDIFF(MINUTE, w.reported_at, COALESCE(w.closed_at, NOW())) as handlingDurationMinutes,
                             (SELECT rr.report_number
                              FROM report_work_order_integrations rwi

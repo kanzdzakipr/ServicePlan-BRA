@@ -80,7 +80,8 @@ $migrationPaths = @(
     (Join-Path $srcDir "scripts\schema_s43_source_import_lineage.sql"),
     (Join-Path $srcDir "scripts\schema_s44_leasing_rental_progress.sql"),
     (Join-Path $srcDir "scripts\schema_s45_payroll_engine.sql"),
-    (Join-Path $srcDir "scripts\schema_s46_asset_documents_expiry.sql")
+    (Join-Path $srcDir "scripts\schema_s46_asset_documents_expiry.sql"),
+    (Join-Path $srcDir "scripts\schema_s47_wo_b4_workflow.sql")
 )
 
 if (-not (Test-Path -LiteralPath $laragonRootPath -PathType Container) -or
@@ -370,6 +371,18 @@ if (-not $ImportDatabase) {
             & $phpExe $notifRbacScript | Out-Null
             Write-Host "B23 Notification recipients aligned with RBAC matrix." -ForegroundColor Green
         }
+
+        foreach ($bSrcScript in @(
+            (Join-Path $srcDir 'scripts\migrate_b24_wur_snapshot_20261207.php'),
+            (Join-Path $srcDir 'scripts\migrate_b25_finance_leasing_rental.php'),
+            (Join-Path $srcDir 'scripts\migrate_b26_payroll_km12_nov2026.php')
+        )) {
+            if ($phpExe -and (Test-Path $bSrcScript)) {
+                $env:LOCAL_MYSQL_PASSWORD = $DbPassword
+                & $phpExe $bSrcScript --apply | Out-Null
+            }
+        }
+        Write-Host "B24-B26 Source import snapshots/leasing/payroll verified." -ForegroundColor Green
     }
 } elseif ($mysqlExe -and (Test-Path $mysqlExe)) {
     Write-Host "`n[2/4] Importing explicitly selected local MySQL database '$DbName'..." -ForegroundColor Cyan

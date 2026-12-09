@@ -306,6 +306,51 @@
     .site-panel-grid-top-map {
         grid-template-columns: 1fr;
     }
+
+    .site-vitals-bento-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .site-card-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .site-card-body {
+        padding: 12px;
+    }
+
+    .site-location-selector,
+    .site-table-search-box {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+
+    .site-vitals-bento-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px;
+    }
+
+    .site-geofence-info-box {
+        grid-template-columns: 1fr !important;
+    }
+
+    #siteLocationMap {
+        height: 260px;
+    }
+}
+
+@media (max-width: 480px) {
+    .site-vitals-bento-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    #siteLocationMap {
+        height: 220px;
+    }
 }
 
 .site-card {

@@ -12,6 +12,7 @@
         '.hse-nav-tabs',
         '.prod-nav-tabs',
         '.p2h-nav-tabs',
+        '.b3-benchmark-tabs',
         '.notification-panel-tabs',
         '.settings-sidebar-nav'
     ].join(',');
@@ -27,6 +28,8 @@
         '.prod-table-wrap',
         '.p2h-table-wrap',
         '.sl-table-wrap',
+        '.site-prop-table-responsive',
+        '.mru-table-wrap',
         '.mobile-table-scroll'
     ].join(',');
 
@@ -231,6 +234,7 @@
 
         const inlineGrids = scope.querySelectorAll(
             '.modal-content [style*="grid-template-columns"], ' +
+            '.modal [style*="grid-template-columns"], ' +
             '.view-section [style*="grid-template-columns"], ' +
             '.hse-form-grid, .cm-form-grid, .p2h-form-header, .pm-detail-form, .import-manual-field-grid'
         );
@@ -260,9 +264,14 @@
         return false;
     }
 
+    function isTabletPortrait() {
+        const isPortrait = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
+        return Boolean(isPortrait && window.innerWidth > MOBILE_BREAKPOINT && window.innerWidth <= 1024);
+    }
+
     function isTabletLandscape() {
         const isLandscape = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
-        return Boolean(isLandscape && window.innerWidth > MOBILE_BREAKPOINT && window.innerWidth <= 1366 && window.innerHeight > 520);
+        return Boolean(isLandscape && window.innerWidth > MOBILE_BREAKPOINT && window.innerWidth <= 1199 && window.innerHeight > 520);
     }
 
     function setDrawer(open) {
@@ -282,24 +291,25 @@
         document.body.appendChild(backdrop);
     }
 
-    let previousMobileState = null;
+    let previousViewportBucket = null;
     let desktopCollapsedPreference = false;
     try { desktopCollapsedPreference = localStorage.getItem('fleetmonitor_sidebar_collapsed') === '1'; } catch (error) { }
 
     function syncViewportMode() {
         const mobile = isMobile();
-        const tabletLandscape = isTabletLandscape();
+        const tabletCompact = isTabletPortrait() || isTabletLandscape();
+        const bucket = mobile ? 'mobile' : (tabletCompact ? 'tablet' : 'desktop');
 
-        if (mobile !== previousMobileState) {
+        if (bucket !== previousViewportBucket) {
             if (mobile) {
                 document.body.classList.remove('sidebar-collapsed');
-            } else if (tabletLandscape) {
+            } else if (tabletCompact) {
                 const hasExplicitPref = localStorage.getItem('fleetmonitor_sidebar_collapsed') !== null;
                 document.body.classList.toggle('sidebar-collapsed', hasExplicitPref ? desktopCollapsedPreference : true);
             } else {
                 document.body.classList.toggle('sidebar-collapsed', desktopCollapsedPreference);
             }
-            previousMobileState = mobile;
+            previousViewportBucket = bucket;
         }
 
         const toggle = document.getElementById('sidebarToggle');

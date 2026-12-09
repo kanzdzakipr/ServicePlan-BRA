@@ -150,6 +150,14 @@ function wo_upload_before_photo(PDO $db): never
     }
     api_require_work_order_access($db, $woId);
 
+    $rawStage = trim((string) ($_POST['stage'] ?? $_GET['stage'] ?? 'before'));
+    try {
+        $stageMeta = MechanicOfflineService::normalizePhotoStage($rawStage);
+    } catch (InvalidArgumentException $e) {
+        api_json_response(422, ['status' => 'error', 'message' => $e->getMessage()]);
+    }
+    $caption = trim((string) ($_POST['caption'] ?? ''));
+
     $file = $_FILES['photo'] ?? null;
     if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         api_json_response(422, ['status' => 'error', 'message' => 'Pilih satu foto dokumentasi yang valid.']);
@@ -178,20 +186,21 @@ function wo_upload_before_photo(PDO $db): never
         @file_put_contents($deny, "Options -Indexes\n<FilesMatch \"\\.(?:php[0-9]?|phtml|phar|cgi|pl|py|sh|shtml|asp|aspx|jsp|exe|dll|bat|cmd)$\">\n    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Deny from all\n    </IfModule>\n</FilesMatch>\n<IfModule mod_headers.c>\n    Header set X-Content-Type-Options \"nosniff\"\n</IfModule>\n<IfModule mod_php.c>\n    php_flag engine off\n</IfModule>\n<IfModule mod_php7.c>\n    php_flag engine off\n</IfModule>\n<IfModule mod_php8.c>\n    php_flag engine off\n</IfModule>\n");
     }
 
-
     $safeWoId = preg_replace('/[^A-Za-z0-9_-]/', '-', $woId) ?: 'WO';
-    $fileName = $safeWoId . '-' . bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
+    $fileName = $safeWoId . '-' . $stageMeta['slug'] . '-' . bin2hex(random_bytes(10)) . '.' . $extensions[$mime];
     $targetPath = $uploadDir . DIRECTORY_SEPARATOR . $fileName;
     if (!move_uploaded_file($tmpName, $targetPath)) {
         api_json_response(500, ['status' => 'error', 'message' => 'Foto gagal disimpan pada server.']);
     }
 
     $relativePath = 'uploads/work_orders/' . $fileName;
+    $actorUser = api_current_user();
+    $actorId = InputRevision::actorId() ?: null;
+    $actorName = trim((string) ($actorUser['full_name'] ?? $actorUser['username'] ?? 'User'));
     try {
         $db->beginTransaction();
-        $stmt = $db->prepare('UPDATE work_orders SET before_photo_url = :photo WHERE wo_id = :wo_id');
-        $stmt->execute([':photo' => $relativePath, ':wo_id' => $woId]);
-        wo_insert_timeline($db, $woId, 'DETAIL_UPDATE', null, null, 'Dokumentasi foto ditambahkan', $relativePath);
+        $photoRec = MechanicOfflineService::recordStagePhoto($db, $woId, $stageMeta['stage'], $relativePath, $actorId, $actorName, $caption !== '' ? $caption : null);
+        wo_insert_timeline($db, $woId, 'DETAIL_UPDATE', null, null, 'Foto ' . $stageMeta['label'] . ' diunggah', $relativePath);
         $db->commit();
     } catch (Throwable $error) {
         if ($db->inTransaction()) $db->rollBack();
@@ -202,8 +211,18 @@ function wo_upload_before_photo(PDO $db): never
 
     api_json_response(200, [
         'status' => 'success',
-        'message' => 'Foto dokumentasi berhasil disimpan.',
-        'data' => ['woId' => $woId, 'beforePhotoUrl' => $relativePath],
+        'message' => 'Foto ' . $stageMeta['label'] . ' berhasil disimpan.',
+        'data' => [
+            'woId' => $woId,
+            'stage' => $stageMeta['stage'],
+            'stageSlug' => $stageMeta['slug'],
+            'stageLabel' => $stageMeta['label'],
+            'photoUrl' => $relativePath,
+            'beforePhotoUrl' => $photoRec['before_photo_url'] ?? null,
+            'duringPhotoUrl' => $photoRec['during_photo_url'] ?? null,
+            'afterPhotoUrl' => $photoRec['after_photo_url'] ?? null,
+            'photoSummary' => $photoRec['photo_summary'] ?? null,
+        ],
     ]);
 }
 
@@ -218,14 +237,34 @@ switch ($method) {
             $availability = WorkOrderSupport::checkPartsAvailability($db, $items);
             api_json_response(200, ['status' => 'success', 'data' => $availability]);
         }
+        if ((string) ($_GET['action'] ?? '') === 'catalog') {
+            api_json_response(200, [
+                'status' => 'success',
+                'data' => [
+                    'cause_options' => MechanicOfflineService::CAUSE_OPTIONS,
+                    'action_options' => MechanicOfflineService::ACTION_OPTIONS,
+                    'photo_stages' => [
+                        ['key' => 'BEFORE', 'slug' => 'before', 'label' => 'Sebelum Perbaikan'],
+                        ['key' => 'DURING', 'slug' => 'during', 'label' => 'Selama Perbaikan'],
+                        ['key' => 'AFTER', 'slug' => 'after', 'label' => 'Sesudah Perbaikan'],
+                    ],
+                ],
+            ]);
+        }
         if ((string) ($_GET['action'] ?? '') === 'view-photo') {
             $woId = trim((string) ($_GET['wo_id'] ?? ''));
             if ($woId === '') api_json_response(422, ['status' => 'error', 'message' => 'ID Work Order wajib diisi.']);
             api_require_work_order_access($db, $woId);
-            $stmt = $db->prepare('SELECT before_photo_url FROM work_orders WHERE wo_id = :id LIMIT 1');
+            try {
+                $stageMeta = MechanicOfflineService::normalizePhotoStage((string) ($_GET['stage'] ?? 'before'));
+            } catch (InvalidArgumentException $e) {
+                api_json_response(422, ['status' => 'error', 'message' => $e->getMessage()]);
+            }
+            $col = $stageMeta['column'];
+            $stmt = $db->prepare("SELECT {$col} FROM work_orders WHERE wo_id = :id LIMIT 1");
             $stmt->execute([':id' => $woId]);
             $photoPath = (string) $stmt->fetchColumn();
-            if ($photoPath === '') api_json_response(404, ['status' => 'error', 'message' => 'Foto tidak ditemukan pada Work Order ini.']);
+            if ($photoPath === '') api_json_response(404, ['status' => 'error', 'message' => 'Foto ' . $stageMeta['label'] . ' tidak ditemukan pada Work Order ini.']);
             $base = realpath(dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'work_orders');
             $path = realpath(dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $photoPath));
             if (!$base || !$path || !str_starts_with($path, $base . DIRECTORY_SEPARATOR) || !is_file($path)) {
@@ -242,6 +281,7 @@ switch ($method) {
 
         $scope = api_location_scope_clause('a', 'wo_list_location_id');
         $select = "SELECT w.*, a.asset_code, a.category AS asset_category,
+                          u_sup.full_name AS verification_supervisor_name,
                           TIMESTAMPDIFF(MINUTE, w.reported_at, COALESCE(w.closed_at, NOW())) AS handling_duration_minutes,
                           (SELECT rwi.report_id FROM report_work_order_integrations rwi
                            WHERE rwi.work_order_id = w.wo_id AND rwi.reversed_at IS NULL
@@ -254,7 +294,8 @@ switch ($method) {
                            WHERE rwi.work_order_id = w.wo_id AND rwi.reversed_at IS NULL
                            ORDER BY rwi.integration_id DESC LIMIT 1) AS source_report_number
                    FROM work_orders w
-                   INNER JOIN assets a ON w.asset_id = a.asset_id";
+                   INNER JOIN assets a ON w.asset_id = a.asset_id
+                   LEFT JOIN users u_sup ON u_sup.user_id = w.verification_supervisor_id";
 
         if (isset($_GET['id'])) {
             $sql = $select . ' WHERE w.wo_id = :id';
@@ -281,6 +322,8 @@ switch ($method) {
             } catch (Throwable $e) {
                 $result['support'] = null;
             }
+            $result['mechanics_structured'] = MechanicOfflineService::getWorkOrderMechanics($db, (string) $_GET['id'], $result);
+            $result['photo_summary'] = MechanicOfflineService::checkStructuredPhotos($result);
         } else {
             $sql = $select;
             if ($scope['sql'] !== '') $sql .= ' WHERE ' . $scope['sql'];
@@ -309,6 +352,34 @@ switch ($method) {
     case 'POST':
         if ((string) ($_GET['action'] ?? '') === 'upload-photo') {
             wo_upload_before_photo($db);
+        }
+        if ((string) ($_GET['action'] ?? '') === 'verify-close') {
+            AuthMiddleware::checkAccess('wo', 'A');
+            $payload = json_decode((string) file_get_contents('php://input'), true);
+            if (!is_array($payload)) {
+                api_json_response(400, ['status' => 'error', 'message' => 'Body JSON tidak valid.']);
+            }
+            $woId = trim((string) ($payload['wo_id'] ?? $payload['woId'] ?? ''));
+            if ($woId === '') {
+                api_json_response(422, ['status' => 'error', 'message' => 'wo_id wajib diisi.']);
+            }
+            api_require_work_order_access($db, $woId);
+            $decision = strtoupper(trim((string) ($payload['decision'] ?? 'APPROVE')));
+            $notes = trim((string) ($payload['notes'] ?? $payload['reason'] ?? ''));
+            $actorUser = api_current_user();
+            $actorId = InputRevision::actorId() ?: 0;
+            $actorName = trim((string) ($actorUser['full_name'] ?? $actorUser['username'] ?? 'Supervisor'));
+            try {
+                if ($decision === 'REJECT') {
+                    $res = MechanicOfflineService::rejectVerification($db, $woId, $notes, $actorId, $actorName);
+                    api_json_response(200, ['status' => 'success', 'message' => 'Verifikasi WO ditolak dan dikembalikan ke In Progress.', 'data' => $res]);
+                }
+                $requirePhotos = !array_key_exists('require_photos', $payload) || !empty($payload['require_photos']);
+                $res = MechanicOfflineService::verifyAndClose($db, $woId, $notes, $actorId, $actorName, $requirePhotos);
+                api_json_response(200, ['status' => 'success', 'message' => 'Work Order berhasil diverifikasi atasan dan ditutup.', 'data' => $res]);
+            } catch (InvalidArgumentException $e) {
+                api_json_response(422, ['status' => 'error', 'message' => $e->getMessage()]);
+            }
         }
         if ((string) ($_GET['action'] ?? '') === 'check-parts-stock') {
             AuthMiddleware::checkAccess('wo', 'R');
@@ -417,6 +488,7 @@ switch ($method) {
             }
 
             $mechNorm = MechanicOfflineService::normalizeMechanics($data);
+            $causeAction = MechanicOfflineService::validateCauseAndAction($data, [], false);
             $targetLocked = !empty($ticket['estimated_completion_at']) ? 1 : 0;
 
             $stmt = $db->prepare(
@@ -455,10 +527,10 @@ switch ($method) {
                 ':mechanic' => $mechNorm['assigned_mechanic'] !== 'Belum ada PIC' ? $mechNorm['assigned_mechanic'] : $ticket['assigned_mechanic'],
                 ':mechanics_json' => $mechNorm['mechanics_list'] !== [] ? $mechNorm['assigned_mechanics_json'] : $ticket['assigned_mechanics_json'],
                 ':lead_mechanic' => $mechNorm['lead_mechanic'],
-                ':root_cause' => trim((string) ($data['root_cause'] ?? '')) ?: null,
-                ':repair_action' => trim((string) ($data['repair_action'] ?? '')) ?: null,
-                ':cause_category' => trim((string) ($data['cause_category'] ?? '')) ?: null,
-                ':action_category' => trim((string) ($data['action_category'] ?? '')) ?: null,
+                ':root_cause' => $causeAction['root_cause'] !== '' ? $causeAction['root_cause'] : null,
+                ':repair_action' => $causeAction['repair_action'] !== '' ? $causeAction['repair_action'] : null,
+                ':cause_category' => $causeAction['cause_category'],
+                ':action_category' => $causeAction['action_category'],
                 ':is_downtime' => !empty($ticket['is_downtime']) ? 1 : 0,
                 ':is_forced_operation' => !empty($ticket['is_forced_operation']) ? 1 : 0,
                 ':mitigation_action' => $ticket['mitigation_action'],
@@ -469,6 +541,9 @@ switch ($method) {
                 ':target_locked_at' => $targetLocked ? date('Y-m-d H:i:s') : null,
                 ':jo_number' => trim((string) ($data['jo_number'] ?? '')) ?: null,
             ]);
+            if ($mechNorm['mechanics_structured'] !== []) {
+                MechanicOfflineService::syncWorkOrderMechanics($db, (string) $data['wo_id'], $mechNorm['mechanics_structured']);
+            }
             $assetUpdate = $db->prepare(
                 'UPDATE assets
                  SET status = :status,
@@ -814,17 +889,55 @@ switch ($method) {
                 }
             }
 
-            if (isset($data['assigned_mechanics']) && is_array($data['assigned_mechanics'])) {
-                $data['assigned_mechanic'] = trim(implode(', ', array_filter(array_map('trim', $data['assigned_mechanics']))));
+            $hasMechPayload = array_key_exists('assigned_mechanics', $data)
+                || array_key_exists('assignedMechanics', $data)
+                || array_key_exists('lead_mechanic', $data)
+                || array_key_exists('leadMechanic', $data);
+            $putMechNorm = null;
+            if ($hasMechPayload) {
+                $putMechNorm = MechanicOfflineService::normalizeMechanics([
+                    'assigned_mechanics' => $data['assigned_mechanics'] ?? $data['assignedMechanics'] ?? $current['assigned_mechanics_json'] ?? $current['assigned_mechanic'] ?? [],
+                    'lead_mechanic' => $data['lead_mechanic'] ?? $data['leadMechanic'] ?? $current['lead_mechanic'] ?? '',
+                ]);
+                $data['assigned_mechanic'] = $putMechNorm['assigned_mechanic'];
+                $data['assigned_mechanics'] = $putMechNorm['mechanics_list'];
+            }
+
+            $putCauseAction = null;
+            if (
+                array_key_exists('cause_category', $data) || array_key_exists('causeCategory', $data)
+                || array_key_exists('action_category', $data) || array_key_exists('actionCategory', $data)
+                || array_key_exists('root_cause', $data) || array_key_exists('rootCause', $data)
+                || array_key_exists('repair_action', $data) || array_key_exists('repairAction', $data)
+            ) {
+                $putCauseAction = MechanicOfflineService::validateCauseAndAction($data, $current, false);
+                $data['root_cause'] = $putCauseAction['root_cause'];
+                $data['repair_action'] = $putCauseAction['repair_action'];
             }
 
             $fields = [];
             $params = [':id' => $id];
-            foreach (['priority', 'assigned_mechanic', 'issue_description', 'downtime_minutes', 'root_cause', 'repair_action'] as $field) {
+            foreach (['priority', 'assigned_mechanic', 'issue_description', 'downtime_minutes', 'root_cause', 'repair_action', 'during_photo_url', 'after_photo_url', 'progress_percent'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $fields[] = "{$field} = :{$field}";
                     $params[":{$field}"] = is_string($data[$field]) ? trim($data[$field]) : $data[$field];
                 }
+            }
+            if ($putCauseAction !== null) {
+                if (array_key_exists('cause_category', $data) || array_key_exists('causeCategory', $data)) {
+                    $fields[] = 'cause_category = :cause_category';
+                    $params[':cause_category'] = $putCauseAction['cause_category'];
+                }
+                if (array_key_exists('action_category', $data) || array_key_exists('actionCategory', $data)) {
+                    $fields[] = 'action_category = :action_category';
+                    $params[':action_category'] = $putCauseAction['action_category'];
+                }
+            }
+            if ($putMechNorm !== null) {
+                $fields[] = 'lead_mechanic = :lead_mechanic';
+                $params[':lead_mechanic'] = $putMechNorm['lead_mechanic'];
+                $fields[] = 'assigned_mechanics_json = :assigned_mechanics_json_b4';
+                $params[':assigned_mechanics_json_b4'] = $putMechNorm['assigned_mechanics_json'];
             }
             if (isset($data['priority'])) {
                 $params[':priority'] = wo_validate_enum('prioritas', (string) $data['priority'], WO_PRIORITIES);
@@ -902,7 +1015,13 @@ switch ($method) {
 
             $mergedRootCause = trim((string) ($data['root_cause'] ?? $current['root_cause'] ?? ''));
             $mergedMechanic = trim((string) ($data['assigned_mechanic'] ?? $current['assigned_mechanic'] ?? ''));
+            if ($newStatus === 'Testing') {
+                $fields[] = "verification_status = 'PENDING'";
+                $fields[] = 'verification_rejected_reason = NULL';
+            }
             if ($newStatus === 'Closed') {
+                // Validate cause/action LAINNYA rule when closing
+                MechanicOfflineService::validateCauseAndAction($data, $current, false);
                 if ($mergedRootCause === '') {
                     $db->rollBack();
                     api_json_response(422, ['status' => 'error', 'message' => 'Penyebab kerusakan wajib diisi sebelum WO ditutup.']);
@@ -910,6 +1029,28 @@ switch ($method) {
                 if ($mergedMechanic === '' || in_array($mergedMechanic, ['Belum ada PIC', 'Pending'], true)) {
                     $db->rollBack();
                     api_json_response(422, ['status' => 'error', 'message' => 'Mekanik penanggung jawab wajib dipilih sebelum WO ditutup.']);
+                }
+                if (!empty($data['require_structured_photos'])) {
+                    $photoCheck = MechanicOfflineService::checkStructuredPhotos([
+                        'before_photo_url' => $data['before_photo_url'] ?? $current['before_photo_url'] ?? '',
+                        'during_photo_url' => $data['during_photo_url'] ?? $current['during_photo_url'] ?? '',
+                        'after_photo_url' => $data['after_photo_url'] ?? $current['after_photo_url'] ?? '',
+                    ]);
+                    if (!$photoCheck['complete']) {
+                        $db->rollBack();
+                        api_json_response(422, [
+                            'status' => 'error',
+                            'message' => 'Foto terstruktur 3 tahapan (Sebelum, Selama, Sesudah) wajib lengkap sebelum WO ditutup. Kurang: ' . implode(', ', $photoCheck['missing']) . '.',
+                            'missing_photos' => $photoCheck['missing'],
+                        ]);
+                    }
+                    $fields[] = "verification_status = 'VERIFIED'";
+                    $fields[] = 'verification_rejected_reason = NULL';
+                    $fields[] = 'verification_supervisor_id = :verif_sup_id';
+                    $fields[] = 'supervisor_verified_at = NOW()';
+                    $fields[] = 'supervisor_verification_notes = :verif_sup_notes';
+                    $params[':verif_sup_id'] = InputRevision::actorId() ?: null;
+                    $params[':verif_sup_notes'] = trim((string) ($data['supervisor_verification_notes'] ?? 'Diverifikasi & ditutup atasan'));
                 }
             }
 
@@ -938,6 +1079,10 @@ switch ($method) {
 
             $stmt = $db->prepare('UPDATE work_orders SET ' . implode(', ', array_unique($fields)) . ' WHERE wo_id = :id');
             $stmt->execute($params);
+
+            if ($putMechNorm !== null && $putMechNorm['mechanics_structured'] !== []) {
+                MechanicOfflineService::syncWorkOrderMechanics($db, $id, $putMechNorm['mechanics_structured']);
+            }
 
             if ($isOwnerRevision) {
                 $afterStmt = $db->prepare('SELECT * FROM work_orders WHERE wo_id = :id');

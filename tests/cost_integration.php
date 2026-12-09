@@ -89,10 +89,11 @@ testAssert($dtRow !== null, "Asset DT-00049 is present in cost summary");
 testAssert($dtRow['totalActiveCost'] >= 18350000.0, "DT-00049 has cumulative cost >= 18,350,000");
 
 // TEST 5: Create New Transaction (WO Linked)
+$wo101AssetId = (string) ($db->query("SELECT asset_id FROM work_orders WHERE wo_id = 'WO-26-101'")->fetchColumn() ?: 'DT-00049');
 $testUser = ['id' => 1, 'username' => 'qa_user', 'full_name' => 'QA Tester'];
 $createdWo = CostLedger::createTransaction($db, [
     'cost_code' => 'QA-BRIAN-CST-01',
-    'asset_id' => 'DT-00049',
+    'asset_id' => $wo101AssetId,
     'wo_id' => 'WO-26-101',
     'cost_category' => 'Sparepart',
     'description' => 'QA Test - Pembelian O-Ring & Packing Kopling',

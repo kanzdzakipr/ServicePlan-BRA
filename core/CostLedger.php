@@ -549,4 +549,373 @@ final class CostLedger
             'items' => $items,
         ];
     }
+
+    /**
+     * Batch B7: Dynamic Finance Panels (Ranking Biaya per Alat, Ranking Dump Truck,
+     * Sewa Alat Eksternal, Perbandingan Vendor) driven completely by MySQL queries.
+     */
+    public static function getDynamicFinancePanels(PDO $db, array $filters = [], ?int $locationId = null): array
+    {
+        $where = ['c.reversed_at IS NULL'];
+        $params = [];
+
+        if ($locationId !== null) {
+            $where[] = 'a.current_location_id = :loc_id';
+            $params[':loc_id'] = $locationId;
+        }
+        $project = trim((string) ($filters['project'] ?? ''));
+        if ($project !== '' && strtoupper($project) !== 'ALL') {
+            $where[] = '(a.project_name = :proj OR l.location_name = :proj_loc)';
+            $params[':proj'] = $project;
+            $params[':proj_loc'] = $project;
+        }
+        $locFilter = trim((string) ($filters['location'] ?? ''));
+        if ($locFilter !== '' && strtoupper($locFilter) !== 'ALL') {
+            $where[] = '(l.location_name LIKE :loc_like OR a.project_name LIKE :loc_proj_like OR a.raw_location_notes LIKE :loc_raw_like)';
+            $params[':loc_like'] = '%' . $locFilter . '%';
+            $params[':loc_proj_like'] = '%' . $locFilter . '%';
+            $params[':loc_raw_like'] = '%' . $locFilter . '%';
+        }
+        $year = trim((string) ($filters['year'] ?? ''));
+        if ($year !== '' && strtoupper($year) !== 'ALL' && preg_match('/^\d{4}$/', $year)) {
+            $where[] = 'YEAR(c.transaction_date) = :yr';
+            $params[':yr'] = (int) $year;
+        }
+        $startDate = trim((string) ($filters['start_date'] ?? ''));
+        if ($startDate !== '') {
+            $where[] = 'c.transaction_date >= :start_dt';
+            $params[':start_dt'] = $startDate;
+        }
+        $endDate = trim((string) ($filters['end_date'] ?? ''));
+        if ($endDate !== '') {
+            $where[] = 'c.transaction_date <= :end_dt';
+            $params[':end_dt'] = $endDate;
+        }
+        $costCategory = trim((string) ($filters['cost_category'] ?? ''));
+        if ($costCategory !== '' && strtoupper($costCategory) !== 'ALL') {
+            $where[] = 'c.cost_category = :cost_cat';
+            $params[':cost_cat'] = $costCategory;
+        }
+
+        $whereSql = implode(' AND ', $where);
+        $palette = ['#2563eb', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ef4444', '#64748b'];
+
+        // 1. Category Rollup
+        $catSql = "SELECT
+                       COALESCE(NULLIF(TRIM(a.category), ''), 'Lainnya / Non-Equipment') AS category_name,
+                       COUNT(DISTINCT a.asset_id) AS unit_count,
+                       COUNT(c.transaction_id) AS tx_count,
+                       COALESCE(SUM(c.amount), 0) AS total_cost
+                   FROM asset_cost_transactions c
+                   INNER JOIN assets a ON a.asset_id = c.asset_id
+                   LEFT JOIN locations l ON l.location_id = a.current_location_id
+                   WHERE {$whereSql}
+                   GROUP BY category_name
+                   ORDER BY total_cost DESC";
+        $catStmt = $db->prepare($catSql);
+        $catStmt->execute($params);
+        $catRows = $catStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $grandTotal = 0.0;
+        foreach ($catRows as $cr) {
+            $grandTotal += (float) $cr['total_cost'];
+        }
+        $groups = [];
+        foreach ($catRows as $idx => $cr) {
+            $tot = (float) $cr['total_cost'];
+            $groups[] = [
+                'name' => (string) $cr['category_name'],
+                'units' => (int) $cr['unit_count'],
+                'txCount' => (int) $cr['tx_count'],
+                'total' => $tot,
+                'pct' => $grandTotal > 0 ? round(($tot / $grandTotal) * 100, 2) : 0.0,
+                'color' => $palette[$idx % count($palette)],
+            ];
+        }
+
+        // 2. Per-Unit Cost Ranking (Top 5 per Category + Dump Truck Ranking)
+        $unitSql = "SELECT
+                        a.asset_id,
+                        COALESCE(NULLIF(TRIM(a.asset_code), ''), a.asset_id) AS asset_code,
+                        COALESCE(NULLIF(TRIM(a.make_model), ''), a.asset_id) AS make_model,
+                        COALESCE(NULLIF(TRIM(a.category), ''), 'Lainnya') AS category_name,
+                        COALESCE(NULLIF(TRIM(a.license_plate), ''), NULLIF(TRIM(a.serial_number), ''), '-') AS ident_ref,
+                        COALESCE(a.year_manufacture, 0) AS year_manufacture,
+                        COALESCE(l.location_name, a.project_name, '-') AS area_name,
+                        COUNT(c.transaction_id) AS tx_count,
+                        COALESCE(SUM(c.amount), 0) AS total_cost,
+                        COALESCE(SUM(CASE WHEN LOWER(c.description) LIKE '%ban%' OR LOWER(c.description) LIKE '%tire%' THEN c.amount ELSE 0 END), 0) AS tire_cost,
+                        COALESCE(SUM(CASE WHEN YEAR(c.transaction_date) = 2026 THEN c.amount ELSE 0 END), 0) AS cost_2026,
+                        MIN(c.transaction_date) AS first_tx_date,
+                        MAX(c.transaction_date) AS last_tx_date
+                    FROM asset_cost_transactions c
+                    INNER JOIN assets a ON a.asset_id = c.asset_id
+                    LEFT JOIN locations l ON l.location_id = a.current_location_id
+                    WHERE {$whereSql}
+                    GROUP BY a.asset_id, a.asset_code, a.make_model, a.category, a.license_plate, a.serial_number, a.year_manufacture, l.location_name, a.project_name
+                    ORDER BY total_cost DESC";
+        $unitStmt = $db->prepare($unitSql);
+        $unitStmt->execute($params);
+        $unitRows = $unitStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $perCatCounts = [];
+        $top5PerCategory = [];
+        $dtRanking = [];
+        $dtGrandTotal = 0.0;
+        $dtTireTotal = 0.0;
+        $dtNonTireTotal = 0.0;
+        $curYear = (int) date('Y');
+
+        foreach ($unitRows as $ur) {
+            $cat = (string) $ur['category_name'];
+            $perCatCounts[$cat] = ($perCatCounts[$cat] ?? 0) + 1;
+            if ($perCatCounts[$cat] <= 5) {
+                $top5PerCategory[] = [
+                    'cat' => $cat,
+                    'assetId' => (string) $ur['asset_id'],
+                    'code' => (string) $ur['asset_code'],
+                    'name' => (string) $ur['make_model'],
+                    'sn' => (string) $ur['ident_ref'],
+                    'area' => (string) $ur['area_name'],
+                    'txCount' => (int) $ur['tx_count'],
+                    'cost' => (float) $ur['total_cost'],
+                ];
+            }
+
+            $isDt = stripos($cat, 'dump') !== false
+                || stripos((string) $ur['asset_code'], 'DT') === 0
+                || stripos((string) $ur['asset_id'], 'DT-') === 0;
+            if ($isDt) {
+                $total = (float) $ur['total_cost'];
+                $tire = (float) $ur['tire_cost'];
+                $nonTire = max(0.0, $total - $tire);
+                $yrMfg = (int) $ur['year_manufacture'];
+                $ageMonths = $yrMfg > 1990 ? max(1, ($curYear - $yrMfg) * 12) : 12;
+                $dtGrandTotal += $total;
+                $dtTireTotal += $tire;
+                $dtNonTireTotal += $nonTire;
+                $dtRanking[] = [
+                    'rank' => count($dtRanking) + 1,
+                    'assetId' => (string) $ur['asset_id'],
+                    'nopol' => trim((string) $ur['ident_ref'] . ' (' . (string) $ur['asset_code'] . ')'),
+                    'year' => $yrMfg > 0 ? $yrMfg : '-',
+                    'tire' => $tire,
+                    'nonTire' => $nonTire,
+                    'total' => $total,
+                    'cost2026' => (float) $ur['cost_2026'],
+                    'age' => $ageMonths,
+                    'avg' => round($total / $ageMonths, 0),
+                ];
+            }
+        }
+
+        // 3. External Rentals (Sewa Alat Eksternal from External cost transactions + active leasing/rental records)
+        $extSql = "SELECT
+                       c.transaction_id,
+                       c.cost_code,
+                       c.asset_id,
+                       COALESCE(NULLIF(TRIM(a.make_model), ''), a.asset_code, c.asset_id) AS asset_label,
+                       COALESCE(l.location_name, a.project_name, '-') AS area_name,
+                       COALESCE(NULLIF(TRIM(c.vendor_name), ''), 'Vendor Eksternal') AS vendor_name,
+                       c.description,
+                       c.reference_no,
+                       c.amount,
+                       c.transaction_date
+                   FROM asset_cost_transactions c
+                   INNER JOIN assets a ON a.asset_id = c.asset_id
+                   LEFT JOIN locations l ON l.location_id = a.current_location_id
+                   WHERE {$whereSql} AND c.cost_category = 'External'
+                   ORDER BY c.transaction_date DESC, c.transaction_id DESC
+                   LIMIT 100";
+        $extStmt = $db->prepare($extSql);
+        $extStmt->execute($params);
+        $extRows = $extStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $rentals = [];
+        $rentalsTotalT1 = 0.0;
+        $rentalsTotalT2 = 0.0;
+        foreach ($extRows as $er) {
+            $amt = (float) $er['amount'];
+            $rentalsTotalT1 += $amt;
+            $rentals[] = [
+                'source' => 'cost_ledger',
+                'type' => trim((string) $er['asset_label'] . ' (' . (string) $er['area_name'] . ')'),
+                'vendor' => (string) $er['vendor_name'],
+                'description' => (string) $er['description'],
+                'referenceNo' => (string) ($er['reference_no'] ?? $er['cost_code']),
+                'date' => (string) $er['transaction_date'],
+                't1' => $amt,
+                't2' => 0.0,
+                'status' => 'Tercatat',
+            ];
+        }
+
+        // Fallback/supplement with active asset_leasing_contracts when External ledger has few rows
+        if (count($rentals) < 10) {
+            try {
+                $leaseSql = "SELECT
+                                 lc.lender_name,
+                                 COALESCE(NULLIF(TRIM(lc.equipment_desc), ''), NULLIF(TRIM(lc.source_unit_code), ''), 'Kontrak Pembiayaan') AS equipment_desc,
+                                 lc.monthly_installment_3yr,
+                                 lc.monthly_installment_5yr,
+                                 lc.is_paid_off,
+                                 lc.tenor_months,
+                                 COALESCE(a.project_name, l.location_name, 'Armada') AS area_name
+                             FROM asset_leasing_contracts lc
+                             LEFT JOIN assets a ON a.asset_id = lc.asset_id
+                             LEFT JOIN locations l ON l.location_id = a.current_location_id
+                             WHERE COALESCE(lc.monthly_installment_3yr, 0) > 0";
+                $lParams = [];
+                if ($locationId !== null) {
+                    $leaseSql .= ' AND a.current_location_id = :l_loc_id';
+                    $lParams[':l_loc_id'] = $locationId;
+                }
+                if ($project !== '' && strtoupper($project) !== 'ALL') {
+                    $leaseSql .= ' AND (a.project_name = :l_proj OR l.location_name = :l_proj2)';
+                    $lParams[':l_proj'] = $project;
+                    $lParams[':l_proj2'] = $project;
+                }
+                $leaseSql .= ' ORDER BY lc.monthly_installment_3yr DESC LIMIT 15';
+                $lStmt = $db->prepare($leaseSql);
+                $lStmt->execute($lParams);
+                foreach ($lStmt->fetchAll(PDO::FETCH_ASSOC) as $lr) {
+                    $amt3 = (float) ($lr['monthly_installment_3yr'] ?? 0);
+                    $amt5 = (float) ($lr['monthly_installment_5yr'] ?? 0);
+                    $rentalsTotalT1 += $amt3;
+                    $rentalsTotalT2 += $amt5;
+                    $rentals[] = [
+                        'source' => 'leasing_contract',
+                        'type' => trim((string) $lr['equipment_desc'] . ' (' . (string) $lr['area_name'] . ')'),
+                        'vendor' => (string) ($lr['lender_name'] ?: 'Lembaga Pembiayaan'),
+                        'description' => 'Cicilan 3Th vs 5Th (' . ((int) ($lr['tenor_months'] ?? 0)) . ' bln)',
+                        'referenceNo' => 'LEASING',
+                        'date' => '-',
+                        't1' => $amt3,
+                        't2' => $amt5,
+                        'status' => ((int) ($lr['is_paid_off'] ?? 0)) === 1 ? 'Lunas' : 'Aktif',
+                    ];
+                }
+            } catch (Throwable $e) {
+                // Table asset_leasing_contracts optional
+            }
+        }
+
+        // 4. Vendor Price & Spend Comparison (from asset_cost_transactions + purchase_orders/items)
+        $vendSql = "SELECT
+                        COALESCE(NULLIF(TRIM(c.vendor_name), ''), 'Vendor Tidak Tercatat') AS vendor_name,
+                        c.cost_category,
+                        GROUP_CONCAT(DISTINCT LEFT(c.description, 45) ORDER BY c.transaction_date DESC SEPARATOR '; ') AS sample_items,
+                        COALESCE(GROUP_CONCAT(DISTINCT COALESCE(l.location_name, a.project_name) SEPARATOR ', '), '-') AS coverage_area,
+                        COUNT(c.transaction_id) AS tx_count,
+                        COUNT(DISTINCT c.asset_id) AS unit_count,
+                        AVG(c.amount) AS avg_amount,
+                        MIN(c.amount) AS min_amount,
+                        MAX(c.amount) AS max_amount,
+                        SUM(c.amount) AS total_spend
+                    FROM asset_cost_transactions c
+                    INNER JOIN assets a ON a.asset_id = c.asset_id
+                    LEFT JOIN locations l ON l.location_id = a.current_location_id
+                    WHERE {$whereSql} AND COALESCE(TRIM(c.vendor_name), '') <> ''
+                    GROUP BY vendor_name, c.cost_category
+                    ORDER BY total_spend DESC";
+        $vendStmt = $db->prepare($vendSql);
+        $vendStmt->execute($params);
+        $vendRows = $vendStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $vendors = [];
+        $vendorCategories = [];
+        foreach ($vendRows as $vr) {
+            $catKey = strtoupper((string) $vr['cost_category']);
+            $itemsTxt = (string) ($vr['sample_items'] ?? '-');
+            if (stripos($itemsTxt, 'ban') !== false || stripos($itemsTxt, 'tire') !== false) {
+                $displayCat = 'BAN';
+            } elseif (stripos($itemsTxt, 'oli') !== false || stripos($itemsTxt, 'pelumas') !== false || stripos($itemsTxt, 'grease') !== false) {
+                $displayCat = 'OLI';
+            } else {
+                $displayCat = $catKey;
+            }
+            $vendorCategories[$displayCat] = true;
+            $txCount = (int) $vr['tx_count'];
+            $vendors[] = [
+                'category' => $displayCat,
+                'rawCategory' => (string) $vr['cost_category'],
+                'vendor' => (string) $vr['vendor_name'],
+                'item' => mb_strlen($itemsTxt) > 90 ? (mb_substr($itemsTxt, 0, 87) . '...') : $itemsTxt,
+                'area' => (string) ($vr['coverage_area'] ?: '-'),
+                'price' => round((float) $vr['avg_amount'], 0),
+                'minPrice' => round((float) $vr['min_amount'], 0),
+                'maxPrice' => round((float) $vr['max_amount'], 0),
+                'totalSpend' => round((float) $vr['total_spend'], 0),
+                'txCount' => $txCount,
+                'unitCount' => (int) $vr['unit_count'],
+                'top' => "{$txCount} transaksi • {$vr['unit_count']} unit • Total Rp " . number_format((float) $vr['total_spend'], 0, ',', '.'),
+                'status' => $txCount >= 3 ? 'Vendor Utama' : 'Aktif',
+            ];
+        }
+
+        // Also pull PO item quotes if purchase_orders/purchase_order_items have rows
+        try {
+            $poSql = "SELECT
+                          COALESCE(NULLIF(TRIM(po.vendor), ''), 'Vendor PO') AS vendor_name,
+                          COALESCE(NULLIF(TRIM(po.project), ''), '-') AS area_name,
+                          poi.part_number,
+                          poi.description,
+                          poi.unit_price,
+                          poi.qty,
+                          po.status
+                      FROM purchase_order_items poi
+                      INNER JOIN purchase_orders po ON po.ppb_id = poi.ppb_id
+                      WHERE UPPER(COALESCE(po.status, '')) NOT IN ('CANCELLED', 'VOID')
+                      ORDER BY po.quote_date DESC, poi.item_id DESC
+                      LIMIT 50";
+            foreach ($db->query($poSql)->fetchAll(PDO::FETCH_ASSOC) as $pr) {
+                $desc = trim((string) ($pr['part_number'] ? ($pr['part_number'] . ' - ') : '') . (string) ($pr['description'] ?? ''));
+                $cat = (stripos($desc, 'ban') !== false || stripos($desc, 'tire') !== false) ? 'BAN' : ((stripos($desc, 'oli') !== false || stripos($desc, 'oil') !== false) ? 'OLI' : 'PO_SPAREPART');
+                $vendorCategories[$cat] = true;
+                $vendors[] = [
+                    'category' => $cat,
+                    'rawCategory' => 'PO',
+                    'vendor' => (string) $pr['vendor_name'],
+                    'item' => $desc ?: 'Item PO',
+                    'area' => (string) $pr['area_name'],
+                    'price' => round((float) ($pr['unit_price'] ?? 0), 0),
+                    'minPrice' => round((float) ($pr['unit_price'] ?? 0), 0),
+                    'maxPrice' => round((float) ($pr['unit_price'] ?? 0), 0),
+                    'totalSpend' => round((float) ($pr['unit_price'] ?? 0) * (float) ($pr['qty'] ?? 1), 0),
+                    'txCount' => 1,
+                    'unitCount' => 1,
+                    'top' => 'Sumber Purchase Order (' . (string) ($pr['status'] ?? 'PO') . ')',
+                    'status' => 'PO Terverifikasi',
+                ];
+            }
+        } catch (Throwable $e) {
+            // Optional PO tables
+        }
+
+        return [
+            'source' => 'database:dynamic_finance_panels',
+            'fleetRekap' => [
+                'grandTotal' => $grandTotal,
+                'groups' => $groups,
+                'top5PerCategory' => $top5PerCategory,
+                'rentals' => $rentals,
+                'rentalsTotalT1' => $rentalsTotalT1,
+                'rentalsTotalT2' => $rentalsTotalT2,
+                'rentalsGrandTotal' => $rentalsTotalT1 + $rentalsTotalT2,
+            ],
+            'dtRanking' => [
+                'unitCount' => count($dtRanking),
+                'grandTotal' => $dtGrandTotal,
+                'tireTotal' => $dtTireTotal,
+                'nonTireTotal' => $dtNonTireTotal,
+                'tirePct' => $dtGrandTotal > 0 ? round(($dtTireTotal / $dtGrandTotal) * 100, 1) : 0.0,
+                'nonTirePct' => $dtGrandTotal > 0 ? round(($dtNonTireTotal / $dtGrandTotal) * 100, 1) : 0.0,
+                'rows' => $dtRanking,
+            ],
+            'vendorComparison' => [
+                'categories' => array_keys($vendorCategories),
+                'rows' => $vendors,
+            ],
+        ];
+    }
 }

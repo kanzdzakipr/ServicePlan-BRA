@@ -17,15 +17,28 @@ if (!in_array($alias, ['WO', 'JO'], true)) {
 }
 api_require_work_order_access($db, $woId);
 
-$stmt = $db->prepare('SELECT w.*, a.asset_code, a.make_model AS asset_name FROM work_orders w INNER JOIN assets a ON a.asset_id = w.asset_id WHERE w.wo_id = :id LIMIT 1');
+require_once dirname(__DIR__) . '/core/MechanicOfflineService.php';
+$stmt = $db->prepare('SELECT w.*, a.asset_code, a.make_model AS asset_name, u_sup.full_name AS verification_supervisor_name FROM work_orders w INNER JOIN assets a ON a.asset_id = w.asset_id LEFT JOIN users u_sup ON u_sup.user_id = w.verification_supervisor_id WHERE w.wo_id = :id LIMIT 1');
 $stmt->execute([':id' => $woId]);
 $wo = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$wo) api_json_response(404, ['status' => 'error', 'message' => 'Work Order tidak ditemukan.']);
 
 $esc = static fn($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $title = $alias === 'JO' ? 'Job Order' : 'Work Order';
-$photo = (string) ($wo['before_photo_url'] ?? '');
-$safePhoto = preg_match('~^uploads/work_orders/[A-Za-z0-9_-]+\.(?:jpg|png|webp)$~i', $photo) ? '../' . $photo : null;
+$safePhotoUrl = static function (?string $p): ?string {
+    $p = (string) ($p ?? '');
+    return preg_match('~^uploads/work_orders/[A-Za-z0-9_-]+\.(?:jpg|png|webp)$~i', $p) ? '../' . $p : null;
+};
+$stagePhotos = [
+    'Foto Sebelum Perbaikan' => $safePhotoUrl($wo['before_photo_url'] ?? ''),
+    'Foto Selama Perbaikan' => $safePhotoUrl($wo['during_photo_url'] ?? ''),
+    'Foto Sesudah Perbaikan' => $safePhotoUrl($wo['after_photo_url'] ?? ''),
+];
+$causeLabel = $wo['cause_category'] ? (MechanicOfflineService::CAUSE_OPTIONS[$wo['cause_category']] ?? $wo['cause_category']) : null;
+$actionLabel = $wo['action_category'] ? (MechanicOfflineService::ACTION_OPTIONS[$wo['action_category']] ?? $wo['action_category']) : null;
+$verifText = !empty($wo['supervisor_verified_at'])
+    ? ('Diverifikasi oleh ' . ($wo['verification_supervisor_name'] ?: ('User #' . $wo['verification_supervisor_id'])) . ' pada ' . $wo['supervisor_verified_at'] . (!empty($wo['supervisor_verification_notes']) ? ' — ' . $wo['supervisor_verification_notes'] : ''))
+    : (($wo['verification_status'] ?? '') === 'REJECTED' ? ('Ditolak: ' . ($wo['verification_rejected_reason'] ?? '-')) : 'Belum diverifikasi');
 $fields = [
     'ID database (tetap)' => $wo['wo_id'],
     'Unit' => $wo['asset_id'] . ' / ' . ($wo['asset_code'] ?? ''),
@@ -38,13 +51,17 @@ $fields = [
     'HM/KM saat laporan' => $wo['current_hm_km'],
     'Waktu trouble' => $wo['trouble_at'],
     'Lokasi kejadian' => $wo['raw_location'],
-    'PIC mekanik' => $wo['assigned_mechanic'],
+    'Lead Mechanic' => $wo['lead_mechanic'] ?? '-',
+    'Tim PIC mekanik' => $wo['assigned_mechanic'],
     'Operasi bersyarat' => !empty($wo['is_forced_operation']) ? 'Ya' : 'Tidak',
     'Mitigasi' => $wo['mitigation_action'],
     'Estimasi selesai' => $wo['estimated_completion_at'],
     'Keluhan/kerusakan' => $wo['issue_description'],
-    'Penyebab' => $wo['root_cause'],
-    'Tindakan' => $wo['repair_action'],
+    'Kategori penyebab' => $causeLabel,
+    'Keterangan penyebab' => $wo['root_cause'],
+    'Kategori tindakan' => $actionLabel,
+    'Keterangan tindakan' => $wo['repair_action'],
+    'Verifikasi atasan' => $verifText,
     'Dilaporkan' => $wo['reported_at'],
     'Selesai' => $wo['closed_at'],
 ];
@@ -53,9 +70,16 @@ header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 ?>
 <!doctype html><html lang="id"><head><meta charset="utf-8"><title><?= $esc($title . ' ' . $woId) ?></title>
-<style>body{font:14px Arial,sans-serif;max-width:900px;margin:32px auto;color:#172033}h1{margin-bottom:4px}small{color:#536278}table{border-collapse:collapse;width:100%;margin-top:24px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;vertical-align:top;white-space:pre-wrap}th{width:220px;background:#f1f5f9}img{max-width:420px;max-height:300px;margin-top:12px}.toolbar{text-align:right}@media print{.toolbar{display:none}body{margin:0}}</style></head><body>
+<style>body{font:14px Arial,sans-serif;max-width:900px;margin:32px auto;color:#172033}h1{margin-bottom:4px}small{color:#536278}table{border-collapse:collapse;width:100%;margin-top:24px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;vertical-align:top;white-space:pre-wrap}th{width:220px;background:#f1f5f9}.photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:20px}.photo-card{border:1px solid #cbd5e1;border-radius:8px;padding:10px}.photo-card img{max-width:100%;max-height:240px;display:block;margin-top:8px}.toolbar{text-align:right}@media print{.toolbar{display:none}body{margin:0}}</style></head><body>
 <div class="toolbar"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
 <h1><?= $esc($title) ?></h1><small>Alias <?= $esc($alias) ?> dari record WO yang sama. ID database: <?= $esc($woId) ?></small>
 <table><?php foreach ($fields as $label => $value): ?><tr><th><?= $esc($label) ?></th><td><?= $esc($value === null || $value === '' ? '-' : $value) ?></td></tr><?php endforeach; ?></table>
-<?php if ($safePhoto !== null): ?><h2>Foto sebelum perbaikan</h2><img src="<?= $esc($safePhoto) ?>" alt="Foto dokumentasi WO"><?php endif; ?>
+<?php $hasAnyPhoto = array_filter($stagePhotos); if ($hasAnyPhoto): ?>
+<h2>Dokumentasi Foto Tahapan (Sebelum / Selama / Sesudah)</h2>
+<div class="photo-grid">
+<?php foreach ($stagePhotos as $stageLabel => $photoSrc): ?>
+<div class="photo-card"><strong><?= $esc($stageLabel) ?></strong><?php if ($photoSrc !== null): ?><img src="<?= $esc($photoSrc) ?>" alt="<?= $esc($stageLabel) ?>"><?php else: ?><p style="color:#64748b">Belum diunggah</p><?php endif; ?></div>
+<?php endforeach; ?>
+</div>
+<?php endif; ?>
 </body></html>
