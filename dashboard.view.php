@@ -6147,9 +6147,26 @@ try {
                 <div class="modal-body" style="padding: 0; background:#020617; display:flex; align-items:center; justify-content:center; min-height:300px; max-height:70vh; overflow:hidden;">
                     <img id="mplPreviewImg" src="" alt="Preview Foto Unit" style="max-width:100%; max-height:70vh; object-fit:contain; display:block;">
                 </div>
-                <div class="modal-footer" style="padding: 10px 18px; background:#0f172a; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
+                <div id="mplEditPanel" class="prop-mpl-edit-panel" hidden>
+                    <div class="prop-mpl-edit-row">
+                        <label class="prop-mpl-edit-label">Pilih Highlight Card (Sudut / Kategori Foto)</label>
+                        <div id="mplEditAngleCards" class="prop-angle-cards-grid prop-angle-cards-dark"></div>
+                    </div>
+                    <div class="prop-mpl-edit-row">
+                        <label for="mplEditTitleInput" class="prop-mpl-edit-label">Nama / Judul Foto</label>
+                        <div class="prop-mpl-edit-input-wrap">
+                            <input type="text" id="mplEditTitleInput" class="prop-mpl-edit-input" maxlength="150" placeholder="Contoh: Tampak Samping Kiri">
+                            <button type="button" id="mplEditCancelBtn" class="btn btn-sm prop-mpl-btn-cancel" onclick="window.togglePropPhotoEdit(false)">Batal</button>
+                            <button type="button" id="mplEditSaveBtn" class="btn btn-primary btn-sm" onclick="window.savePropPhotoEdit()"><i class="fa-solid fa-check"></i> Simpan</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 10px 18px; background:#0f172a; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <span id="mplPhotoDate" style="font-size:0.75rem; color:#94a3b8;"></span>
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm prop-mpl-btn-edit" id="mplEditBtn" style="display:none;">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </button>
                         <button type="button" class="btn btn-danger btn-sm" id="mplDeleteBtn" style="display:none; font-size:0.8rem; padding:4px 10px; background:#ef4444; color:#fff; border:none; border-radius:6px; cursor:pointer;">
                             <i class="fa-solid fa-trash"></i> Hapus Foto
                         </button>
@@ -6157,6 +6174,47 @@ try {
                             <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Resolusi Penuh
                         </a>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Pengarahan Upload Foto Galeri Unit Properties -->
+        <div class="modal-overlay" id="modalPropPhotoUpload">
+            <div class="modal-content" style="max-width: 620px; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 35px -5px rgba(0, 0, 0, 0.25);">
+                <div class="modal-header" style="background:#0f172a; color:#fff; padding: 14px 20px;">
+                    <div>
+                        <h3 style="margin:0; font-size:1rem; color:#fff;"><i class="fa-solid fa-camera-retro" style="color:#38bdf8; margin-right:8px;"></i> Pengarahan &amp; Penamaan Foto Unit</h3>
+                        <p style="margin:2px 0 0; font-size:0.74rem; color:#94a3b8;">Pilih highlight card untuk autofill nama &amp; format standar file unit</p>
+                    </div>
+                    <button type="button" onclick="window.cancelPropPhotoUpload()" style="border:none; background:none; font-size:1.5rem; color:#94a3b8; cursor:pointer;" aria-label="Tutup">&times;</button>
+                </div>
+                <div class="modal-body" style="padding: 18px 20px; background:#f8fafc;">
+                    <div class="prop-mpu-preview-row">
+                        <img id="mpuPreviewImg" src="" alt="Preview Upload" class="prop-mpu-thumb">
+                        <div class="prop-mpu-meta">
+                            <div class="prop-mpu-orig-name" id="mpuFileMeta">-</div>
+                            <div class="prop-mpu-std-wrap">
+                                <span class="prop-mpu-std-label">Format Nama File Standar:</span>
+                                <code id="mpuStandardNamePreview" class="prop-mpu-std-code">-</code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:14px;">
+                        <label class="prop-mpu-field-label">1. Pilih Highlight Card (Sudut Foto)</label>
+                        <div id="mpuAngleCards" class="prop-angle-cards-grid"></div>
+                    </div>
+
+                    <div style="margin-top:14px;">
+                        <label for="mpuPhotoTitle" class="prop-mpu-field-label">2. Nama / Judul Foto <span style="font-weight:400; color:#64748b;">(otomatis terisi dari highlight card, dapat disesuaikan)</span></label>
+                        <input type="text" id="mpuPhotoTitle" class="prop-mpu-input" maxlength="150" placeholder="Contoh: Tampak Samping Kiri">
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 12px 20px; background:#fff; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.cancelPropPhotoUpload()">Batal</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="mpuSubmitBtn" onclick="window.submitPropPhotoUpload()">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Simpan &amp; Unggah Foto
+                    </button>
                 </div>
             </div>
         </div>

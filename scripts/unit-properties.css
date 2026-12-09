@@ -1589,3 +1589,245 @@ button.prop-doc-link {
         grid-column: 1 / -1;
     }
 }
+
+/* ============================================================
+   Photo Upload Directive & Lightbox Edit Highlight Cards
+   ============================================================ */
+.prop-mpu-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.prop-mpu-thumb {
+    width: 74px;
+    height: 74px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid #cbd5e1;
+    flex-shrink: 0;
+    background: #f1f5f9;
+}
+
+.prop-mpu-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.prop-mpu-orig-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.prop-mpu-std-wrap {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.prop-mpu-std-label {
+    font-size: 0.7rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.prop-mpu-std-code {
+    display: inline-block;
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    word-break: break-all;
+}
+
+.prop-mpu-field-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 6px;
+}
+
+.prop-mpu-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.85rem;
+    color: #0f172a;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.prop-mpu-input:focus {
+    outline: none;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+.prop-angle-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 8px;
+}
+
+.prop-angle-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.prop-angle-card:hover {
+    border-color: #38bdf8;
+    background: #f0f9ff;
+}
+
+.prop-angle-card.active {
+    border-color: #0284c7;
+    background: #e0f2fe;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+}
+
+.prop-angle-card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #0f172a;
+    text-transform: uppercase;
+}
+
+.prop-angle-card.active .prop-angle-card-badge {
+    background: #0284c7;
+    color: #ffffff;
+}
+
+.prop-angle-card-title {
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #0f172a;
+}
+
+.prop-angle-cards-dark .prop-angle-card {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+    padding: 7px 9px;
+}
+
+.prop-angle-cards-dark .prop-angle-card:hover {
+    background: #273549;
+    border-color: #38bdf8;
+}
+
+.prop-angle-cards-dark .prop-angle-card.active {
+    background: rgba(2, 132, 199, 0.22);
+    border-color: #38bdf8;
+}
+
+.prop-angle-cards-dark .prop-angle-card-badge {
+    background: #334155;
+    color: #f8fafc;
+}
+
+.prop-angle-cards-dark .prop-angle-card.active .prop-angle-card-badge {
+    background: #0284c7;
+    color: #ffffff;
+}
+
+.prop-angle-cards-dark .prop-angle-card-title {
+    color: #e2e8f0;
+}
+
+.prop-mpl-edit-panel {
+    padding: 12px 18px;
+    background: #0f172a;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.prop-mpl-edit-row + .prop-mpl-edit-row {
+    margin-top: 10px;
+}
+
+.prop-mpl-edit-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+}
+
+.prop-mpl-edit-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.prop-mpl-edit-input {
+    flex: 1 1 240px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 0.82rem;
+}
+
+.prop-mpl-edit-input:focus {
+    outline: none;
+    border-color: #38bdf8;
+}
+
+.prop-mpl-btn-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    background: #f59e0b;
+    color: #0f172a;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.prop-mpl-btn-edit:hover {
+    background: #fbbf24;
+}
+
+.prop-mpl-btn-cancel {
+    background: #334155;
+    color: #e2e8f0;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}

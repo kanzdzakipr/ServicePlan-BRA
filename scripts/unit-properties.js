@@ -921,6 +921,59 @@
         }
     }
 
+    const PROP_PHOTO_ANGLE_PRESETS = [
+        { angle: 'Front', badge: 'FRONT', label: 'Tampak Depan', icon: 'fa-truck-front' },
+        { angle: 'Right', badge: 'RIGHT', label: 'Tampak Samping Kanan', icon: 'fa-arrow-right' },
+        { angle: 'Left', badge: 'LEFT', label: 'Tampak Samping Kiri', icon: 'fa-arrow-left' },
+        { angle: 'Cabin', badge: 'CABIN', label: 'Interior & Kabin', icon: 'fa-gauge-high' },
+        { angle: 'Engine', badge: 'ENGINE', label: 'Kompartemen Mesin', icon: 'fa-gears' },
+        { angle: 'SerialPlate', badge: 'SERIALPLATE', label: 'Plat Nomor Rangka / Serial', icon: 'fa-barcode' },
+        { angle: 'Other', badge: 'OTHER', label: 'Dokumentasi Lainnya', icon: 'fa-camera' }
+    ];
+
+    let pendingPropUploadFile = null;
+    let pendingPropUploadAngle = 'Front';
+    let currentLightboxPhoto = null;
+    let editLightboxAngle = 'Other';
+
+    function renderAngleHighlightCards(containerEl, selectedAngle, onSelect) {
+        if (!containerEl) return;
+        containerEl.innerHTML = PROP_PHOTO_ANGLE_PRESETS.map(preset => {
+            const isActive = String(selectedAngle || '').toLowerCase() === preset.angle.toLowerCase();
+            return `
+                <button type="button" class="prop-angle-card${isActive ? ' active' : ''}" data-angle="${preset.angle}">
+                    <span class="prop-angle-card-badge"><i class="fa-solid ${preset.icon}"></i> ${preset.badge}</span>
+                    <span class="prop-angle-card-title">${escapeHtml(preset.label)}</span>
+                </button>
+            `;
+        }).join('');
+
+        containerEl.querySelectorAll('.prop-angle-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const chosenAngle = btn.getAttribute('data-angle') || 'Other';
+                const preset = PROP_PHOTO_ANGLE_PRESETS.find(p => p.angle === chosenAngle) || PROP_PHOTO_ANGLE_PRESETS[0];
+                containerEl.querySelectorAll('.prop-angle-card').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                if (typeof onSelect === 'function') {
+                    onSelect(preset);
+                }
+            });
+        });
+    }
+
+    function updateStandardFilenamePreview(angle, file) {
+        const previewEl = document.getElementById('mpuStandardNamePreview');
+        if (!previewEl) return;
+        const unitCode = (currentPropUnitId || 'UNIT').replace(/[^A-Za-z0-9_-]/g, '');
+        const angleSlug = String(angle || 'other').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const ext = file ? ((file.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg')) : 'jpg';
+        const existingPhotos = Array.isArray(currentPropPayload?.asset?.gallery_photos)
+            ? currentPropPayload.asset.gallery_photos.filter(p => String(p.photo_angle || '').toLowerCase() === String(angle || '').toLowerCase()).length
+            : 0;
+        const seq = String(existingPhotos + 1).padStart(2, '0');
+        previewEl.textContent = `${unitCode}-photo-${angleSlug}-${seq}.${ext}`;
+    }
+
     /**
      * Trigger File Picker for Unit Photo Upload
      */
@@ -937,9 +990,9 @@
     };
 
     /**
-     * Handle File Selection and Upload directly to database
+     * Handle File Selection and Open Highlight Card Directive Modal
      */
-    window.handlePropPhotoSelected = async function (input) {
+    window.handlePropPhotoSelected = function (input) {
         if (!input || !input.files || input.files.length === 0) return;
         const file = input.files[0];
         if (!currentPropUnitId) {
@@ -967,6 +1020,70 @@
             return;
         }
 
+        pendingPropUploadFile = file;
+        pendingPropUploadAngle = 'Front';
+
+        const previewImg = document.getElementById('mpuPreviewImg');
+        const metaEl = document.getElementById('mpuFileMeta');
+        const titleInput = document.getElementById('mpuPhotoTitle');
+        const cardsContainer = document.getElementById('mpuAngleCards');
+
+        if (previewImg) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                previewImg.src = e.target?.result || '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        if (metaEl) {
+            const sizeKb = (file.size / 1024).toFixed(1);
+            metaEl.textContent = `${file.name} (${sizeKb} KB)`;
+        }
+
+        const defaultPreset = PROP_PHOTO_ANGLE_PRESETS[0];
+        if (titleInput) {
+            titleInput.value = defaultPreset.label;
+        }
+        updateStandardFilenamePreview(pendingPropUploadAngle, file);
+
+        renderAngleHighlightCards(cardsContainer, pendingPropUploadAngle, (preset) => {
+            pendingPropUploadAngle = preset.angle;
+            if (titleInput) {
+                titleInput.value = preset.label;
+            }
+            updateStandardFilenamePreview(preset.angle, pendingPropUploadFile);
+        });
+
+        if (typeof window.openModal === 'function') {
+            window.openModal('modalPropPhotoUpload');
+        }
+    };
+
+    window.cancelPropPhotoUpload = function () {
+        pendingPropUploadFile = null;
+        const fileInput = document.getElementById('propPhotoFileInput');
+        if (fileInput) fileInput.value = '';
+        if (typeof window.closeModal === 'function') {
+            window.closeModal('modalPropPhotoUpload');
+        }
+    };
+
+    window.submitPropPhotoUpload = async function () {
+        if (!pendingPropUploadFile || !currentPropUnitId) {
+            showPropToast('Berkas foto tidak ditemukan.', true);
+            return;
+        }
+
+        const titleInput = document.getElementById('mpuPhotoTitle');
+        const submitBtn = document.getElementById('mpuSubmitBtn');
+        const title = (titleInput?.value || '').trim();
+        if (!title) {
+            showPropToast('Nama / judul foto tidak boleh kosong.', true);
+            if (titleInput) titleInput.focus();
+            return;
+        }
+
         const galleryContainer = document.getElementById('propGalleryContainer');
         const prevHtml = galleryContainer ? galleryContainer.innerHTML : '';
         if (galleryContainer) {
@@ -974,22 +1091,22 @@
                 <div class="prop-gallery-uploading-state">
                     <i class="fa-solid fa-spinner fa-spin fa-2x" style="color:#0284c7; margin-bottom:8px;"></i>
                     <div style="font-size:0.82rem; font-weight:700; color:#0f172a;">Menyimpan foto ke database...</div>
-                    <div style="font-size:0.72rem; color:#64748b; margin-top:2px;">${escapeHtml(file.name)}</div>
+                    <div style="font-size:0.72rem; color:#64748b; margin-top:2px;">${escapeHtml(title)}</div>
                 </div>
             `;
         }
 
         const uploadBtn = document.getElementById('btnPropUploadPhoto');
         if (uploadBtn) uploadBtn.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
 
         try {
             const formData = new FormData();
             formData.append('asset_id', currentPropUnitId);
             formData.append('kind', 'photo');
-            formData.append('file', file);
-            const titleWithoutExt = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
-            formData.append('title', titleWithoutExt || `Foto Unit ${currentPropUnitId}`);
-            formData.append('angle', 'Other');
+            formData.append('file', pendingPropUploadFile);
+            formData.append('title', title);
+            formData.append('angle', pendingPropUploadAngle || 'Other');
 
             const response = await fetch('api/asset_files.php', {
                 method: 'POST',
@@ -1003,7 +1120,11 @@
                 throw new Error(result?.message || 'Gagal menyimpan foto ke database.');
             }
 
-            showPropToast('Foto berhasil diunggah dan disimpan ke database!');
+            if (typeof window.closeModal === 'function') {
+                window.closeModal('modalPropPhotoUpload');
+            }
+            pendingPropUploadFile = null;
+            showPropToast('Foto berhasil diunggah dengan format standar dan disimpan ke database!');
             await window.reloadPropGallery(currentPropUnitId);
         } catch (error) {
             console.error('Upload foto unit gagal:', error);
@@ -1013,7 +1134,9 @@
             }
         } finally {
             if (uploadBtn) uploadBtn.disabled = false;
-            input.value = '';
+            if (submitBtn) submitBtn.disabled = false;
+            const fileInput = document.getElementById('propPhotoFileInput');
+            if (fileInput) fileInput.value = '';
         }
     };
 
@@ -1067,6 +1190,76 @@
         }
     };
 
+    window.togglePropPhotoEdit = function (show) {
+        const panel = document.getElementById('mplEditPanel');
+        const titleInput = document.getElementById('mplEditTitleInput');
+        const cardsContainer = document.getElementById('mplEditAngleCards');
+        if (!panel) return;
+        const shouldShow = typeof show === 'boolean' ? show : panel.hidden;
+        panel.hidden = !shouldShow;
+        if (shouldShow && currentLightboxPhoto) {
+            editLightboxAngle = currentLightboxPhoto.angle || 'Other';
+            if (titleInput) {
+                titleInput.value = currentLightboxPhoto.title || '';
+            }
+            renderAngleHighlightCards(cardsContainer, editLightboxAngle, (preset) => {
+                editLightboxAngle = preset.angle;
+                if (titleInput) {
+                    titleInput.value = preset.label;
+                }
+            });
+            if (titleInput) titleInput.focus();
+        }
+    };
+
+    window.savePropPhotoEdit = async function () {
+        if (!currentLightboxPhoto || !currentLightboxPhoto.photoId) return;
+        const titleInput = document.getElementById('mplEditTitleInput');
+        const saveBtn = document.getElementById('mplEditSaveBtn');
+        const newTitle = (titleInput?.value || '').trim();
+        if (!newTitle) {
+            showPropToast('Nama / judul foto tidak boleh kosong.', true);
+            if (titleInput) titleInput.focus();
+            return;
+        }
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+            const formData = new FormData();
+            formData.append('action', 'update_photo');
+            formData.append('photo_id', String(currentLightboxPhoto.photoId));
+            formData.append('angle', editLightboxAngle || 'Other');
+            formData.append('title', newTitle);
+
+            const response = await fetch('api/asset_files.php', {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || !result || result.status !== 'success') {
+                throw new Error(result?.message || 'Gagal memperbarui detail foto.');
+            }
+
+            currentLightboxPhoto.title = result.photo_title || newTitle;
+            currentLightboxPhoto.angle = result.photo_angle || editLightboxAngle;
+
+            const titleEl = document.getElementById('mplPhotoTitle');
+            const angleEl = document.getElementById('mplPhotoAngle');
+            if (titleEl) titleEl.textContent = currentLightboxPhoto.title;
+            if (angleEl) angleEl.textContent = currentLightboxPhoto.angle;
+
+            window.togglePropPhotoEdit(false);
+            showPropToast('Detail foto berhasil diperbarui!');
+            if (currentPropUnitId) {
+                await window.reloadPropGallery(currentPropUnitId);
+            }
+        } catch (err) {
+            showPropToast(err.message || 'Gagal memperbarui detail foto.', true);
+        } finally {
+            if (saveBtn) saveBtn.disabled = false;
+        }
+    };
+
     /**
      * Modal Controller: Photo Lightbox Preview
      */
@@ -1076,15 +1269,37 @@
         const angleEl = document.getElementById('mplPhotoAngle');
         const dateEl = document.getElementById('mplPhotoDate');
         const downloadBtn = document.getElementById('mplDownloadBtn');
+        const editBtn = document.getElementById('mplEditBtn');
         const deleteBtn = document.getElementById('mplDeleteBtn');
+        const editPanel = document.getElementById('mplEditPanel');
 
+        currentLightboxPhoto = {
+            photoId: photoId || null,
+            photoUrl,
+            title: title || 'Foto Unit',
+            angle: angle || 'Other',
+            uploadedAt: uploadedAt || ''
+        };
+
+        if (editPanel) editPanel.hidden = true;
         if (imgEl) imgEl.src = photoUrl;
-        if (titleEl) titleEl.textContent = title || 'Foto Unit';
-        if (angleEl) angleEl.textContent = angle || 'Angle';
+        if (titleEl) titleEl.textContent = currentLightboxPhoto.title;
+        if (angleEl) angleEl.textContent = currentLightboxPhoto.angle;
         if (dateEl) dateEl.textContent = uploadedAt ? `Diunggah: ${uploadedAt}` : '';
         if (downloadBtn) {
             downloadBtn.href = photoUrl;
             downloadBtn.target = '_blank';
+        }
+
+        if (editBtn) {
+            if (photoId) {
+                editBtn.style.display = 'inline-flex';
+                editBtn.onclick = function () {
+                    window.togglePropPhotoEdit();
+                };
+            } else {
+                editBtn.style.display = 'none';
+            }
         }
 
         if (deleteBtn) {
