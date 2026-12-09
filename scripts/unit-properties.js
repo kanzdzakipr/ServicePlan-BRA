@@ -11,7 +11,7 @@
     let previousViewName = 'dashboard';
     let propMapInstance = null;
     let incidentDetailTrigger = null;
-    const NO_DATA = 'Data belum tersedia';
+    const NO_DATA = 'N/A';
 
     function configureFieldActions(asset = null) {
         const qr = document.getElementById('propPrintQr');
@@ -519,7 +519,7 @@
                     </span>
                 `;
             } else {
-                docsHtml += '<span class="prop-doc-link disabled">BPKB: Data belum tersedia</span>';
+                docsHtml += `<span class="prop-doc-link disabled">BPKB: ${NO_DATA}</span>`;
             }
 
             // KIR
@@ -599,7 +599,7 @@
 
             const permissions = window.FleetAuth?.user?.permissions || [];
             if (permissions.some(key => key === '*' || key === 'assets.write')) {
-                docsHtml += '<button type="button" class="prop-doc-link active" onclick="window.openAssetDocumentUpload()" title="Tambah atau ganti dokumen aset"><i class="fa-solid fa-file-arrow-up"></i> Tambah Dokumen</button>';
+                docsHtml += '<button type="button" class="prop-doc-add-circle" onclick="window.openAssetDocumentUpload()" title="Tambah atau ganti dokumen aset" aria-label="Tambah Dokumen"><i class="fa-solid fa-plus"></i></button>';
             }
 
             docsContainer.innerHTML = docsHtml;
