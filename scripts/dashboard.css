@@ -27256,3 +27256,214 @@ button.telemetry-metric-btn.active {
         gap: 12px;
     }
 }
+
+/* ========================================================================== */
+/* PRODUCTIVITY PER-ASSET KPI DRILL-DOWN POPUP (PA, UA, MA, EU, MTBF, MTTR)   */
+/* ========================================================================== */
+.kpi-metric-drill-trigger {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+    transition: color 0.15s ease;
+}
+
+.kpi-metric-drill-trigger i {
+    font-size: 0.72rem;
+    color: var(--primary, #2563eb);
+    opacity: 0.75;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.kpi-metric-drill-trigger:hover,
+.kpi-metric-drill-trigger:focus-visible {
+    color: var(--primary, #2563eb);
+    text-decoration: underline;
+    outline: none;
+}
+
+.kpi-metric-drill-trigger:hover i {
+    opacity: 1;
+    transform: translateX(1px);
+}
+
+.kpi-formula-drill-link {
+    cursor: pointer;
+    color: var(--primary, #2563eb);
+    transition: opacity 0.15s ease;
+}
+
+.kpi-formula-drill-link:hover {
+    text-decoration: underline;
+    opacity: 0.85;
+}
+
+.kpi-asset-modal-content {
+    width: min(1140px, calc(100vw - 24px));
+    max-width: 1140px !important;
+    max-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #fff;
+    padding: 0 !important;
+}
+
+.kpi-asset-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.kpi-asset-modal-body {
+    padding: 14px 20px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.kpi-asset-metric-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kpi-asset-tab {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.kpi-asset-tab:hover {
+    border-color: var(--primary, #2563eb);
+    color: var(--primary, #2563eb);
+}
+
+.kpi-asset-tab.active {
+    background: var(--primary, #2563eb);
+    border-color: var(--primary, #2563eb);
+    color: #fff;
+}
+
+.kpi-asset-summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.kpi-asset-summary-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+.kpi-asset-summary-card small {
+    display: block;
+    font-size: 0.7rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.kpi-asset-summary-card strong {
+    display: block;
+    font-size: 1.05rem;
+    color: #0f172a;
+    margin-top: 2px;
+}
+
+.kpi-asset-toolbar {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+}
+
+.kpi-asset-table-wrap {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    max-height: 46dvh;
+    overflow: auto;
+}
+
+.kpi-asset-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.kpi-asset-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 9px 10px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+}
+
+.kpi-asset-table tbody td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.kpi-asset-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+@media screen and (max-width: 768px) {
+    .kpi-asset-modal-content {
+        width: calc(100vw - 12px);
+        max-height: 94dvh;
+        border-radius: 10px;
+    }
+
+    .kpi-asset-modal-header,
+    .kpi-asset-modal-body {
+        padding: 12px;
+    }
+
+    .kpi-asset-metric-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+    }
+
+    .kpi-asset-tab {
+        flex: 0 0 auto;
+    }
+
+    .kpi-asset-summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kpi-asset-toolbar {
+        grid-template-columns: 1fr;
+    }
+}

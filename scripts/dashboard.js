@@ -26912,7 +26912,9 @@
                     <div class="telemetry-status-grid kpi-grid-4">
                         <div class="telemetry-metric-item">
                             <div class="telemetry-metric-header">
-                                <span class="telemetry-metric-label">Physical Availability (PA)</span>
+                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('PA')" title="Klik untuk melihat tabel Physical Availability (PA) per aset">
+                                    <span>Physical Availability (PA)</span> <i class="fa-solid fa-table-list"></i>
+                                </button>
                                 ${renderMiniDonutChartSVG(fleetKPIs.physicalAvailability?.value ?? 0, getKpiRingColor(fleetKPIs.physicalAvailability, "var(--warning)"), 28, "kpi-pa-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-pa-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26923,7 +26925,9 @@
                         </div>
                         <div class="telemetry-metric-item">
                             <div class="telemetry-metric-header">
-                                <span class="telemetry-metric-label">Use of Availability (UA)</span>
+                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('UA')" title="Klik untuk melihat tabel Use of Availability (UA) per aset">
+                                    <span>Use of Availability (UA)</span> <i class="fa-solid fa-table-list"></i>
+                                </button>
                                 ${renderMiniDonutChartSVG(fleetKPIs.useOfAvailability?.value ?? 0, getKpiRingColor(fleetKPIs.useOfAvailability, "var(--success)"), 28, "kpi-ua-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-ua-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26943,21 +26947,37 @@
                         </div>
                         <div class="telemetry-metric-item">
                             <div class="telemetry-metric-header">
-                                <span class="telemetry-metric-label">Utilization Rate (UT)</span>
+                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('EU')" title="Klik untuk melihat tabel Effective Utilization (EU) per aset">
+                                    <span>Effective Utilization (EU / UT)</span> <i class="fa-solid fa-table-list"></i>
+                                </button>
                                 ${renderMiniDonutChartSVG(fleetKPIs.utilizationRate?.value ?? 0, getKpiRingColor(fleetKPIs.utilizationRate, "var(--warning)"), 28, "kpi-ut-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-ut-val" style="color:var(--text-muted);">Memuat...</div>
                             <div class="telemetry-metric-footer">
-                                <span style="font-size:0.72rem; color:var(--text-muted);">Working vs Total Hours</span>
+                                <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 70.0% · Working vs Scheduled</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Row 2: Failure Reliability & Operating Hours (2 Columns) -->
-                    <div class="telemetry-status-grid kpi-grid-2" style="margin-top: -10px;">
+                    <!-- Row 2: Mechanical Availability, Failure Reliability & Operating Hours (3 Columns) -->
+                    <div class="telemetry-status-grid kpi-grid-3" style="margin-top: -10px;">
                         <div class="telemetry-metric-item">
                             <div class="telemetry-metric-header">
-                                <span class="telemetry-metric-label">MTBF (Mean Time Between Failures)</span>
+                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('MA')" title="Klik untuk melihat tabel Mechanical Availability (MA) per aset">
+                                    <span>Mechanical Availability (MA)</span> <i class="fa-solid fa-table-list"></i>
+                                </button>
+                                ${renderMiniDonutChartSVG(fleetKPIs.mechanicalAvailability?.value ?? 0, getKpiRingColor(fleetKPIs.mechanicalAvailability, "var(--info)"), 28, "kpi-ma-ring")}
+                            </div>
+                            <div class="telemetry-metric-value font-mono" id="kpi-ma-val" style="color:var(--text-muted);">Memuat...</div>
+                            <div class="telemetry-metric-footer">
+                                <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 85.0% · Keandalan Mekanis</span>
+                            </div>
+                        </div>
+                        <div class="telemetry-metric-item">
+                            <div class="telemetry-metric-header">
+                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('MTBF')" title="Klik untuk melihat tabel MTBF per aset">
+                                    <span>MTBF (Mean Time Between Failures)</span> <i class="fa-solid fa-table-list"></i>
+                                </button>
                                 <i class="fa-solid fa-clock-rotate-left text-muted" style="font-size:0.8rem;" title="Mean Time Between Failures"></i>
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-mtbf-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26981,7 +27001,9 @@
                     <div class="telemetry-status-grid kpi-grid-3" style="margin-top: -10px;">
                         <div class="telemetry-metric-item">
                             <div class="telemetry-metric-header">
-                                <span class="telemetry-metric-label">MTTR (Mean Time To Repair)</span>
+                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('MTTR')" title="Klik untuk melihat tabel MTTR per aset">
+                                    <span>MTTR (Mean Time To Repair)</span> <i class="fa-solid fa-table-list"></i>
+                                </button>
                                 <i class="fa-solid fa-screwdriver-wrench text-muted" style="font-size:0.8rem;"></i>
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-mttr-val" style="color:var(--text-muted);">Memuat...</div>
@@ -27079,7 +27101,7 @@
                                     <div class="kpi-formula-card">
                                         <div class="kpi-formula-card-header">
                                             <div class="kpi-formula-metric-name">
-                                                <strong>Physical Availability (PA)</strong>
+                                                <strong class="kpi-formula-drill-link" onclick="window.closeModal('modalKpiFormulaGuide'); window.openProdKpiAssetModal('PA');" title="Buka tabel PA per aset">Physical Availability (PA) <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7rem;"></i></strong>
                                                 <span class="kpi-formula-tag">Kesiapan Fisik Unit</span>
                                             </div>
                                             <span class="prod-badge prod-badge-success">Target &ge; 90%</span>
@@ -27095,7 +27117,7 @@
                                     <div class="kpi-formula-card">
                                         <div class="kpi-formula-card-header">
                                             <div class="kpi-formula-metric-name">
-                                                <strong>Use of Availability (UA)</strong>
+                                                <strong class="kpi-formula-drill-link" onclick="window.closeModal('modalKpiFormulaGuide'); window.openProdKpiAssetModal('UA');" title="Buka tabel UA per aset">Use of Availability (UA) <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7rem;"></i></strong>
                                                 <span class="kpi-formula-tag">Utilisasi Siap Pakai</span>
                                             </div>
                                             <span class="prod-badge prod-badge-success">Target &ge; 80%</span>
@@ -27127,7 +27149,7 @@
                                     <div class="kpi-formula-card">
                                         <div class="kpi-formula-card-header">
                                             <div class="kpi-formula-metric-name">
-                                                <strong>Mean Time Between Failures (MTBF)</strong>
+                                                <strong class="kpi-formula-drill-link" onclick="window.closeModal('modalKpiFormulaGuide'); window.openProdKpiAssetModal('MTBF');" title="Buka tabel MTBF per aset">Mean Time Between Failures (MTBF) <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7rem;"></i></strong>
                                                 <span class="kpi-formula-tag">Keandalan Perawatan</span>
                                             </div>
                                             <span class="prod-badge prod-badge-success">Target &ge; 100 Jam</span>
@@ -27149,7 +27171,7 @@
                                 <div class="kpi-formula-secondary-grid">
                                     <div class="kpi-formula-secondary-card">
                                         <div class="sec-card-header">
-                                            <strong>Mechanical Availability (MA)</strong>
+                                            <strong class="kpi-formula-drill-link" onclick="window.closeModal('modalKpiFormulaGuide'); window.openProdKpiAssetModal('MA');" title="Buka tabel MA per aset">Mechanical Availability (MA) <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7rem;"></i></strong>
                                             <span class="prod-badge prod-badge-info">Target &ge; 85%</span>
                                         </div>
                                         <div class="sec-card-formula">MA = (Available Hours &ndash; Mechanical Downtime) / Available Hours &times; 100%</div>
@@ -27158,7 +27180,7 @@
 
                                     <div class="kpi-formula-secondary-card">
                                         <div class="sec-card-header">
-                                            <strong>Effective Utilization (EU)</strong>
+                                            <strong class="kpi-formula-drill-link" onclick="window.closeModal('modalKpiFormulaGuide'); window.openProdKpiAssetModal('EU');" title="Buka tabel EU per aset">Effective Utilization (EU) <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7rem;"></i></strong>
                                             <span class="prod-badge prod-badge-warning">Target &ge; 70%</span>
                                         </div>
                                         <div class="sec-card-formula">EU = Working Hours / Scheduled Hours &times; 100%</div>
@@ -27167,7 +27189,7 @@
 
                                     <div class="kpi-formula-secondary-card">
                                         <div class="sec-card-header">
-                                            <strong>Mean Time To Repair (MTTR)</strong>
+                                            <strong class="kpi-formula-drill-link" onclick="window.closeModal('modalKpiFormulaGuide'); window.openProdKpiAssetModal('MTTR');" title="Buka tabel MTTR per aset">Mean Time To Repair (MTTR) <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7rem;"></i></strong>
                                             <span class="prod-badge prod-badge-danger">Target &le; 4.0 Jam</span>
                                         </div>
                                         <div class="sec-card-formula">MTTR = Total Corrective Repair Hours / Number of Completed Repairs</div>
@@ -27205,6 +27227,69 @@
                             <div class="kpi-formula-modal-footer">
                                 <span class="kpi-formula-footer-note"><i class="fa-solid fa-circle-check" style="color:#16a34a; margin-right:5px;"></i> Seluruh formula terstandarisasi sesuai standar KPI PT Berau Rantau Abadi</span>
                                 <button type="button" class="btn btn-secondary" onclick="window.closeModal('modalKpiFormulaGuide')">Tutup Panduan</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Pop-Up Tabel KPI Per Aset (PA, UA, MA, EU, MTBF, MTTR) -->
+                    <div class="modal-overlay" id="modalProdKpiAssets" style="z-index:999999;" onclick="if(event.target === this) window.closeModal('modalProdKpiAssets')">
+                        <div class="modal-content kpi-asset-modal-content" onclick="event.stopPropagation()">
+                            <div class="kpi-asset-modal-header">
+                                <div>
+                                    <h3 id="kpiAssetModalTitle" style="margin:0; font-size:1.05rem; color:#0f172a; display:flex; align-items:center; gap:8px;">
+                                        <i class="fa-solid fa-table-list" style="color:var(--primary);"></i>
+                                        <span>Physical Availability (PA) — Per Aset</span>
+                                    </h3>
+                                    <div id="kpiAssetModalSubtitle" style="font-size:0.78rem; color:#475569; margin-top:3px;">Memuat data KPI per aset...</div>
+                                </div>
+                                <button type="button" class="kpi-formula-close-btn" onclick="window.closeModal('modalProdKpiAssets')" aria-label="Tutup tabel KPI per aset">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <div class="kpi-asset-modal-body">
+                                <div class="kpi-asset-metric-tabs" id="kpiAssetMetricTabs">
+                                    <button type="button" class="kpi-asset-tab active" data-kpi-metric="PA" onclick="window.switchProdKpiAssetMetric('PA')">PA</button>
+                                    <button type="button" class="kpi-asset-tab" data-kpi-metric="UA" onclick="window.switchProdKpiAssetMetric('UA')">UA</button>
+                                    <button type="button" class="kpi-asset-tab" data-kpi-metric="MA" onclick="window.switchProdKpiAssetMetric('MA')">MA</button>
+                                    <button type="button" class="kpi-asset-tab" data-kpi-metric="EU" onclick="window.switchProdKpiAssetMetric('EU')">EU</button>
+                                    <button type="button" class="kpi-asset-tab" data-kpi-metric="MTBF" onclick="window.switchProdKpiAssetMetric('MTBF')">MTBF</button>
+                                    <button type="button" class="kpi-asset-tab" data-kpi-metric="MTTR" onclick="window.switchProdKpiAssetMetric('MTTR')">MTTR</button>
+                                    <button type="button" class="kpi-asset-tab" data-kpi-metric="ALL" onclick="window.switchProdKpiAssetMetric('ALL')">Semua KPI</button>
+                                </div>
+
+                                <div id="kpiAssetSummaryStrip" class="kpi-asset-summary-strip"></div>
+
+                                <div class="kpi-asset-toolbar">
+                                    <input type="text" id="kpiAssetSearchInput" class="form-control" placeholder="Cari Asset ID, kode unit, plat, model, proyek, lokasi..." oninput="window.renderProdKpiAssetTable()">
+                                    <select id="kpiAssetDataFilter" class="form-control" onchange="window.renderProdKpiAssetTable()">
+                                        <option value="with_data">Hanya unit dengan data KPI</option>
+                                        <option value="all">Semua unit aktif</option>
+                                    </select>
+                                    <select id="kpiAssetStatusFilter" class="form-control" onchange="window.renderProdKpiAssetTable()">
+                                        <option value="all">Semua status target</option>
+                                        <option value="pass">Memenuhi Target</option>
+                                        <option value="below">Di Bawah Target</option>
+                                        <option value="nodata">Tidak Ada Data</option>
+                                    </select>
+                                    <button type="button" class="btn btn-sm btn-primary" onclick="window.exportProdKpiAssetCsv()" style="white-space:nowrap;">
+                                        <i class="fa-solid fa-file-csv"></i> Ekspor CSV
+                                    </button>
+                                </div>
+
+                                <div class="table-responsive kpi-asset-table-wrap">
+                                    <table class="kpi-asset-table">
+                                        <thead id="kpiAssetTableHead"></thead>
+                                        <tbody id="kpiAssetTableBody">
+                                            <tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">Memuat data...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="kpi-formula-modal-footer">
+                                <span id="kpiAssetFooterNote" class="kpi-formula-footer-note">Klik kode aset untuk membuka detail 360° unit.</span>
+                                <button type="button" class="btn btn-secondary" onclick="window.closeModal('modalProdKpiAssets')">Tutup</button>
                             </div>
                         </div>
                     </div>
@@ -28042,6 +28127,7 @@
     updateKpiEl("kpi-ua-val", fleetKPIs.useOfAvailability);
     updateKpiEl("kpi-br-val", fleetKPIs.breakdownRate);
     updateKpiEl("kpi-ut-val", fleetKPIs.utilizationRate);
+    updateKpiEl("kpi-ma-val", fleetKPIs.mechanicalAvailability);
     updateKpiEl("kpi-mtbf-val", fleetKPIs.mtbf);
     updateKpiEl("kpi-total-wh-val", fleetKPIs.totalWorkingHours);
     updateKpiEl("kpi-mttr-val", fleetKPIs.mttr);
@@ -28069,6 +28155,11 @@
       "kpi-ut-ring",
       fleetKPIs.utilizationRate?.value,
       getKpiRingColor(fleetKPIs.utilizationRate, "var(--warning)")
+    );
+    updateMiniDonutChart(
+      "kpi-ma-ring",
+      fleetKPIs.mechanicalAvailability?.value,
+      getKpiRingColor(fleetKPIs.mechanicalAvailability, "var(--info)")
     );
 
     const idlingVal = fleetKPIs.avgIdlingRatio?.value;
@@ -28120,6 +28211,433 @@
       renderProdKPIs();
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Per-Asset KPI Drill-Down Pop-Up Modal (PA, UA, MA, EU, MTBF, MTTR, ALL)
+  // ---------------------------------------------------------------------------
+  const PROD_KPI_METRIC_META = {
+    PA: {
+      key: "PA",
+      apiKey: "physicalAvailability",
+      title: "Physical Availability (PA)",
+      short: "PA (%)",
+      unit: "%",
+      targetLabel: "Target ≥ 90.0%",
+      formula: "((T - R) / T) × 100%",
+      isGood: (v) => v >= 90,
+      sortAsc: true,
+    },
+    UA: {
+      key: "UA",
+      apiKey: "useOfAvailability",
+      title: "Use of Availability (UA)",
+      short: "UA (%)",
+      unit: "%",
+      targetLabel: "Target ≥ 80.0%",
+      formula: "(W / (W + S)) × 100%",
+      isGood: (v) => v >= 80,
+      sortAsc: true,
+    },
+    MA: {
+      key: "MA",
+      apiKey: "mechanicalAvailability",
+      title: "Mechanical Availability (MA)",
+      short: "MA (%)",
+      unit: "%",
+      targetLabel: "Target ≥ 85.0%",
+      formula: "(W / (W + R)) × 100%",
+      isGood: (v) => v >= 85,
+      sortAsc: true,
+    },
+    EU: {
+      key: "EU",
+      apiKey: "effectiveUtilization",
+      title: "Effective Utilization (EU)",
+      short: "EU (%)",
+      unit: "%",
+      targetLabel: "Target ≥ 70.0%",
+      formula: "(W / T) × 100%",
+      isGood: (v) => v >= 70,
+      sortAsc: true,
+    },
+    MTBF: {
+      key: "MTBF",
+      apiKey: "mtbf",
+      title: "Mean Time Between Failures (MTBF)",
+      short: "MTBF (Jam)",
+      unit: "jam",
+      targetLabel: "Target ≥ 100 Jam",
+      formula: "W / Jumlah Kerusakan",
+      isGood: (v) => v >= 100,
+      sortAsc: true,
+    },
+    MTTR: {
+      key: "MTTR",
+      apiKey: "mttr",
+      title: "Mean Time To Repair (MTTR)",
+      short: "MTTR (Jam)",
+      unit: "jam",
+      targetLabel: "Target ≤ 4.0 Jam",
+      formula: "R / Jumlah Perbaikan Selesai",
+      isGood: (v) => v <= 4,
+      sortAsc: false,
+    },
+    ALL: {
+      key: "ALL",
+      apiKey: null,
+      title: "Semua Indikator KPI (PA, UA, MA, EU, MTBF, MTTR)",
+      short: "Semua KPI",
+      unit: "",
+      targetLabel: "PA≥90% · UA≥80% · MA≥85% · EU≥70% · MTBF≥100j · MTTR≤4j",
+      formula: "Standar Formula GLB-D PT BRA",
+      isGood: () => true,
+      sortAsc: true,
+    },
+  };
+
+  let prodKpiModalState = {
+    metric: "PA",
+    cacheKey: "",
+    payload: null,
+    filteredRows: [],
+  };
+
+  function getProdKpiActiveScope() {
+    const periodEl = document.getElementById("prodPeriodSelect");
+    const period = (periodEl?.value || currentProdPeriod || "September 2026").trim();
+    const project = (
+      typeof window.getActiveProjectFilter === "function"
+        ? window.getActiveProjectFilter()
+        : document.getElementById("globalProjectFilter")?.value || ""
+    ).trim();
+    return { period, project: project.toUpperCase() === "ALL" ? "" : project };
+  }
+
+  function formatKpiCellBadge(metricObj, meta) {
+    if (!metricObj || metricObj.value === null || metricObj.value === undefined) {
+      return '<span class="badge" style="background:#f1f5f9;color:#64748b;font-weight:600;">Tidak Ada Data</span>';
+    }
+    const val = Number(metricObj.value);
+    const ok = meta.isGood(val);
+    const bg = ok ? "#dcfce7" : "#fee2e2";
+    const fg = ok ? "#15803d" : "#b91c1c";
+    return `<span class="badge font-mono" style="background:${bg};color:${fg};font-weight:700;">${escapeHtml(metricObj.formatted || (val.toFixed(2) + (meta.unit ? " " + meta.unit : "")))}</span>`;
+  }
+
+  window.openProdKpiAssetModal = async function (metricKey = "PA") {
+    const normalized = PROD_KPI_METRIC_META[String(metricKey || "PA").toUpperCase()]
+      ? String(metricKey || "PA").toUpperCase()
+      : "PA";
+    prodKpiModalState.metric = normalized;
+
+    const modal = document.getElementById("modalProdKpiAssets");
+    if (modal) {
+      if (typeof window.openModal === "function") {
+        window.openModal("modalProdKpiAssets");
+      } else {
+        modal.classList.add("active");
+      }
+    }
+
+    const tbody = document.getElementById("kpiAssetTableBody");
+    const { period, project } = getProdKpiActiveScope();
+    const cacheKey = `${period}|${project}`;
+
+    updateProdKpiModalHeader();
+
+    if (prodKpiModalState.cacheKey === cacheKey && prodKpiModalState.payload) {
+      window.renderProdKpiAssetTable();
+      return;
+    }
+
+    if (tbody) {
+      tbody.innerHTML =
+        '<tr><td colspan="10" style="text-align:center; padding:28px; color:#64748b;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat tabel KPI masing-masing aset...</td></tr>';
+    }
+
+    try {
+      const qs = new URLSearchParams({ period });
+      if (project) qs.set("project", project);
+      const res = await fetch(`api/kpi.php?${qs.toString()}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (!res.ok || json.status !== "success" || !json.data) {
+        throw new Error(json.message || "Gagal memuat data KPI per aset.");
+      }
+      prodKpiModalState.cacheKey = cacheKey;
+      prodKpiModalState.payload = json.data;
+
+      // Auto-select 'with_data' if there are units with data, else 'all'
+      const dataFilterEl = document.getElementById("kpiAssetDataFilter");
+      if (dataFilterEl) {
+        const hasAnyData = (json.data.unitBreakdown || []).some(
+          (u) => Number(u.variables?.T || 0) > 0 || Number(u.variables?.R || 0) > 0 || Number(u.variables?.W || 0) > 0
+        );
+        dataFilterEl.value = hasAnyData ? "with_data" : "all";
+      }
+
+      updateProdKpiModalHeader();
+      window.renderProdKpiAssetTable();
+    } catch (err) {
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:24px; color:#dc2626;"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(err.message || "Gagal memuat KPI per aset.")}</td></tr>`;
+      }
+    }
+  };
+
+  window.switchProdKpiAssetMetric = function (metricKey) {
+    if (!PROD_KPI_METRIC_META[metricKey]) return;
+    prodKpiModalState.metric = metricKey;
+    updateProdKpiModalHeader();
+    window.renderProdKpiAssetTable();
+  };
+
+  function updateProdKpiModalHeader() {
+    const meta = PROD_KPI_METRIC_META[prodKpiModalState.metric] || PROD_KPI_METRIC_META.PA;
+    const { period, project } = getProdKpiActiveScope();
+    const periodLabel = prodKpiModalState.payload?.period?.label || period;
+    const titleEl = document.getElementById("kpiAssetModalTitle");
+    const subEl = document.getElementById("kpiAssetModalSubtitle");
+    if (titleEl) {
+      titleEl.innerHTML = `<i class="fa-solid fa-table-list" style="color:var(--primary);"></i> <span>${escapeHtml(meta.title)} — Daftar Per Aset</span>`;
+    }
+    if (subEl) {
+      subEl.innerHTML = `Periode: <strong>${escapeHtml(periodLabel)}</strong>${project ? ` · Proyek: <strong>${escapeHtml(project)}</strong>` : ""} · ${escapeHtml(meta.targetLabel)} · Rumus: <code>${escapeHtml(meta.formula)}</code>`;
+    }
+    document.querySelectorAll("#kpiAssetMetricTabs .kpi-asset-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.kpiMetric === meta.key);
+    });
+  }
+
+  window.renderProdKpiAssetTable = function () {
+    const thead = document.getElementById("kpiAssetTableHead");
+    const tbody = document.getElementById("kpiAssetTableBody");
+    const strip = document.getElementById("kpiAssetSummaryStrip");
+    if (!thead || !tbody) return;
+
+    const payload = prodKpiModalState.payload;
+    if (!payload) return;
+
+    const meta = PROD_KPI_METRIC_META[prodKpiModalState.metric] || PROD_KPI_METRIC_META.PA;
+    const units = Array.isArray(payload.unitBreakdown) ? payload.unitBreakdown : [];
+    const search = (document.getElementById("kpiAssetSearchInput")?.value || "").trim().toLowerCase();
+    const dataFilter = document.getElementById("kpiAssetDataFilter")?.value || "with_data";
+    const statusFilter = document.getElementById("kpiAssetStatusFilter")?.value || "all";
+
+    let rows = units.filter((u) => {
+      const hasData =
+        Number(u.variables?.T || 0) > 0 ||
+        Number(u.variables?.R || 0) > 0 ||
+        Number(u.variables?.W || 0) > 0 ||
+        Number(u.variables?.failures || 0) > 0;
+      if (dataFilter === "with_data" && !hasData) return false;
+      if (search) {
+        const hay = `${u.assetId || ""} ${u.assetCode || ""} ${u.licensePlate || ""} ${u.model || ""} ${u.equipmentType || ""} ${u.projectName || ""} ${u.locationName || ""}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      if (meta.apiKey && statusFilter !== "all") {
+        const mObj = u.kpis?.[meta.apiKey];
+        const hasVal = mObj && mObj.value !== null && mObj.value !== undefined;
+        if (statusFilter === "nodata" && hasVal) return false;
+        if (statusFilter === "pass" && (!hasVal || !meta.isGood(Number(mObj.value)))) return false;
+        if (statusFilter === "below" && (!hasVal || meta.isGood(Number(mObj.value)))) return false;
+      }
+      return true;
+    });
+
+    // Sort: units with valid metric value first; then by metric value (problematic first so actionable!)
+    rows.sort((a, b) => {
+      const key = meta.apiKey || "physicalAvailability";
+      const av = a.kpis?.[key]?.value;
+      const bv = b.kpis?.[key]?.value;
+      const aHas = av !== null && av !== undefined;
+      const bHas = bv !== null && bv !== undefined;
+      if (aHas !== bHas) return aHas ? -1 : 1;
+      if (aHas && bHas) {
+        return meta.sortAsc ? Number(av) - Number(bv) : Number(bv) - Number(av);
+      }
+      return String(a.assetId || "").localeCompare(String(b.assetId || ""));
+    });
+
+    prodKpiModalState.filteredRows = rows;
+
+    // Summary Strip
+    if (strip) {
+      let passCount = 0;
+      let belowCount = 0;
+      let noDataCount = 0;
+      const evalKey = meta.apiKey || "physicalAvailability";
+      const evalMeta = PROD_KPI_METRIC_META[meta.apiKey ? meta.key : "PA"];
+      rows.forEach((u) => {
+        const mv = u.kpis?.[evalKey]?.value;
+        if (mv === null || mv === undefined) noDataCount++;
+        else if (evalMeta.isGood(Number(mv))) passCount++;
+        else belowCount++;
+      });
+      const aggMetric = meta.apiKey ? payload.kpis?.[meta.apiKey] : payload.kpis?.physicalAvailability;
+      const aggLabel = meta.apiKey ? `Agregat Fleet (${meta.key})` : "Agregat Fleet (PA)";
+      strip.innerHTML = `
+        <div class="kpi-asset-summary-card"><small>Unit Ditampilkan</small><strong>${rows.length} <span style="font-size:0.74rem;font-weight:500;color:#64748b;">/ ${units.length} aktif</span></strong></div>
+        <div class="kpi-asset-summary-card" style="background:#f0fdf4;border-color:#bbf7d0;"><small style="color:#166534;">Memenuhi Target</small><strong style="color:#15803d;">${passCount} Unit</strong></div>
+        <div class="kpi-asset-summary-card" style="background:#fef2f2;border-color:#fecaca;"><small style="color:#991b1b;">Di Bawah Target</small><strong style="color:#dc2626;">${belowCount} Unit</strong></div>
+        <div class="kpi-asset-summary-card" style="background:#eff6ff;border-color:#bfdbfe;"><small style="color:#1e40af;">${escapeHtml(aggLabel)}</small><strong style="color:#1d4ed8;">${escapeHtml(aggMetric?.formatted || "Tidak Ada Data")}</strong></div>
+      `;
+    }
+
+    if (meta.key === "ALL") {
+      thead.innerHTML = `<tr>
+        <th style="width:42px;text-align:center;">No</th>
+        <th>Unit / Plat</th>
+        <th>Model &amp; Tipe</th>
+        <th>Proyek / Lokasi</th>
+        <th style="text-align:right;">PA (%)</th>
+        <th style="text-align:right;">UA (%)</th>
+        <th style="text-align:right;">MA (%)</th>
+        <th style="text-align:right;">EU (%)</th>
+        <th style="text-align:right;">MTBF</th>
+        <th style="text-align:right;">MTTR</th>
+        <th style="text-align:right;">W / R / T (Jam)</th>
+      </tr>`;
+
+      tbody.innerHTML = rows.length
+        ? rows
+            .map((u, idx) => {
+              const v = u.variables || {};
+              return `<tr>
+                <td style="text-align:center;color:#64748b;">${idx + 1}</td>
+                <td><a href="javascript:void(0)" onclick="window.closeModal('modalProdKpiAssets'); if(typeof openAssetModal==='function'){openAssetModal('${escapeHtml(u.assetId)}','${escapeHtml(u.assetStatus || "READY")}','${escapeHtml(u.equipmentType || "")}','${escapeHtml(u.locationName || "")}');}" style="font-weight:700;color:var(--primary);text-decoration:underline;">${escapeHtml(u.assetCode || u.assetId)}</a><div style="font-size:0.7rem;color:#64748b;">${escapeHtml(u.licensePlate || "-")}</div></td>
+                <td><strong>${escapeHtml(u.model || "-")}</strong><div style="font-size:0.7rem;color:#64748b;">${escapeHtml(u.equipmentType || "-")}</div></td>
+                <td>${escapeHtml(u.projectName || "-")}<div style="font-size:0.7rem;color:#64748b;">${escapeHtml(u.locationName || "-")}</div></td>
+                <td style="text-align:right;">${formatKpiCellBadge(u.kpis?.physicalAvailability, PROD_KPI_METRIC_META.PA)}</td>
+                <td style="text-align:right;">${formatKpiCellBadge(u.kpis?.useOfAvailability, PROD_KPI_METRIC_META.UA)}</td>
+                <td style="text-align:right;">${formatKpiCellBadge(u.kpis?.mechanicalAvailability, PROD_KPI_METRIC_META.MA)}</td>
+                <td style="text-align:right;">${formatKpiCellBadge(u.kpis?.effectiveUtilization, PROD_KPI_METRIC_META.EU)}</td>
+                <td style="text-align:right;">${formatKpiCellBadge(u.kpis?.mtbf, PROD_KPI_METRIC_META.MTBF)}</td>
+                <td style="text-align:right;">${formatKpiCellBadge(u.kpis?.mttr, PROD_KPI_METRIC_META.MTTR)}</td>
+                <td style="text-align:right;font-family:var(--font-mono,monospace);font-size:0.74rem;white-space:nowrap;">${Number(v.W || 0)} / ${Number(v.R || 0)} / ${Number(v.T || 0)}</td>
+              </tr>`;
+            })
+            .join("")
+        : '<tr><td colspan="11" style="text-align:center;padding:24px;color:#64748b;">Tidak ada aset yang cocok dengan filter aktif.</td></tr>';
+      return;
+    }
+
+    thead.innerHTML = `<tr>
+      <th style="width:42px;text-align:center;">No</th>
+      <th>Unit / Plat</th>
+      <th>Model &amp; Tipe</th>
+      <th>Proyek / Lokasi</th>
+      <th style="text-align:right;">${escapeHtml(meta.short)}</th>
+      <th style="text-align:center;">Status Target</th>
+      <th style="text-align:right;">W / S / R / T (Jam)</th>
+      <th style="text-align:center;">Kerusakan / Perbaikan</th>
+      <th>Detail Kalkulasi</th>
+    </tr>`;
+
+    tbody.innerHTML = rows.length
+      ? rows
+          .map((u, idx) => {
+            const v = u.variables || {};
+            const mObj = u.kpis?.[meta.apiKey];
+            const hasVal = mObj && mObj.value !== null && mObj.value !== undefined;
+            const ok = hasVal ? meta.isGood(Number(mObj.value)) : null;
+            const statusHtml = !hasVal
+              ? '<span class="badge" style="background:#f1f5f9;color:#64748b;">Tidak Ada Data</span>'
+              : ok
+                ? '<span class="badge badge-success">Memenuhi Target</span>'
+                : '<span class="badge badge-danger">Di Bawah Target</span>';
+            return `<tr>
+              <td style="text-align:center;color:#64748b;">${idx + 1}</td>
+              <td><a href="javascript:void(0)" onclick="window.closeModal('modalProdKpiAssets'); if(typeof openAssetModal==='function'){openAssetModal('${escapeHtml(u.assetId)}','${escapeHtml(u.assetStatus || "READY")}','${escapeHtml(u.equipmentType || "")}','${escapeHtml(u.locationName || "")}');}" style="font-weight:700;color:var(--primary);text-decoration:underline;">${escapeHtml(u.assetCode || u.assetId)}</a><div style="font-size:0.7rem;color:#64748b;">${escapeHtml(u.licensePlate || "-")}</div></td>
+              <td><strong>${escapeHtml(u.model || "-")}</strong><div style="font-size:0.7rem;color:#64748b;">${escapeHtml(u.equipmentType || "-")}</div></td>
+              <td>${escapeHtml(u.projectName || "-")}<div style="font-size:0.7rem;color:#64748b;">${escapeHtml(u.locationName || "-")}</div></td>
+              <td style="text-align:right;">${formatKpiCellBadge(mObj, meta)}</td>
+              <td style="text-align:center;">${statusHtml}</td>
+              <td style="text-align:right;font-family:var(--font-mono,monospace);font-size:0.74rem;white-space:nowrap;">${Number(v.W || 0)} / ${Number(v.S || 0)} / ${Number(v.R || 0)} / ${Number(v.T || 0)}</td>
+              <td style="text-align:center;font-family:var(--font-mono,monospace);font-size:0.76rem;">${Number(v.failures || 0)} / ${Number(v.repairs || 0)}</td>
+              <td style="font-size:0.73rem;color:#475569;max-width:260px;">${escapeHtml(mObj?.numericFormula || mObj?.formula || "-")}</td>
+            </tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="9" style="text-align:center;padding:24px;color:#64748b;">Tidak ada aset yang cocok dengan filter aktif. Ubah filter ke "Semua unit aktif" untuk melihat seluruh armada.</td></tr>';
+  };
+
+  window.exportProdKpiAssetCsv = function () {
+    const rows = prodKpiModalState.filteredRows || [];
+    if (!rows.length) {
+      alert("Tidak ada baris data untuk diekspor.");
+      return;
+    }
+    const meta = PROD_KPI_METRIC_META[prodKpiModalState.metric] || PROD_KPI_METRIC_META.PA;
+    const { period } = getProdKpiActiveScope();
+    const headers = [
+      "Asset ID",
+      "Kode Unit",
+      "No Polisi",
+      "Model",
+      "Tipe",
+      "Proyek",
+      "Lokasi",
+      "PA (%)",
+      "UA (%)",
+      "MA (%)",
+      "EU (%)",
+      "MTBF (Jam)",
+      "MTTR (Jam)",
+      "Working Hours (W)",
+      "Standby Hours (S)",
+      "Repair Hours (R)",
+      "Scheduled Hours (T)",
+      "Jumlah Kerusakan",
+      "Jumlah Perbaikan Selesai",
+    ];
+    const safeCell = (val) => {
+      let s = String(val ?? "").replace(/\r\n|\r/g, "\n");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const csvLines = [headers.map(safeCell).join(",")];
+    rows.forEach((u) => {
+      const v = u.variables || {};
+      const k = u.kpis || {};
+      csvLines.push(
+        [
+          u.assetId,
+          u.assetCode || u.assetId,
+          u.licensePlate || "-",
+          u.model || "-",
+          u.equipmentType || "-",
+          u.projectName || "-",
+          u.locationName || "-",
+          k.physicalAvailability?.value ?? "",
+          k.useOfAvailability?.value ?? "",
+          k.mechanicalAvailability?.value ?? "",
+          k.effectiveUtilization?.value ?? "",
+          k.mtbf?.value ?? "",
+          k.mttr?.value ?? "",
+          v.W ?? 0,
+          v.S ?? 0,
+          v.R ?? 0,
+          v.T ?? 0,
+          v.failures ?? 0,
+          v.repairs ?? 0,
+        ]
+          .map(safeCell)
+          .join(",")
+      );
+    });
+    const blob = new Blob(["\ufeff" + csvLines.join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = `KPI_${meta.key}_Per_Asset_${String(period).replace(/[^a-z0-9]+/gi, "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   function renderStandbyCards() {
     const total = Number(standbySummary?.totalUnits || 0);

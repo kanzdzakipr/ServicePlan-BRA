@@ -4567,7 +4567,7 @@ try {
                             <input id="na-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="form-control" onchange="window.previewAssetPhotos(this.files)">
                         </label>
                         <label class="asset-registration-upload">
-                            <span><i class="fa-regular fa-file-pdf"></i> PDF JO servis</span>
+                            <span><i class="fa-regular fa-file-pdf"></i> PDF Dokumen Umum</span>
                             <small>Dokumen PDF · maks. 10 MB</small>
                             <input id="na-service-pdf" type="file" accept="application/pdf" class="form-control">
                         </label>
@@ -4773,7 +4773,7 @@ try {
                             <input id="ea-photos" type="file" accept="image/jpeg,image/png" multiple class="form-control" onchange="window.previewEditAssetPhotos(this.files)">
                         </label>
                         <label class="asset-registration-upload">
-                            <span><i class="fa-regular fa-file-pdf"></i> Ganti PDF JO servis</span>
+                            <span><i class="fa-regular fa-file-pdf"></i> Ganti PDF Dokumen Umum</span>
                             <small>Dokumen baru menggantikan PDF lama · maks. 10 MB</small>
                             <input id="ea-service-pdf" type="file" accept="application/pdf" class="form-control">
                         </label>
@@ -11159,7 +11159,7 @@ try {
                         pdf.href = `api/asset_files.php?kind=pdf&asset_id=${encodeURIComponent(assetId)}`;
                         pdf.target = '_blank';
                         pdf.rel = 'noopener';
-                        pdf.innerHTML = '<i class="fa-regular fa-file-pdf"></i><span>PDF JO servis saat ini</span><i class="fa-solid fa-arrow-up-right-from-square"></i>';
+                        pdf.innerHTML = '<i class="fa-regular fa-file-pdf"></i><span>PDF Dokumen Umum saat ini</span><i class="fa-solid fa-arrow-up-right-from-square"></i>';
                         items.appendChild(pdf);
                     }
                     if (!items.children.length) {

@@ -24,14 +24,22 @@ if (!defined('API_SKIP_ROUTING')) {
         ]);
     }
 
-    try {
-        [$periodStart, $periodEnd] = KpiCalculator::periodBoundaries($period);
-    } catch (InvalidArgumentException $error) {
-        api_json_response(422, [
-            'status' => 'error',
-            'code' => 'INVALID_PERIOD',
-            'message' => $error->getMessage(),
-        ]);
+    $isAllPeriods = strtolower($period) === 'all' || strtolower($period) === 'semua';
+    if ($isAllPeriods) {
+        $periodStart = '2000-01-01 00:00:00';
+        $periodEnd = '2100-01-01 00:00:00';
+        $periodLabel = 'Semua Periode (Kumulatif)';
+    } else {
+        try {
+            [$periodStart, $periodEnd] = KpiCalculator::periodBoundaries($period);
+            $periodLabel = $period;
+        } catch (InvalidArgumentException $error) {
+            api_json_response(422, [
+                'status' => 'error',
+                'code' => 'INVALID_PERIOD',
+                'message' => $error->getMessage(),
+            ]);
+        }
     }
 
     $locationScope = api_location_scope_clause('a', 'kpi_location_id');
@@ -39,6 +47,9 @@ if (!defined('API_SKIP_ROUTING')) {
     if ($assetId !== '') {
         api_require_asset_access($db, $assetId);
     }
+    $project = trim((string) ($_GET['project'] ?? ''));
+    $projectClause = $project !== '' ? ' AND LOWER(TRIM(a.project_name)) = LOWER(:kpi_project)' : '';
+    $projectParams = $project !== '' ? [':kpi_project' => $project] : [];
 
     $telematicsSql = "SELECT
             COUNT(*) AS source_rows,
@@ -46,13 +57,19 @@ if (!defined('API_SKIP_ROUTING')) {
             COALESCE(SUM(t.working_hours), 0) AS scheduled_hours
         FROM telematics_logs t
         LEFT JOIN assets a ON a.asset_id = t.asset_id
-        WHERE t.period_month = :period";
+        WHERE 1=1";
+    $telematicsParams = [];
+    if (!$isAllPeriods) {
+        $telematicsSql .= ' AND t.period_month = :period';
+        $telematicsParams[':period'] = $period;
+    }
     if ($locationScope['sql'] !== '') {
         $telematicsSql .= ' AND ' . $locationScope['sql'];
     }
+    $telematicsSql .= $projectClause;
     if ($assetId !== '') $telematicsSql .= ' AND t.asset_id = :asset_id';
     $telematics = $db->prepare($telematicsSql);
-    $telematics->execute(array_merge([':period' => $period], $locationScope['params'], $assetId !== '' ? [':asset_id' => $assetId] : []));
+    $telematics->execute(array_merge($telematicsParams, $locationScope['params'], $projectParams, $assetId !== '' ? [':asset_id' => $assetId] : []));
     $hours = $telematics->fetch(PDO::FETCH_ASSOC) ?: [];
 
     $workOrderSql = "SELECT
@@ -86,6 +103,7 @@ if (!defined('API_SKIP_ROUTING')) {
     if ($locationScope['sql'] !== '') {
         $workOrderSql .= ' AND ' . $locationScope['sql'];
     }
+    $workOrderSql .= $projectClause;
     if ($assetId !== '') $workOrderSql .= ' AND w.asset_id = :asset_id';
     $workOrders = $db->prepare($workOrderSql);
     $workOrders->execute(array_merge([
@@ -96,7 +114,7 @@ if (!defined('API_SKIP_ROUTING')) {
         ':period_start' => $periodStart,
         ':period_start_open' => $periodStart,
         ':period_end' => $periodEnd,
-    ], $locationScope['params'], $assetId !== '' ? [':asset_id' => $assetId] : []));
+    ], $locationScope['params'], $projectParams, $assetId !== '' ? [':asset_id' => $assetId] : []));
     $repairs = $workOrders->fetch(PDO::FETCH_ASSOC) ?: [];
 
     $operatingHours = (float) ($hours['operating_hours'] ?? 0);
@@ -122,9 +140,14 @@ if (!defined('API_SKIP_ROUTING')) {
     // -------------------------------------------------------------------------
     // Unit-Level Breakdown & Reconciliation (Epic 4.1 Traceability)
     // -------------------------------------------------------------------------
+    $teleSubWhere = $isAllPeriods ? '' : 'WHERE period_month = :period';
     $unitSql = "
         SELECT 
             a.asset_id,
+            COALESCE(NULLIF(TRIM(a.asset_code), ''), a.asset_id) AS asset_code,
+            COALESCE(NULLIF(TRIM(a.license_plate), ''), '-') AS license_plate,
+            COALESCE(NULLIF(TRIM(a.project_name), ''), '-') AS project_name,
+            COALESCE(NULLIF(TRIM(a.status), ''), 'UNKNOWN') AS asset_status,
             COALESCE(NULLIF(a.make_model, ''), a.category, a.type, 'Alat Berat') AS model,
             COALESCE(NULLIF(a.category, ''), NULLIF(a.type, ''), 'HE') AS equipment_type,
             COALESCE(l.location_name, 'Workshop Yard KM 12') AS location_name,
@@ -144,7 +167,7 @@ if (!defined('API_SKIP_ROUTING')) {
                 SUM(working_hours) AS scheduled_hours,
                 COUNT(*) AS log_count
             FROM telematics_logs
-            WHERE period_month = :period
+            {$teleSubWhere}
             GROUP BY asset_id
         ) t ON t.asset_id = a.asset_id
         LEFT JOIN (
@@ -177,14 +200,17 @@ if (!defined('API_SKIP_ROUTING')) {
     if ($locationScope['sql'] !== '') {
         $unitSql .= ' AND ' . $locationScope['sql'];
     }
+    $unitSql .= $projectClause;
     if ($assetId !== '') {
         $unitSql .= ' AND a.asset_id = :asset_id';
     }
     $unitSql .= ' ORDER BY a.asset_id ASC';
 
     $unitParams = array_merge(
-        [':period' => $period, ':u_dt_start' => $periodStart, ':u_dt_end' => $periodEnd, ':u_dt_start_open' => $periodStart, ':u_dt_end_open' => $periodEnd, ':p_start' => $periodStart, ':p_start_open' => $periodStart, ':p_end' => $periodEnd],
+        $isAllPeriods ? [] : [':period' => $period],
+        [':u_dt_start' => $periodStart, ':u_dt_end' => $periodEnd, ':u_dt_start_open' => $periodStart, ':u_dt_end_open' => $periodEnd, ':p_start' => $periodStart, ':p_start_open' => $periodStart, ':p_end' => $periodEnd],
         $locationScope['params'],
+        $projectParams,
         $assetId !== '' ? [':asset_id' => $assetId] : []
     );
 
@@ -226,6 +252,10 @@ if (!defined('API_SKIP_ROUTING')) {
 
         $unitBreakdown[] = [
             'assetId' => $u['asset_id'],
+            'assetCode' => $u['asset_code'],
+            'licensePlate' => $u['license_plate'],
+            'projectName' => $u['project_name'],
+            'assetStatus' => $u['asset_status'],
             'model' => $u['model'],
             'equipmentType' => $u['equipment_type'],
             'locationName' => $u['location_name'],
@@ -275,7 +305,7 @@ if (!defined('API_SKIP_ROUTING')) {
             'unitBreakdown' => $unitBreakdown,
             'reconciliation' => $reconciliation,
             'period' => [
-                'label' => $period,
+                'label' => $periodLabel,
                 'startInclusive' => $periodStart,
                 'endExclusive' => $periodEnd,
             ],
