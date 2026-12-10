@@ -410,7 +410,6 @@
         });
 
         const avgHm = hmCount > 0 ? Math.round(totalHm / hmCount) : 18500;
-        const avgHealth = breakdownCount > 0 ? (92 - (breakdownCount * 4)) : 96;
 
         // Count active work orders for units at this site
         const allWos = (window.globalData && Array.isArray(window.globalData.work_orders))
@@ -439,8 +438,7 @@
         const elAvgHm = document.getElementById('siteVitalAvgHm');
         if (elAvgHm) elAvgHm.textContent = `${avgHm.toLocaleString('id-ID')} HM`;
 
-        const elHealth = document.getElementById('siteVitalHealth');
-        if (elHealth) elHealth.textContent = `${avgHealth}%`;
+        updateSiteVitalPa();
 
         const elWo = document.getElementById('siteVitalActiveWo');
         if (elWo) elWo.textContent = `${activeSiteWos.length} Tiket`;
@@ -456,8 +454,89 @@
         // 4. Render Side Widget (Category Distribution)
         renderCategoryDistribution(siteUnitsCache);
 
-        // 5. Render Equipment Table
+        // 5. Render Equipment Table & Ensure live per-unit PA loaded from api/kpi.php
         renderSiteUnitsTable(siteUnitsCache);
+        ensureSiteUnitPaMap().then(() => {
+            updateSiteVitalPa();
+            renderSiteUnitsTable(siteUnitsCache);
+        });
+    }
+
+    let siteUnitPaMap = null;
+    let siteUnitPaPromise = null;
+
+    function ensureSiteUnitPaMap() {
+        if (siteUnitPaMap) return Promise.resolve(siteUnitPaMap);
+        if (siteUnitPaPromise) return siteUnitPaPromise;
+        siteUnitPaPromise = fetch('api/kpi.php?period=all', { credentials: 'same-origin', cache: 'no-store' })
+            .then(r => r.json())
+            .then(json => {
+                const map = {};
+                if (json && json.status === 'success' && json.data && Array.isArray(json.data.unitBreakdown)) {
+                    json.data.unitBreakdown.forEach(item => {
+                        const pa = item?.kpis?.physicalAvailability || null;
+                        const entry = {
+                            value: pa && pa.value !== null && pa.value !== undefined ? Number(pa.value) : null,
+                            formatted: pa && pa.formatted ? String(pa.formatted) : 'Tidak Ada Data',
+                            formula: pa && (pa.numericFormula || pa.formula) ? String(pa.numericFormula || pa.formula) : '',
+                            T: Number(item?.variables?.T || 0),
+                            R: Number(item?.variables?.R || 0)
+                        };
+                        if (item.assetId) map[String(item.assetId).toUpperCase()] = entry;
+                        if (item.assetCode) map[String(item.assetCode).toUpperCase()] = entry;
+                    });
+                }
+                siteUnitPaMap = map;
+                return map;
+            })
+            .catch(() => {
+                siteUnitPaMap = {};
+                return siteUnitPaMap;
+            });
+        return siteUnitPaPromise;
+    }
+
+    function getUnitPaEntry(unit) {
+        if (!siteUnitPaMap) return null;
+        const keys = [unit.id, unit.asset_id, unit.asset_code]
+            .filter(Boolean)
+            .map(v => String(v).trim().toUpperCase());
+        for (const k of keys) {
+            if (siteUnitPaMap[k]) return siteUnitPaMap[k];
+        }
+        return null;
+    }
+
+    function updateSiteVitalPa() {
+        const elPa = document.getElementById('siteVitalHealth');
+        const elSub = document.getElementById('siteVitalPaSub');
+        if (!elPa) return;
+        if (!siteUnitPaMap) {
+            elPa.textContent = 'Memuat...';
+            elPa.style.color = '#64748b';
+            return;
+        }
+        let sumT = 0;
+        let sumR = 0;
+        let withData = 0;
+        (siteUnitsCache || []).forEach(u => {
+            const entry = getUnitPaEntry(u);
+            if (entry && entry.T > 0) {
+                sumT += entry.T;
+                sumR += entry.R;
+                withData++;
+            }
+        });
+        if (sumT > 0) {
+            const sitePa = Math.max(0, Math.min(100, ((sumT - sumR) / sumT) * 100));
+            elPa.textContent = `${sitePa.toFixed(2)}%`;
+            elPa.style.color = sitePa >= 90 ? '#16a34a' : '#dc2626';
+            if (elSub) elSub.textContent = `Target ≥ 90% · ${withData} unit terukur (T: ${sumT.toFixed(0)}j)`;
+        } else {
+            elPa.textContent = 'Tidak Ada Data';
+            elPa.style.color = '#64748b';
+            if (elSub) elSub.textContent = 'Belum ada data jam terjadwal di site ini';
+        }
     }
 
     /**
@@ -927,7 +1006,17 @@
             else if (st === 'INSPEKSI') statusClass = 'inspeksi';
             else if (st === 'ACCIDENT HOLD') statusClass = 'accident';
 
-            const health = unit.health_score != null ? `${unit.health_score}%` : (st === 'BREAKDOWN' ? '68%' : '95%');
+            const paEntry = getUnitPaEntry(unit);
+            const paLoading = siteUnitPaMap === null;
+            let paCellHtml = '<span style="font-size:0.76rem; color:#64748b;">Memuat...</span>';
+            if (!paLoading) {
+                if (paEntry && paEntry.value !== null) {
+                    const isGood = paEntry.value >= 90;
+                    paCellHtml = `<span class="badge font-mono" title="${escapeHtml(paEntry.formula)}" style="background:${isGood ? '#dcfce7' : '#fee2e2'}; color:${isGood ? '#15803d' : '#b91c1c'}; font-weight:700;">${escapeHtml(paEntry.formatted)}</span>`;
+                } else {
+                    paCellHtml = '<span class="badge" style="background:#f1f5f9; color:#64748b; font-weight:600;">Tidak Ada Data</span>';
+                }
+            }
 
             return `
                 <tr>
@@ -963,9 +1052,7 @@
                         </span>
                     </td>
                     <td>
-                        <span style="font-weight:700; color:${st === 'BREAKDOWN' ? '#ef4444' : '#16a34a'};">
-                            ${health}
-                        </span>
+                        ${paCellHtml}
                     </td>
                     <td style="text-align:center; white-space:nowrap;">
                         <div style="display:inline-flex; gap:4px;">
@@ -1013,21 +1100,29 @@
             return;
         }
 
-        let csv = 'No,Unit ID,Nomor Lambung,Merek & Model,Kategori,Tahun,No Plat,Serial Number,Jam Kerja (HM),Status Operasional,Lokasi Site\n';
+        const safeCsvCell = (val) => {
+            let s = String(val ?? '').replace(/\r\n|\r/g, '\n');
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return `"${s.replace(/"/g, '""')}"`;
+        };
+        let csv = '\ufeffNo,Unit ID,Nomor Lambung,Merek & Model,Kategori,Tahun,No Plat,Serial Number,Jam Kerja (HM),Status Operasional,Physical Availability (PA),Lokasi Site\n';
 
         siteUnitsCache.forEach((u, i) => {
+            const paEntry = getUnitPaEntry(u);
+            const paStr = paEntry && paEntry.value !== null ? paEntry.formatted : 'Tidak Ada Data';
             const row = [
                 i + 1,
-                `"${(u.id || u.asset_id || '').replace(/"/g, '""')}"`,
-                `"${(u.hull_number || u.alias_name || '').replace(/"/g, '""')}"`,
-                `"${(u.make_model || '').replace(/"/g, '""')}"`,
-                `"${(u.category || '').replace(/"/g, '""')}"`,
-                `"${(u.year_manufacture || '').replace(/"/g, '""')}"`,
-                `"${(u.license_plate || '').replace(/"/g, '""')}"`,
-                `"${(u.serial_number || '').replace(/"/g, '""')}"`,
-                `"${(u.last_hm_km || 0)}"`,
-                `"${(u.status || 'READY').replace(/"/g, '""')}"`,
-                `"${currentSiteName.replace(/"/g, '""')}"`
+                safeCsvCell(u.id || u.asset_id || ''),
+                safeCsvCell(u.hull_number || u.alias_name || ''),
+                safeCsvCell(u.make_model || ''),
+                safeCsvCell(u.category || ''),
+                safeCsvCell(u.year_manufacture || ''),
+                safeCsvCell(u.license_plate || ''),
+                safeCsvCell(u.serial_number || ''),
+                safeCsvCell(u.last_hm_km || 0),
+                safeCsvCell(u.status || 'READY'),
+                safeCsvCell(paStr),
+                safeCsvCell(currentSiteName)
             ];
             csv += row.join(',') + '\n';
         });

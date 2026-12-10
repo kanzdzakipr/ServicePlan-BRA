@@ -102,7 +102,7 @@ try {
     <script src="scripts/dashboard.js?v=<?= filemtime(__DIR__ . '/scripts/dashboard.js') ?>"></script>
     <script defer src="scripts/vendor/qrcode-1.0.0.min.js"></script>
     <script src="scripts/unit-properties.js?v=<?= filemtime(__DIR__ . '/scripts/unit-properties.js') ?>"></script>
-    <script src="scripts/site-properties.js?v=20261023-cluster-2"></script>
+    <script src="scripts/site-properties.js?v=<?= filemtime(__DIR__ . '/scripts/site-properties.js') ?>"></script>
 </head>
 
 <body>
@@ -3469,10 +3469,10 @@ try {
                         </div>
                         <div class="site-vital-cell">
                             <div class="vital-label-row">
-                                <div class="vital-label"><i class="fa-solid fa-heart-pulse"></i> Health Score Site</div>
+                                <div class="vital-label"><i class="fa-solid fa-gauge-high"></i> Physical Availability (PA)</div>
                             </div>
-                            <div class="vital-val" id="siteVitalHealth" style="color:#16a34a;">94%</div>
-                            <div class="vital-sub">Kondisi Fisik Prima</div>
+                            <div class="vital-val" id="siteVitalHealth" style="color:#0284c7;">Memuat...</div>
+                            <div class="vital-sub" id="siteVitalPaSub">Target &ge; 90% &middot; Kesiapan Fisik Site</div>
                         </div>
                         <div class="site-vital-cell">
                             <div class="vital-label-row">
@@ -3603,7 +3603,7 @@ try {
                                     <th>Legal &amp; Serial Number</th>
                                     <th>Jam Kerja (HM)</th>
                                     <th>Status Operasional</th>
-                                    <th>Health Score</th>
+                                    <th>Physical Availability (PA)</th>
                                     <th style="text-align:center; min-width:140px;">Aksi Aksesibilitas</th>
                                 </tr>
                             </thead>
