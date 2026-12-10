@@ -503,7 +503,7 @@ try {
                             <div id="map" style="height: 510px; border-radius: 0 0 8px 8px;"></div>
                         </div>
                     </div>
-                    <div class="panel">
+                    <div class="panel rbac-hide-dashboard-readonly" id="dashboardAttentionPanel">
                         <div class="panel-header"><span><i class="fa-solid fa-triangle-exclamation"></i> Panel Perhatian
                                 (WO Emergency)</span></div>
                         <div class="panel-body attention-panel-body">
@@ -559,7 +559,7 @@ try {
                             </div>
                         </div>
                     </div>
-                    <div class="panel dashboard-data-panel dashboard-work-order-panel">
+                    <div class="panel dashboard-data-panel dashboard-work-order-panel rbac-hide-dashboard-readonly" id="dashboardWorkOrderPanel">
                         <div class="panel-header dashboard-wo-panel-header">
                             <a href="#work-order" class="dashboard-panel-link" onclick="event.preventDefault(); showView('wo');"><i class="fa-solid fa-clipboard-list"></i> Work Order Aktif (Terbaru)</a>
                             <label class="dashboard-wo-category-filter" for="dashboardWoCategoryFilter">
@@ -2446,16 +2446,16 @@ try {
                             </p>
                         </div>
 
-                        <!-- Panel 1: Hak Akses RBAC (10 Roles x 16 Modul Matrix) -->
+                        <!-- Panel 1: Hak Akses RBAC (11 Roles x 16 Modul Matrix) -->
                         <div id="settings-rbac" class="settings-panel" style="display:none;">
                             <div
                                 style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
                                 <div>
                                     <h3 style="margin:0; font-size:1.1rem; color:var(--text-dark);"><i
                                             class="fa-solid fa-user-shield" style="color:var(--primary);"></i> Matriks
-                                        Hak Akses Pengguna (RBAC 10 Roles)</h3>
+                                        Hak Akses Pengguna (RBAC 11 Roles)</h3>
                                     <p style="font-size:0.82rem; color:var(--text-muted); margin:3px 0 0 0;">
-                                        Matriks Distribusi Hak Akses Terstandarisasi Sistem (10 User Roles x 16 Modul
+                                        Matriks Distribusi Hak Akses Terstandarisasi Sistem (11 User Roles x 16 Modul
                                         Operasional)
                                     </p>
                                 </div>
@@ -2504,7 +2504,7 @@ try {
                                         <i class="fa-solid fa-user-tag"></i> Tabel Detail Role Terpilih
                                     </button>
                                     <button type="button" id="rbacModeBtnMatrix" class="btn btn-sm btn-secondary" style="font-size:0.8rem; padding:5px 12px; border-radius:6px; font-weight:600;" onclick="switchRbacViewMode('matrix')">
-                                        <i class="fa-solid fa-table-cells"></i> Matriks Komparasi 10 Roles
+                                        <i class="fa-solid fa-table-cells"></i> Matriks Komparasi 11 Roles
                                     </button>
                                     <button type="button" id="rbacModeBtnBoth" class="btn btn-sm btn-secondary" style="font-size:0.8rem; padding:5px 12px; border-radius:6px; font-weight:600;" onclick="switchRbacViewMode('both')">
                                         <i class="fa-solid fa-table-columns"></i> Tampilkan Keduanya
@@ -2524,12 +2524,12 @@ try {
                                 </div>
                             </div>
 
-                            <!-- Container 2: Matriks Komparasi 10 Roles x 16 Modul -->
+                            <!-- Container 2: Matriks Komparasi 11 Roles x 16 Modul -->
                             <div id="rbacFullMatrixContainer">
                                 <div class="table-scroll-hint rbac-table-scroll-hint"
                                     style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; font-size:0.75rem; color:var(--text-muted);">
                                     <span><i class="fa-solid fa-arrows-left-right"></i> Geser ke samping untuk melihat seluruh 16 modul operasional</span>
-                                    <span style="font-weight:700; color:var(--primary); font-size:0.75rem;">10 Roles &times; 16 Modul</span>
+                                    <span style="font-weight:700; color:var(--primary); font-size:0.75rem;">11 Roles &times; 16 Modul</span>
                                 </div>
                                 <div class="table-responsive rbac-matrix-container"
                                     style="max-height:520px; overflow-x:auto; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; -webkit-overflow-scrolling:touch; width:100%;">
@@ -16219,20 +16219,46 @@ try {
                     color: '#0891b2',
                     desc: 'Valuasi Nilai Buku & Pasaran Unit, Cost Control, & Margin Sales',
                     permissions: ['R', 'R U A', 'R C U A', '-', 'R', '-', '-', 'R U', 'R', 'R U A', 'R C U A', 'R', 'R A', 'R C U', 'R A', '-']
+                },
+                {
+                    id: 'direksi',
+                    name: '11. Direksi',
+                    badge: 'Board of Directors',
+                    icon: 'fa-landmark',
+                    color: '#1e3a8a',
+                    desc: 'Akses Executive Dashboard Read-Only untuk Pemantauan Ringkasan Armada & KPI',
+                    permissions: ['R', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-']
                 }
             ];
 
+            function mergeRbacOverridesWithMaster(savedList) {
+                const base = JSON.parse(JSON.stringify(defaultRbacRolesMaster));
+                if (!Array.isArray(savedList) || savedList.length === 0) return base;
+                savedList.forEach(savedRole => {
+                    if (!savedRole || !Array.isArray(savedRole.permissions)) return;
+                    const savedCleanName = String(savedRole.name || '').replace(/^\d+\.\s*/, '').trim().toLowerCase();
+                    const target = base.find(r =>
+                        (savedRole.id && r.id === savedRole.id) ||
+                        r.name.replace(/^\d+\.\s*/, '').trim().toLowerCase() === savedCleanName
+                    );
+                    if (target && savedRole.permissions.length === target.permissions.length) {
+                        target.permissions = savedRole.permissions.slice();
+                    }
+                });
+                return base;
+            }
+
             // Helper to load persisted RBAC custom overrides from server or localStorage
             function loadSavedRbacData() {
-                if (window.SERVER_RBAC_MATRIX && Array.isArray(window.SERVER_RBAC_MATRIX) && window.SERVER_RBAC_MATRIX.length === defaultRbacRolesMaster.length) {
-                    return JSON.parse(JSON.stringify(window.SERVER_RBAC_MATRIX));
+                if (window.SERVER_RBAC_MATRIX && Array.isArray(window.SERVER_RBAC_MATRIX) && window.SERVER_RBAC_MATRIX.length > 0) {
+                    return mergeRbacOverridesWithMaster(window.SERVER_RBAC_MATRIX);
                 }
                 try {
                     const saved = localStorage.getItem('fleetmonitor_rbac_custom_matrix');
                     if (saved) {
                         const parsed = JSON.parse(saved);
-                        if (Array.isArray(parsed) && parsed.length === defaultRbacRolesMaster.length) {
-                            return parsed;
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            return mergeRbacOverridesWithMaster(parsed);
                         }
                     }
                 } catch (e) {
@@ -16246,8 +16272,8 @@ try {
             let currentActiveRoleIndex = 1; // Default: Equipment Manager
 
             window.applyServerRbacMatrix = function (serverMatrix) {
-                if (Array.isArray(serverMatrix) && serverMatrix.length === defaultRbacRolesMaster.length) {
-                    activeRbacRolesData = JSON.parse(JSON.stringify(serverMatrix));
+                if (Array.isArray(serverMatrix) && serverMatrix.length > 0) {
+                    activeRbacRolesData = mergeRbacOverridesWithMaster(serverMatrix);
                     window.renderRbacMatrix(currentActiveRoleIndex);
                     if (window.FleetRBAC) {
                         window.FleetRBAC.setMatrix(activeRbacRolesData);
@@ -16471,7 +16497,7 @@ try {
                     let tableHtml = `
                 <thead>
                     <tr style="background:#f1f5f9; color:#334155;">
-                        <th style="position:sticky; left:0; background:#f1f5f9; z-index:7; width:220px; min-width:220px; border-right:2px solid #cbd5e1; padding:10px 14px; white-space:nowrap; box-shadow:2px 0 6px rgba(0,0,0,0.06);">User Role (10 Roles)</th>
+                        <th style="position:sticky; left:0; background:#f1f5f9; z-index:7; width:220px; min-width:220px; border-right:2px solid #cbd5e1; padding:10px 14px; white-space:nowrap; box-shadow:2px 0 6px rgba(0,0,0,0.06);">User Role (${activeRbacRolesData.length} Roles)</th>
                         ${rbacModulesList.map(m => `<th style="text-align:center; padding:10px 14px; min-width:145px; white-space:nowrap; word-break:keep-all; overflow-wrap:normal;">${m}</th>`).join('')}
                     </tr>
                 </thead>

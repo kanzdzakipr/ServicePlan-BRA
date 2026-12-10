@@ -297,6 +297,9 @@ function api_builtin_permissions_for_roles(array $roleNames): array
             'dashboard.read', 'assets.read', 'reports.read', 'reports.write', 'archive.read',
             'scope.all_locations',
         ],
+        'Direksi' => [
+            'dashboard.read', 'assets.read', 'scope.all_locations',
+        ],
     ];
 
     $roleMap['Inspector K3L'] = $roleMap['Inspector K3L / Safety'];

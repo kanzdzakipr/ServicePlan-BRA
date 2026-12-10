@@ -30767,7 +30767,7 @@
             <div class="dash-analytics-row">
                 <div class="dash-grid-2">
                     <!-- Left: Table & Counter Header -->
-                    <div class="panel executive-service-panel">
+                    <div class="panel executive-service-panel rbac-hide-dashboard-readonly" id="dashboardServiceSchedulePanel">
                         <div class="panel-header">
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <span><i class="fa-solid fa-clock-rotate-left"></i> Status Service Berkala Unit</span>
@@ -31010,7 +31010,7 @@
             </div>
 
             <!-- ROW 3: CONDITION MONITORING BAN, GREASE & PRODUKTIVITAS MEKANIK (GAMBAR 3) -->
-            <div class="dash-analytics-row">
+            <div class="dash-analytics-row rbac-hide-dashboard-readonly" id="dashboardConditionMechanicRow">
                 <div class="dash-grid-3">
                     <!-- Panel 3A: Analisis Inspeksi Ban -->
                     <div class="panel">
@@ -31185,7 +31185,7 @@
                     </div>
 
                     <!-- Right: Quick Actions Widget -->
-                    <div class="panel">
+                    <div class="panel rbac-hide-dashboard-readonly" id="dashboardQuickActionsPanel">
                         <div class="panel-header"><span><i class="fa-solid fa-bolt"></i> Quick Actions</span></div>
                         <div class="panel-body" style="padding:15px;">
                             <div class="quick-action-list">
@@ -31210,6 +31210,13 @@
                 </div>
             </div>
         `;
+
+    if (
+      window.FleetRBAC &&
+      typeof window.FleetRBAC.applyUIPermissions === "function"
+    ) {
+      window.FleetRBAC.applyUIPermissions();
+    }
 
     const tireBatchSize = 10;
     let tireRendered = 0;

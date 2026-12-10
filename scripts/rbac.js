@@ -59,6 +59,12 @@ window.FleetRBAC = (function () {
             'wo': 'R', 'pm': '-', 'logistics': '-', 'condition': 'RU', 
             'fuel': 'R', 'productivity': 'RUA', 'biaya': 'RCUA', 'people': 'R', 
             'hse': 'RA', 'reports': 'RCU', 'approval': 'RA', 'settings': '-'
+        },
+        'Direksi': {
+            'dashboard': 'R', 'monitoring': '-', 'asset': '-', 'inspection': '-', 
+            'wo': '-', 'pm': '-', 'logistics': '-', 'condition': '-', 
+            'fuel': '-', 'productivity': '-', 'biaya': '-', 'people': '-', 
+            'hse': '-', 'reports': '-', 'approval': '-', 'settings': '-'
         }
     };
 
@@ -220,7 +226,7 @@ window.FleetRBAC = (function () {
         if (menuAliases[checkMenu]) {
             checkMenu = menuAliases[checkMenu];
         }
-        if (checkMenu === 'dashboard' || checkMenu === 'uc' || checkMenu === 'archive') {
+        if ((checkMenu === 'dashboard' && String(action || 'R').toUpperCase() === 'R') || checkMenu === 'uc' || checkMenu === 'archive') {
             return true;
         }
 
@@ -239,6 +245,37 @@ window.FleetRBAC = (function () {
         return perms.includes(action);
     }
 
+    function isDashboardReadOnly() {
+        const role = getRole();
+        if (!isSimulating() && (!role || role.toLowerCase() === 'administrator' || role.toLowerCase() === 'admin')) {
+            return false;
+        }
+        const currentMatrix = getEffectiveMatrix();
+        const matchedRoleKey = Object.keys(currentMatrix).find(k => k.toLowerCase() === role.toLowerCase());
+        if (!matchedRoleKey || !currentMatrix[matchedRoleKey]) {
+            return false;
+        }
+        const dashPerms = String(currentMatrix[matchedRoleKey]['dashboard'] || 'R').toUpperCase().replace(/\s+/g, '');
+        return dashPerms === 'R';
+    }
+
+    function applyDashboardReadOnlyLayout(readOnly) {
+        document.querySelectorAll('.rbac-hide-dashboard-readonly').forEach(el => {
+            el.style.display = readOnly ? 'none' : '';
+            const gridParent = el.parentElement;
+            if (gridParent && (gridParent.classList.contains('dashboard-layout') || gridParent.classList.contains('dash-grid-2'))) {
+                gridParent.style.gridTemplateColumns = readOnly ? '1fr' : '';
+            }
+        });
+        // Resize Leaflet map & charts cleanly when layout columns change
+        try {
+            if (window.map && typeof window.map.invalidateSize === 'function') {
+                setTimeout(() => window.map.invalidateSize(), 120);
+            }
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 140);
+        } catch (e) {}
+    }
+
     function applyUIPermissions() {
         const role = getRole();
         const isAdmin = !isSimulating() && (role.toLowerCase() === 'administrator' || role.toLowerCase() === 'admin');
@@ -247,8 +284,11 @@ window.FleetRBAC = (function () {
         if (isAdmin) {
             document.querySelectorAll('.sidebar-menu li').forEach(li => li.style.display = '');
             document.querySelectorAll('.rbac-approve-only, .rbac-admin-only, .rbac-create-only, .rbac-update-only, [data-rbac-action]').forEach(el => el.style.display = '');
+            applyDashboardReadOnlyLayout(false);
             return;
         }
+
+        applyDashboardReadOnlyLayout(isDashboardReadOnly());
 
         const currentMatrix = getEffectiveMatrix();
         const matchedRoleKey = Object.keys(currentMatrix).find(k => k.toLowerCase() === role.toLowerCase());
@@ -324,6 +364,7 @@ window.FleetRBAC = (function () {
         simulateRole: simulateRole,
         exitSimulation: exitSimulation,
         hasAccess: hasAccess,
+        isDashboardReadOnly: isDashboardReadOnly,
         setMatrix: setMatrix,
         getEffectiveMatrix: getEffectiveMatrix,
         applyUIPermissions: applyUIPermissions

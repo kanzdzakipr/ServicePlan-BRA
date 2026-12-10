@@ -63,6 +63,12 @@ class AuthMiddleware {
             'wo' => 'R', 'pm' => '-', 'logistics' => '-', 'condition' => 'RU', 
             'fuel' => 'R', 'productivity' => 'RUA', 'biaya' => 'RCUA', 'people' => 'R', 
             'hse' => 'RA', 'reports' => 'RCU', 'approval' => 'RA', 'settings' => '-'
+        ],
+        'Direksi' => [
+            'dashboard' => 'R', 'monitoring' => '-', 'asset' => '-', 'inspection' => '-', 
+            'wo' => '-', 'pm' => '-', 'logistics' => '-', 'condition' => '-', 
+            'fuel' => '-', 'productivity' => '-', 'biaya' => '-', 'people' => '-', 
+            'hse' => '-', 'reports' => '-', 'approval' => '-', 'settings' => '-'
         ]
     ];
 
