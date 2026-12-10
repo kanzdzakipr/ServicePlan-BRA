@@ -602,6 +602,219 @@ try {
 
                 <!-- 4 PANEL ANALYTICS EXECUTIVE DASHBOARD (GAMBAR 1 - 4) -->
                 <div id="dashAnalyticsPanelsContainer"></div>
+
+                <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): POTENSI KERUGIAN BREAKDOWN -->
+                <div id="dashboardReadOnlyBreakdownLossBanner" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
+                    <div class="panel" style="border-left:4px solid #dc2626;">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <span><i class="fa-solid fa-sack-xmark" style="color:#dc2626;"></i> Estimasi Potensi Kerugian Akibat Breakdown</span>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="window.openBreakdownLossModal()" style="display:inline-flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-calculator"></i> Buka Modal Rincian &amp; Simulasi
+                            </button>
+                        </div>
+                        <div class="panel-body" style="padding:16px;">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
+                                <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px 14px;">
+                                    <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Nilai Sewa Ideal (Unit Terdampak)</div>
+                                    <div id="roLossSummaryIdeal" style="font-size:1.2rem; font-weight:800; color:#0f172a; margin-top:4px;">Memuat...</div>
+                                    <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">Sumber: Tarif kontrak &amp; sewa alat</div>
+                                </div>
+                                <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px 14px;">
+                                    <div style="font-size:0.75rem; color:#991b1b; font-weight:600; text-transform:uppercase;">Potensi Kerugian Breakdown</div>
+                                    <div id="roLossSummaryLoss" style="font-size:1.2rem; font-weight:800; color:#dc2626; margin-top:4px;">Memuat...</div>
+                                    <div id="roLossSummaryDays" style="font-size:0.74rem; color:#b91c1c; margin-top:2px;">0 unit &middot; 0 hari breakdown</div>
+                                </div>
+                                <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 14px;">
+                                    <div style="font-size:0.75rem; color:#166534; font-weight:600; text-transform:uppercase;">Nilai Sewa Efektif Tersisa</div>
+                                    <div id="roLossSummaryNet" style="font-size:1.2rem; font-weight:800; color:#15803d; margin-top:4px;">Memuat...</div>
+                                    <div style="font-size:0.74rem; color:#166534; margin-top:2px;">Nilai Sewa Ideal &minus; Kerugian Breakdown</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): KPI METRICS CARD & LIST VIEW -->
+                <div id="dashboardReadOnlyKpiSection" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
+                    <div class="panel">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <span><i class="fa-solid fa-gauge-high" style="color:var(--primary);"></i> Dashboard Availability &amp; KPI Armada</span>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <select id="roKpiPeriodSelect" class="form-control" style="margin:0; height:32px; padding:0 10px; font-size:0.8rem; width:auto;" onchange="window.loadDashboardReadOnlyKpi(this.value)">
+                                    <option value="September 2026" selected>Periode: September 2026</option>
+                                    <option value="Agustus 2026">Periode: Agustus 2026</option>
+                                    <option value="Juli 2026">Periode: Juli 2026</option>
+                                    <option value="Januari 2026">Periode: Januari 2026</option>
+                                    <option value="all">Semua Periode (Kumulatif)</option>
+                                </select>
+                                <div style="display:inline-flex; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; background:#f8fafc;">
+                                    <button type="button" id="roKpiViewBtnBoth" class="btn btn-sm btn-primary" style="font-size:0.76rem; padding:4px 10px; border-radius:0;" onclick="window.switchReadOnlyKpiView('both')">Keduanya</button>
+                                    <button type="button" id="roKpiViewBtnCard" class="btn btn-sm btn-secondary" style="font-size:0.76rem; padding:4px 10px; border-radius:0;" onclick="window.switchReadOnlyKpiView('card')">Card View</button>
+                                    <button type="button" id="roKpiViewBtnList" class="btn btn-sm btn-secondary" style="font-size:0.76rem; padding:4px 10px; border-radius:0;" onclick="window.switchReadOnlyKpiView('list')">List View</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="panel-body" style="padding:16px;">
+                            <!-- KPI CARD VIEW -->
+                            <div id="roKpiCardsWrapper">
+                                <!-- Row 1: PA, UA, BR, UT (4 Cols) -->
+                                <div class="telemetry-status-grid kpi-grid-4">
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('PA')" title="Klik untuk melihat tabel PA per aset">
+                                                <span>Physical Availability (PA)</span> <i class="fa-solid fa-table-list"></i>
+                                            </button>
+                                            <i class="fa-solid fa-circle-notch" style="color:#d97706;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-pa-val" style="color:#d97706;">Memuat...</div>
+                                        <div class="telemetry-metric-footer" style="display:flex; flex-direction:column; gap:2px;">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 90.0%</span>
+                                            <span id="ro-kpi-pa-sub" style="font-size:0.68rem; color:var(--text-muted);">T: - &middot; Breakdown: -</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('UA')" title="Klik untuk melihat tabel UA per aset">
+                                                <span>Use of Availability (UA)</span> <i class="fa-solid fa-table-list"></i>
+                                            </button>
+                                            <i class="fa-solid fa-circle-notch" style="color:#16a34a;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-ua-val" style="color:#16a34a;">Memuat...</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 80.0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Breakdown Rate (BR)</span>
+                                            <i class="fa-solid fa-circle-notch" style="color:#ea580c;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-br-val" style="color:#ea580c;">Memuat...</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Target: &le; 10.0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('EU')" title="Klik untuk melihat tabel UT/EU per aset">
+                                                <span>Utilization Rate (UT)</span> <i class="fa-solid fa-table-list"></i>
+                                            </button>
+                                            <i class="fa-solid fa-circle-notch" style="color:#0284c7;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-ut-val" style="color:#0284c7;">Memuat...</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Working vs Total Hours</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Row 2: MA, MTBF, Total Jam Kerja Terjadwal (3 Cols) -->
+                                <div class="telemetry-status-grid kpi-grid-3" style="margin-top:-6px;">
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MA')" title="Klik untuk melihat tabel MA per aset">
+                                                <span>Mechanical Availability (MA)</span> <i class="fa-solid fa-table-list"></i>
+                                            </button>
+                                            <i class="fa-solid fa-gears text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-ma-val" style="color:#0284c7;">Memuat...</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 85.0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MTBF')" title="Klik untuk melihat tabel MTBF per aset">
+                                                <span>MTBF (Mean Time Between Failures)</span> <i class="fa-solid fa-table-list"></i>
+                                            </button>
+                                            <i class="fa-solid fa-clock-rotate-left text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-mtbf-val" style="color:#d97706;">Memuat...</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 100 Jam</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Total Jam Kerja Terjadwal Armada</span>
+                                            <i class="fa-solid fa-calendar-check text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-total-wh-val" style="color:#0f172a;">Memuat...</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="ro-kpi-total-wh-sub" style="font-size:0.72rem; color:var(--text-muted);">Operational Baseline</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Row 3: MTTR, Total Fuel, Idling (3 Cols) -->
+                                <div class="telemetry-status-grid kpi-grid-3" style="margin-top:-6px;">
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MTTR')" title="Klik untuk melihat tabel MTTR per aset">
+                                                <span>MTTR (Mean Time To Repair)</span> <i class="fa-solid fa-table-list"></i>
+                                            </button>
+                                            <i class="fa-solid fa-screwdriver-wrench text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-mttr-val" style="color:#d97706;">Memuat...</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Target Benchmark: &le; 4.0 Jam</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Total Fuel Fleet Consumed</span>
+                                            <i class="fa-solid fa-gas-pump text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-fuel-val" style="color:#0f172a;">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="ro-kpi-fuel-sub" style="font-size:0.72rem; color:var(--text-muted);">Konsumsi BBM periode aktif</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Rata-rata Idling Fleet</span>
+                                            <i class="fa-solid fa-circle-notch" style="color:#dc2626;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="ro-kpi-idling-val" style="color:#dc2626;">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="ro-kpi-idling-sub" style="font-size:0.72rem; color:#dc2626;">Evaluasi Rasio Standby / Idling</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- KPI LIST VIEW -->
+                            <div id="roKpiListWrapper" style="margin-top:16px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                                    <h4 style="margin:0; font-size:0.95rem;"><i class="fa-solid fa-table-list" style="color:var(--primary);"></i> Tampilan List View KPI Per Unit (<span id="roKpiListCount">0</span> Unit)</h4>
+                                    <input type="search" id="roKpiListSearch" class="form-control" placeholder="Cari kode unit, kategori, atau lokasi..." style="margin:0; width:260px; max-width:100%; height:32px; font-size:0.8rem;" oninput="window.filterReadOnlyKpiList()">
+                                </div>
+                                <div class="table-responsive" style="max-height:380px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+                                    <table style="width:100%; font-size:0.82rem; border-collapse:collapse;">
+                                        <thead style="position:sticky; top:0; background:#f8fafc; z-index:2;">
+                                            <tr>
+                                                <th style="padding:8px 10px; text-align:left;">Unit</th>
+                                                <th style="padding:8px 10px; text-align:left;">Kategori / Lokasi</th>
+                                                <th style="padding:8px 10px; text-align:center;">Status</th>
+                                                <th style="padding:8px 10px; text-align:right;">PA</th>
+                                                <th style="padding:8px 10px; text-align:right;">UA</th>
+                                                <th style="padding:8px 10px; text-align:right;">MA</th>
+                                                <th style="padding:8px 10px; text-align:right;">UT / EU</th>
+                                                <th style="padding:8px 10px; text-align:right;">MTBF</th>
+                                                <th style="padding:8px 10px; text-align:right;">MTTR</th>
+                                                <th style="padding:8px 10px; text-align:right;">Jam Kerja (W/T)</th>
+                                                <th style="padding:8px 10px; text-align:right;">Downtime (R)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="roKpiListTableBody">
+                                            <tr><td colspan="11" style="text-align:center; padding:18px; color:var(--text-muted);">Memuat data KPI unit...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- VIEW: MONITORING UNIT -->
@@ -4160,6 +4373,86 @@ try {
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Potensi Kerugian Akibat Breakdown (Khusus View Read-Only / Direksi) -->
+    <div class="modal-overlay" id="modalBreakdownLoss">
+        <div class="modal-content" style="max-width: 980px; width: 95%;">
+            <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 style="margin:0; font-size:1.15rem;"><i class="fa-solid fa-sack-xmark" style="color:#dc2626;"></i> Analisis Potensi Kerugian Akibat Breakdown</h2>
+                <button type="button" onclick="closeModal('modalBreakdownLoss')" style="border:none; background:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <div class="modal-body" style="padding:18px;">
+                <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:0.84rem; color:#7f1d1d;">
+                    <strong><i class="fa-solid fa-square-root-variable"></i> Rumus Perhitungan:</strong>
+                    <code>Nilai Sewa Efektif = Nilai Sewa Ideal &minus; (Jumlah Hari Breakdown &times; Harga Sewa/Jam)</code>
+                    <span id="bdLossFormulaNote" style="display:block; margin-top:3px; font-size:0.78rem; color:#991b1b;">Pengali jam kerja/hari dapat disesuaikan pada parameter simulasi di bawah (default 1 = langsung Hari &times; Tarif/Jam, atau 8 = konversi 8 jam kerja/hari).</span>
+                </div>
+
+                <!-- Parameter Simulasi -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:14px;">
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Cakupan Unit</label>
+                        <select id="bdLossScopeFilter" class="form-control" style="margin:0; height:32px; font-size:0.82rem;" onchange="window.renderBreakdownLossModal()">
+                            <option value="ACTIVE_BD" selected>Unit Breakdown Aktif</option>
+                            <option value="ALL_WO_BD">Semua Unit dgn Riwayat Breakdown</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Hari Efektif / Bulan</label>
+                        <input type="number" id="bdLossEffectiveDays" class="form-control" value="25" min="1" max="31" style="margin:0; height:32px; font-size:0.82rem;" oninput="window.renderBreakdownLossModal()">
+                    </div>
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Pengali Jam / Hari Breakdown</label>
+                        <input type="number" id="bdLossHoursPerDay" class="form-control" value="8" min="1" max="24" style="margin:0; height:32px; font-size:0.82rem;" oninput="window.renderBreakdownLossModal()">
+                    </div>
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Tarif Default / Jam (Rp)</label>
+                        <input type="number" id="bdLossDefaultHourlyRate" class="form-control" value="200000" min="0" step="10000" style="margin:0; height:32px; font-size:0.82rem;" oninput="window.renderBreakdownLossModal()">
+                    </div>
+                </div>
+
+                <!-- Summary Tiles -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:14px;">
+                    <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px;">
+                        <div style="font-size:0.72rem; color:var(--text-muted); font-weight:600;">TOTAL NILAI SEWA IDEAL</div>
+                        <div id="bdLossModalIdeal" style="font-size:1.1rem; font-weight:800; color:#0f172a; margin-top:2px;">Rp 0</div>
+                    </div>
+                    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px;">
+                        <div style="font-size:0.72rem; color:#991b1b; font-weight:600;">TOTAL POTENSI KERUGIAN</div>
+                        <div id="bdLossModalTotalLoss" style="font-size:1.1rem; font-weight:800; color:#dc2626; margin-top:2px;">Rp 0</div>
+                    </div>
+                    <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 12px;">
+                        <div style="font-size:0.72rem; color:#166534; font-weight:600;">NILAI SEWA EFEKTIF TERSISA</div>
+                        <div id="bdLossModalNet" style="font-size:1.1rem; font-weight:800; color:#15803d; margin-top:2px;">Rp 0</div>
+                    </div>
+                    <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px;">
+                        <div style="font-size:0.72rem; color:#92400e; font-weight:600;">TOTAL HARI BREAKDOWN</div>
+                        <div id="bdLossModalDays" style="font-size:1.1rem; font-weight:800; color:#b45309; margin-top:2px;">0 Hari (0 Unit)</div>
+                    </div>
+                </div>
+
+                <!-- Per-Unit Breakdown Loss Table -->
+                <div class="table-responsive" style="max-height:360px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+                    <table style="width:100%; font-size:0.82rem; border-collapse:collapse;">
+                        <thead style="position:sticky; top:0; background:#f8fafc; z-index:2;">
+                            <tr>
+                                <th style="padding:8px 10px; text-align:left;">Unit</th>
+                                <th style="padding:8px 10px; text-align:left;">Kategori &amp; Lokasi</th>
+                                <th style="padding:8px 10px; text-align:right;">Hari BD</th>
+                                <th style="padding:8px 10px; text-align:right;">Harga Sewa / Jam</th>
+                                <th style="padding:8px 10px; text-align:right;">Nilai Sewa Ideal</th>
+                                <th style="padding:8px 10px; text-align:right;">Potensi Kerugian</th>
+                                <th style="padding:8px 10px; text-align:right;">Nilai Sewa Efektif</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bdLossModalTableBody">
+                            <tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -19700,6 +19993,318 @@ try {
                     await loadB9Readiness();
                 } catch (err) { alert(err.message); }
             }
+        </script>
+        <script>
+            (function () {
+                let roKpiUnitRows = [];
+                let roKpiLoadedPeriod = null;
+
+                function formatRupiah(val) {
+                    const num = Number(val) || 0;
+                    return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+                }
+
+                function computeBreakdownLossData(scope = 'ACTIVE_BD', effectiveDays = 25, hoursPerDay = 8, defaultHourlyRate = 200000) {
+                    const assets = (window.globalData && Array.isArray(window.globalData.assets)) ? window.globalData.assets : [];
+                    const workOrders = (window.globalData && Array.isArray(window.globalData.work_orders)) ? window.globalData.work_orders : [];
+                    const rates = (window.globalData && Array.isArray(window.globalData.rental_rates)) ? window.globalData.rental_rates : [];
+
+                    const rateByAssetId = {};
+                    rates.forEach(r => {
+                        const monthly = Number(r.project_rate_idr || r.equipment_rate_idr || r.potential_revenue_idr || 0);
+                        if (r.asset_id && monthly > 0) {
+                            rateByAssetId[String(r.asset_id).trim().toUpperCase()] = monthly;
+                        }
+                    });
+
+                    const woDowntimeByAsset = {};
+                    workOrders.forEach(w => {
+                        const aid = String(w.assetId || w.unitId || '').trim().toUpperCase();
+                        if (!aid) return;
+                        const st = String(w.status || '').trim().toLowerCase();
+                        let mins = Number(w.downtimeMinutes || 0);
+                        if (mins <= 0 && st !== 'closed' && st !== 'cancelled') {
+                            mins = Number(w.handlingDurationMinutes || 0);
+                            if (mins <= 0 && (w.troubleAt || w.reportedAt)) {
+                                const startMs = new Date(String(w.troubleAt || w.reportedAt).replace(' ', 'T')).getTime();
+                                if (!Number.isNaN(startMs) && startMs > 0) {
+                                    mins = Math.max(0, (Date.now() - startMs) / 60000);
+                                }
+                            }
+                        }
+                        if (!woDowntimeByAsset[aid]) {
+                            woDowntimeByAsset[aid] = { totalMins: 0, openMins: 0, hasOpen: false };
+                        }
+                        woDowntimeByAsset[aid].totalMins += Math.max(0, mins);
+                        if (st !== 'closed' && st !== 'cancelled') {
+                            woDowntimeByAsset[aid].openMins += Math.max(0, mins);
+                            woDowntimeByAsset[aid].hasOpen = true;
+                        }
+                    });
+
+                    const safeEffDays = Math.max(1, Number(effectiveDays) || 25);
+                    const safeHoursPerDay = Math.max(1, Number(hoursPerDay) || 8);
+                    const safeDefaultHourly = Math.max(0, Number(defaultHourlyRate) || 0);
+                    const monthlyHoursBase = safeEffDays * Math.max(1, safeHoursPerDay);
+
+                    const rows = [];
+                    assets.forEach(a => {
+                        const aid = String(a.id || '').trim().toUpperCase();
+                        const st = String(a.status || '').trim().toUpperCase();
+                        const woInfo = woDowntimeByAsset[aid] || { totalMins: 0, openMins: 0, hasOpen: false };
+                        const isBreakdown = st === 'BREAKDOWN';
+
+                        if (scope === 'ACTIVE_BD' && !isBreakdown) return;
+                        if (scope === 'ALL_WO_BD' && !isBreakdown && woInfo.totalMins <= 0) return;
+
+                        let bdMins = scope === 'ACTIVE_BD'
+                            ? (woInfo.openMins > 0 ? woInfo.openMins : woInfo.totalMins)
+                            : woInfo.totalMins;
+                        let bdDays = bdMins > 0 ? (bdMins / 1440) : (isBreakdown ? 1 : 0);
+                        bdDays = Math.min(safeEffDays, Math.max(isBreakdown ? 0.5 : 0, Math.round(bdDays * 10) / 10));
+
+                        const monthlyRate = rateByAssetId[aid] || (safeDefaultHourly * monthlyHoursBase);
+                        const hourlyRate = monthlyRate / monthlyHoursBase;
+                        const loss = Math.min(monthlyRate, bdDays * safeHoursPerDay * hourlyRate);
+                        const netValue = Math.max(0, monthlyRate - loss);
+
+                        rows.push({
+                            id: a.id,
+                            category: a.category || '-',
+                            location: a.location || '-',
+                            status: st || '-',
+                            bdDays,
+                            hourlyRate,
+                            idealValue: monthlyRate,
+                            loss,
+                            netValue,
+                            hasContractRate: Boolean(rateByAssetId[aid])
+                        });
+                    });
+
+                    rows.sort((x, y) => y.loss - x.loss);
+                    const totals = rows.reduce((acc, r) => {
+                        acc.ideal += r.idealValue;
+                        acc.loss += r.loss;
+                        acc.net += r.netValue;
+                        acc.days += r.bdDays;
+                        return acc;
+                    }, { ideal: 0, loss: 0, net: 0, days: 0 });
+
+                    return { rows, totals };
+                }
+
+                window.renderBreakdownLossSummaryCard = function () {
+                    const effDays = Number(document.getElementById('bdLossEffectiveDays')?.value || 25);
+                    const hrsPerDay = Number(document.getElementById('bdLossHoursPerDay')?.value || 8);
+                    const defRate = Number(document.getElementById('bdLossDefaultHourlyRate')?.value || 200000);
+                    const { rows, totals } = computeBreakdownLossData('ACTIVE_BD', effDays, hrsPerDay, defRate);
+
+                    const elIdeal = document.getElementById('roLossSummaryIdeal');
+                    const elLoss = document.getElementById('roLossSummaryLoss');
+                    const elDays = document.getElementById('roLossSummaryDays');
+                    const elNet = document.getElementById('roLossSummaryNet');
+
+                    if (elIdeal) elIdeal.textContent = formatRupiah(totals.ideal);
+                    if (elLoss) elLoss.textContent = formatRupiah(totals.loss);
+                    if (elDays) elDays.textContent = `${rows.length} unit breakdown · ${totals.days.toFixed(1)} hari breakdown`;
+                    if (elNet) elNet.textContent = formatRupiah(totals.net);
+                };
+
+                window.renderBreakdownLossModal = function () {
+                    const scope = document.getElementById('bdLossScopeFilter')?.value || 'ACTIVE_BD';
+                    const effDays = Number(document.getElementById('bdLossEffectiveDays')?.value || 25);
+                    const hrsPerDay = Number(document.getElementById('bdLossHoursPerDay')?.value || 8);
+                    const defRate = Number(document.getElementById('bdLossDefaultHourlyRate')?.value || 200000);
+
+                    const { rows, totals } = computeBreakdownLossData(scope, effDays, hrsPerDay, defRate);
+
+                    const elIdeal = document.getElementById('bdLossModalIdeal');
+                    const elLoss = document.getElementById('bdLossModalTotalLoss');
+                    const elNet = document.getElementById('bdLossModalNet');
+                    const elDays = document.getElementById('bdLossModalDays');
+                    const tbody = document.getElementById('bdLossModalTableBody');
+
+                    if (elIdeal) elIdeal.textContent = formatRupiah(totals.ideal);
+                    if (elLoss) elLoss.textContent = formatRupiah(totals.loss);
+                    if (elNet) elNet.textContent = formatRupiah(totals.net);
+                    if (elDays) elDays.textContent = `${totals.days.toFixed(1)} Hari (${rows.length} Unit)`;
+
+                    if (!tbody) return;
+                    if (rows.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">Tidak ada unit breakdown pada cakupan ini.</td></tr>`;
+                        return;
+                    }
+                    tbody.innerHTML = rows.map(r => `
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <td style="padding:8px 10px; font-weight:700;">${escapeHtml(r.id)}</td>
+                            <td style="padding:8px 10px;">
+                                <div>${escapeHtml(r.category)}</div>
+                                <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(r.location)}</div>
+                            </td>
+                            <td style="padding:8px 10px; text-align:right; font-weight:700; color:#b45309;">${r.bdDays.toFixed(1)} hari</td>
+                            <td style="padding:8px 10px; text-align:right;">
+                                ${formatRupiah(r.hourlyRate)}
+                                <div style="font-size:0.7rem; color:var(--text-muted);">${r.hasContractRate ? 'Tarif kontrak' : 'Tarif default'}</div>
+                            </td>
+                            <td style="padding:8px 10px; text-align:right;">${formatRupiah(r.idealValue)}</td>
+                            <td style="padding:8px 10px; text-align:right; font-weight:700; color:#dc2626;">&minus; ${formatRupiah(r.loss)}</td>
+                            <td style="padding:8px 10px; text-align:right; font-weight:700; color:#15803d;">${formatRupiah(r.netValue)}</td>
+                        </tr>
+                    `).join('');
+                    window.renderBreakdownLossSummaryCard();
+                };
+
+                window.openBreakdownLossModal = function () {
+                    window.renderBreakdownLossModal();
+                    if (typeof window.openModal === 'function') {
+                        window.openModal('modalBreakdownLoss');
+                    }
+                };
+
+                window.switchReadOnlyKpiView = function (mode) {
+                    const cardWrap = document.getElementById('roKpiCardsWrapper');
+                    const listWrap = document.getElementById('roKpiListWrapper');
+                    const btnBoth = document.getElementById('roKpiViewBtnBoth');
+                    const btnCard = document.getElementById('roKpiViewBtnCard');
+                    const btnList = document.getElementById('roKpiViewBtnList');
+
+                    if (cardWrap) cardWrap.style.display = (mode === 'list') ? 'none' : 'block';
+                    if (listWrap) listWrap.style.display = (mode === 'card') ? 'none' : 'block';
+
+                    [
+                        [btnBoth, mode === 'both'],
+                        [btnCard, mode === 'card'],
+                        [btnList, mode === 'list']
+                    ].forEach(([btn, active]) => {
+                        if (!btn) return;
+                        btn.classList.toggle('btn-primary', active);
+                        btn.classList.toggle('btn-secondary', !active);
+                    });
+                };
+
+                function fmtKpiPct(kpiObj) {
+                    if (!kpiObj || kpiObj.value === null || kpiObj.value === undefined || kpiObj.status === 'NO_DATA') {
+                        return 'Tidak Ada Data';
+                    }
+                    return Number(kpiObj.value).toFixed(2) + '%';
+                }
+
+                function fmtKpiHrs(kpiObj) {
+                    if (!kpiObj || kpiObj.value === null || kpiObj.value === undefined || kpiObj.status === 'NO_DATA') {
+                        return 'Tidak Ada Data';
+                    }
+                    return Number(kpiObj.value).toFixed(2) + ' Jam';
+                }
+
+                function renderReadOnlyKpiListRows(rows) {
+                    const tbody = document.getElementById('roKpiListTableBody');
+                    const countEl = document.getElementById('roKpiListCount');
+                    if (countEl) countEl.textContent = String(rows.length);
+                    if (!tbody) return;
+                    if (!rows.length) {
+                        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:18px; color:var(--text-muted);">Tidak ada data KPI unit untuk periode ini.</td></tr>`;
+                        return;
+                    }
+                    tbody.innerHTML = rows.map(u => {
+                        const k = u.kpis || {};
+                        const v = u.variables || {};
+                        const paVal = k.PA && k.PA.value !== null ? Number(k.PA.value) : null;
+                        const paColor = paVal === null ? 'var(--text-muted)' : (paVal >= 90 ? '#16a34a' : (paVal >= 75 ? '#d97706' : '#dc2626'));
+                        return `
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:7px 10px; font-weight:700;">${escapeHtml(u.assetId || u.assetCode || '-')}</td>
+                                <td style="padding:7px 10px;">
+                                    <div>${escapeHtml(u.equipmentType || u.model || '-')}</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(u.locationName || u.projectName || '-')}</div>
+                                </td>
+                                <td style="padding:7px 10px; text-align:center;"><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(u.assetStatus || '-')}</span></td>
+                                <td style="padding:7px 10px; text-align:right; font-weight:700; color:${paColor};">${fmtKpiPct(k.PA)}</td>
+                                <td style="padding:7px 10px; text-align:right;">${fmtKpiPct(k.UA)}</td>
+                                <td style="padding:7px 10px; text-align:right;">${fmtKpiPct(k.MA)}</td>
+                                <td style="padding:7px 10px; text-align:right;">${fmtKpiPct(k.EU)}</td>
+                                <td style="padding:7px 10px; text-align:right;">${fmtKpiHrs(k.MTBF)}</td>
+                                <td style="padding:7px 10px; text-align:right;">${fmtKpiHrs(k.MTTR)}</td>
+                                <td style="padding:7px 10px; text-align:right;">${Number(v.W || 0).toFixed(1)} / ${Number(v.T || 0).toFixed(1)} j</td>
+                                <td style="padding:7px 10px; text-align:right; color:${Number(v.R || 0) > 0 ? '#dc2626' : 'var(--text-muted)'};">${Number(v.R || 0).toFixed(1)} j</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                window.filterReadOnlyKpiList = function () {
+                    const q = String(document.getElementById('roKpiListSearch')?.value || '').trim().toLowerCase();
+                    if (!q) {
+                        renderReadOnlyKpiListRows(roKpiUnitRows);
+                        return;
+                    }
+                    const filtered = roKpiUnitRows.filter(u => {
+                        const hay = `${u.assetId || ''} ${u.assetCode || ''} ${u.equipmentType || ''} ${u.model || ''} ${u.locationName || ''} ${u.projectName || ''} ${u.assetStatus || ''}`.toLowerCase();
+                        return hay.includes(q);
+                    });
+                    renderReadOnlyKpiListRows(filtered);
+                };
+
+                window.loadDashboardReadOnlyKpi = async function (periodOverride) {
+                    const sel = document.getElementById('roKpiPeriodSelect');
+                    const period = periodOverride || (sel ? sel.value : 'September 2026');
+                    roKpiLoadedPeriod = period;
+
+                    try {
+                        const res = await fetch(`api/kpi.php?period=${encodeURIComponent(period)}`, { credentials: 'same-origin' });
+                        const json = await res.json();
+                        if (!res.ok || json.status !== 'success' || !json.data) {
+                            throw new Error(json.message || 'Gagal memuat data KPI');
+                        }
+                        const d = json.data;
+                        const k = d.kpis || {};
+                        const v = d.variables || {};
+                        const T = Number(v.T || 0);
+                        const R = Number(v.R || 0);
+                        const S = Number(v.S || 0);
+                        const W = Number(v.W || 0);
+
+                        const setTxt = (id, txt) => {
+                            const el = document.getElementById(id);
+                            if (el) el.textContent = txt;
+                        };
+
+                        setTxt('ro-kpi-pa-val', fmtKpiPct(k.PA));
+                        setTxt('ro-kpi-pa-sub', T > 0 ? `T: ${T.toLocaleString('id-ID', { maximumFractionDigits: 1 })} jam · Breakdown: ${R.toLocaleString('id-ID', { maximumFractionDigits: 1 })} jam` : 'Tidak Ada Data Jam Terjadwal');
+                        setTxt('ro-kpi-ua-val', fmtKpiPct(k.UA));
+                        setTxt('ro-kpi-br-val', T > 0 ? ((R / T) * 100).toFixed(2) + '%' : 'Tidak Ada Data');
+                        setTxt('ro-kpi-ut-val', fmtKpiPct(k.EU));
+                        setTxt('ro-kpi-ma-val', fmtKpiPct(k.MA));
+                        setTxt('ro-kpi-mtbf-val', fmtKpiHrs(k.MTBF));
+                        setTxt('ro-kpi-total-wh-val', T > 0 ? `${T.toLocaleString('id-ID', { maximumFractionDigits: 1 })} Jam` : 'Tidak Ada Data');
+                        setTxt('ro-kpi-total-wh-sub', `Operational Baseline ${(d.unitBreakdown || []).length} Unit`);
+                        setTxt('ro-kpi-mttr-val', fmtKpiHrs(k.MTTR));
+
+                        // Fuel & Idling summary from globalData / KPI variables
+                        const fuelLogs = (window.globalData && Array.isArray(window.globalData.fuel_logs)) ? window.globalData.fuel_logs : [];
+                        const totalFuel = fuelLogs.reduce((sum, f) => sum + Number(f.liters || f.volume_liters || f.fuel_liters || 0), 0);
+                        setTxt('ro-kpi-fuel-val', totalFuel > 0 ? `${totalFuel.toLocaleString('id-ID', { maximumFractionDigits: 1 })} L` : 'Tidak Ada Data');
+                        setTxt('ro-kpi-fuel-sub', totalFuel > 0 && W > 0 ? `${(totalFuel / W).toFixed(2)} L/H` : 'Sumber: Log BBM aktif');
+
+                        const idlingPct = (W + S) > 0 ? ((S / (W + S)) * 100) : null;
+                        setTxt('ro-kpi-idling-val', idlingPct !== null ? `${idlingPct.toFixed(2)}%` : 'Tidak Ada Data');
+
+                        roKpiUnitRows = Array.isArray(d.unitBreakdown) ? d.unitBreakdown : [];
+                        window.filterReadOnlyKpiList();
+                    } catch (err) {
+                        console.warn('loadDashboardReadOnlyKpi error:', err);
+                    }
+                };
+
+                window.loadDashboardReadOnlyExtras = function () {
+                    window.renderBreakdownLossSummaryCard();
+                    const sel = document.getElementById('roKpiPeriodSelect');
+                    const curPeriod = sel ? sel.value : 'September 2026';
+                    if (roKpiLoadedPeriod !== curPeriod || roKpiUnitRows.length === 0) {
+                        window.loadDashboardReadOnlyKpi(curPeriod);
+                    }
+                };
+            })();
         </script>
 <script src="scripts/mobile-responsive.js?v=<?= filemtime(__DIR__ . '/scripts/mobile-responsive.js') ?>"></script>
 </body>

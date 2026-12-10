@@ -267,6 +267,14 @@ window.FleetRBAC = (function () {
                 gridParent.style.gridTemplateColumns = readOnly ? '1fr' : '';
             }
         });
+        document.querySelectorAll('.rbac-show-dashboard-readonly').forEach(el => {
+            el.style.display = readOnly ? '' : 'none';
+        });
+        if (readOnly && typeof window.loadDashboardReadOnlyExtras === 'function') {
+            try {
+                window.loadDashboardReadOnlyExtras();
+            } catch (e) {}
+        }
         // Resize Leaflet map & charts cleanly when layout columns change
         try {
             if (window.map && typeof window.map.invalidateSize === 'function') {

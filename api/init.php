@@ -204,6 +204,16 @@ try {
     $dbWO = $stmtWO->fetchAll();
     $globalData['work_orders'] = $dbWO;
 
+    // Tarif sewa alat (asset_rental_rates) untuk kalkulasi potensi kerugian breakdown
+    try {
+        $stmtRates = $db->query("SELECT asset_id, source_unit_code, vehicle_name, project_name,
+                                        project_rate_idr, equipment_rate_idr, potential_revenue_idr
+                                 FROM asset_rental_rates");
+        $globalData['rental_rates'] = $stmtRates->fetchAll();
+    } catch (Throwable $e) {
+        $globalData['rental_rates'] = [];
+    }
+
     // Jika ingin override costs, dll bisa dilakukan di sini
 
     echo json_encode($globalData);
