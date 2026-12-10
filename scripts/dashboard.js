@@ -26910,11 +26910,9 @@
                 <div class="prod-tab-content active" id="tab-kpi-dash">
                     <!-- Row 1: Primary Availability & Efficiency (4 Columns) -->
                     <div class="telemetry-status-grid kpi-grid-4">
-                        <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal('PA')" title="Klik untuk melihat tabel Physical Availability (PA) per aset">
                             <div class="telemetry-metric-header">
-                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('PA')" title="Klik untuk melihat tabel Physical Availability (PA) per aset">
-                                    <span>Physical Availability (PA)</span> <i class="fa-solid fa-table-list"></i>
-                                </button>
+                                <span class="telemetry-metric-label">Physical Availability (PA)</span>
                                 ${renderMiniDonutChartSVG(fleetKPIs.physicalAvailability?.value ?? 0, getKpiRingColor(fleetKPIs.physicalAvailability, "var(--warning)"), 28, "kpi-pa-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-pa-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26923,11 +26921,9 @@
                                 <span id="kpi-pa-formula-sub" style="font-size:0.68rem; color:var(--text-muted);">Sumber: telematics_logs &amp; work_orders</span>
                             </div>
                         </div>
-                        <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal('UA')" title="Klik untuk melihat tabel Use of Availability (UA) per aset">
                             <div class="telemetry-metric-header">
-                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('UA')" title="Klik untuk melihat tabel Use of Availability (UA) per aset">
-                                    <span>Use of Availability (UA)</span> <i class="fa-solid fa-table-list"></i>
-                                </button>
+                                <span class="telemetry-metric-label">Use of Availability (UA)</span>
                                 ${renderMiniDonutChartSVG(fleetKPIs.useOfAvailability?.value ?? 0, getKpiRingColor(fleetKPIs.useOfAvailability, "var(--success)"), 28, "kpi-ua-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-ua-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26945,11 +26941,9 @@
                                 <span style="font-size:0.72rem; color:var(--text-muted);">Target: &le; 10.0%</span>
                             </div>
                         </div>
-                        <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal('EU')" title="Klik untuk melihat tabel Effective Utilization (EU) per aset">
                             <div class="telemetry-metric-header">
-                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('EU')" title="Klik untuk melihat tabel Effective Utilization (EU) per aset">
-                                    <span>Effective Utilization (EU / UT)</span> <i class="fa-solid fa-table-list"></i>
-                                </button>
+                                <span class="telemetry-metric-label">Effective Utilization (EU / UT)</span>
                                 ${renderMiniDonutChartSVG(fleetKPIs.utilizationRate?.value ?? 0, getKpiRingColor(fleetKPIs.utilizationRate, "var(--warning)"), 28, "kpi-ut-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-ut-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26961,11 +26955,9 @@
 
                     <!-- Row 2: Mechanical Availability, Failure Reliability & Operating Hours (3 Columns) -->
                     <div class="telemetry-status-grid kpi-grid-3" style="margin-top: -10px;">
-                        <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal('MA')" title="Klik untuk melihat tabel Mechanical Availability (MA) per aset">
                             <div class="telemetry-metric-header">
-                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('MA')" title="Klik untuk melihat tabel Mechanical Availability (MA) per aset">
-                                    <span>Mechanical Availability (MA)</span> <i class="fa-solid fa-table-list"></i>
-                                </button>
+                                <span class="telemetry-metric-label">Mechanical Availability (MA)</span>
                                 ${renderMiniDonutChartSVG(fleetKPIs.mechanicalAvailability?.value ?? 0, getKpiRingColor(fleetKPIs.mechanicalAvailability, "var(--info)"), 28, "kpi-ma-ring")}
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-ma-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26973,11 +26965,9 @@
                                 <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 85.0% · Keandalan Mekanis</span>
                             </div>
                         </div>
-                        <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal('MTBF')" title="Klik untuk melihat tabel MTBF per aset">
                             <div class="telemetry-metric-header">
-                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('MTBF')" title="Klik untuk melihat tabel MTBF per aset">
-                                    <span>MTBF (Mean Time Between Failures)</span> <i class="fa-solid fa-table-list"></i>
-                                </button>
+                                <span class="telemetry-metric-label">MTBF (Mean Time Between Failures)</span>
                                 <i class="fa-solid fa-clock-rotate-left text-muted" style="font-size:0.8rem;" title="Mean Time Between Failures"></i>
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-mtbf-val" style="color:var(--text-muted);">Memuat...</div>
@@ -26999,11 +26989,9 @@
 
                     <!-- Row 3: Repair, Fuel & Idling Telemetry (3 Columns) -->
                     <div class="telemetry-status-grid kpi-grid-3" style="margin-top: -10px;">
-                        <div class="telemetry-metric-item">
+                        <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal('MTTR')" title="Klik untuk melihat tabel MTTR per aset">
                             <div class="telemetry-metric-header">
-                                <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal('MTTR')" title="Klik untuk melihat tabel MTTR per aset">
-                                    <span>MTTR (Mean Time To Repair)</span> <i class="fa-solid fa-table-list"></i>
-                                </button>
+                                <span class="telemetry-metric-label">MTTR (Mean Time To Repair)</span>
                                 <i class="fa-solid fa-screwdriver-wrench text-muted" style="font-size:0.8rem;"></i>
                             </div>
                             <div class="telemetry-metric-value font-mono" id="kpi-mttr-val" style="color:var(--text-muted);">Memuat...</div>
@@ -30764,8 +30752,8 @@
 
     targetContainer.innerHTML = `
             <!-- ROW 1: STATUS SERVICE BERKALA UNIT & DISTRIBUSI (GAMBAR 1) -->
-            <div class="dash-analytics-row">
-                <div class="dash-grid-2">
+            <div class="dash-analytics-row" id="dashboardServiceAnalyticsRow">
+                <div class="dash-grid-2" id="dashboardServiceGrid">
                     <!-- Left: Table & Counter Header -->
                     <div class="panel executive-service-panel rbac-hide-dashboard-readonly" id="dashboardServiceSchedulePanel">
                         <div class="panel-header">
@@ -30856,7 +30844,7 @@
                     </div>
 
                     <!-- Right: Donut Chart & Compliance Metrics -->
-                    <div class="panel executive-distribution-panel">
+                    <div class="panel executive-distribution-panel" id="dashboardServiceDistPanel">
                         <div class="panel-header">
                             <span><i class="fa-solid fa-chart-pie"></i> Distribusi Status Service</span>
                         </div>
@@ -30888,7 +30876,7 @@
                                 </div>
                             </div>
 
-                            <div class="compliance-list">
+                            <div class="compliance-list rbac-hide-dashboard-readonly">
                                 <div class="compliance-item">
                                     <span class="lbl">Compliance Service Berkala</span>
                                     <span class="val text-success">${compliancePct}%</span>
@@ -30907,7 +30895,7 @@
                                 </div>
                             </div>
 
-                            <div class="dash-alert-banner">
+                            <div class="dash-alert-banner rbac-hide-dashboard-readonly">
                                 <i class="fa-solid fa-circle-info" style="margin-top:2px;"></i>
                                 <div>Prioritaskan pembuatan work order dan kesiapan filter, oli, grease, serta consumable minimal 3-7 hari sebelum service.</div>
                             </div>
@@ -30918,7 +30906,7 @@
 
             <!-- ROW 2: NILAI ASET, STATUS PERBAIKAN & LOGISTIK (GAMBAR 2) -->
             <div class="dash-analytics-row">
-                <div class="dash-grid-3">
+                <div class="dash-grid-3" id="dashboardPieChartsGrid">
                     <!-- Panel 2A: Nilai Aset per Kategori -->
                     <div class="panel">
                         <div class="panel-header"><span><i class="fa-solid fa-chart-pie"></i> Nilai Aset per Kategori</span></div>
@@ -31107,7 +31095,7 @@
                                 </table>
                             </div>
 
-                            <div class="dash-alert-banner">
+                            <div class="dash-alert-banner rbac-hide-dashboard-readonly">
                                 <i class="fa-solid fa-lightbulb" style="margin-top:2px;"></i>
                                 <div>Fokuskan grease pada unit dengan jam operasi tinggi, area pin-bushing, steering linkage, & undercarriage.</div>
                             </div>
@@ -31163,8 +31151,8 @@
             </div>
 
             <!-- ROW 4: TREN BIAYA PERBAIKAN BULANAN & QUICK ACTIONS (GAMBAR 4) -->
-            <div class="dash-analytics-row">
-                <div class="dash-grid-2">
+            <div class="dash-analytics-row" id="dashboardCostTrendRow">
+                <div class="dash-grid-2" id="dashboardCostTrendGrid">
                     <!-- Left: 12-Month Maintenance Cost Trend Bar Chart -->
                     <div class="panel">
                         <div class="panel-header monthly-cost-panel-header">
@@ -31728,6 +31716,34 @@
           }
         }
 
+        // Shared center-label config matching Distribusi Status Service donut chart
+        const buildExecutiveDonutLabels = (totalLabel, totalFormatter) => ({
+          show: true,
+          name: {
+            show: true,
+            fontSize: "11px",
+            fontWeight: 600,
+            color: "#64748b",
+            offsetY: -3,
+          },
+          value: {
+            show: true,
+            fontSize: "18px",
+            fontWeight: 800,
+            color: "#0f172a",
+            offsetY: 3,
+            formatter: (val) => val,
+          },
+          total: {
+            show: true,
+            label: totalLabel,
+            fontSize: "10px",
+            fontWeight: 700,
+            color: "#64748b",
+            formatter: totalFormatter,
+          },
+        });
+
         // 2. Asset Category Value Donut Chart
         const elCategory = document.getElementById(
           "apexAssetCategoryDonutChart",
@@ -31759,17 +31775,7 @@
               pie: {
                 donut: {
                   size: "68%",
-                  labels: {
-                    show: true,
-                    total: {
-                      show: true,
-                      label: "TOTAL ASET",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      color: "#64748b",
-                      formatter: () => `${totalAssetCount} Unit`,
-                    },
-                  },
+                  labels: buildExecutiveDonutLabels("TOTAL ASET", () => totalAssetCount),
                 },
               },
             },
@@ -31815,17 +31821,7 @@
               pie: {
                 donut: {
                   size: "68%",
-                  labels: {
-                    show: true,
-                    total: {
-                      show: true,
-                      label: "TOTAL WO",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      color: "#64748b",
-                      formatter: () => totalWoUnits,
-                    },
-                  },
+                  labels: buildExecutiveDonutLabels("TOTAL WO", () => totalWoUnits),
                 },
               },
             },
@@ -31865,17 +31861,7 @@
               pie: {
                 donut: {
                   size: "68%",
-                  labels: {
-                    show: true,
-                    total: {
-                      show: true,
-                      label: "TOTAL PO",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      color: "#64748b",
-                      formatter: () => totalPoItems + " Item",
-                    },
-                  },
+                  labels: buildExecutiveDonutLabels("TOTAL PO", () => totalPoItems),
                 },
               },
             },

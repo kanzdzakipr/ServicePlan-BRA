@@ -14,8 +14,16 @@ if (!defined('API_SKIP_ROUTING')) {
     // 1. Authorization: require authentication and cost permission
     api_require_authenticated();
     $currentUser = api_current_user();
-    if ($method === 'GET') api_require_permission('cost.read');
-    elseif ($method === 'POST') api_require_permission('cost.write');
+    if ($method === 'GET') {
+        $actionCheck = isset($_GET['action']) ? trim((string)$_GET['action']) : '';
+        if ($actionCheck === 'progress_summary') {
+            if (!api_has_permission('cost.read') && !api_has_permission('dashboard.read')) {
+                api_require_permission('cost.read');
+            }
+        } else {
+            api_require_permission('cost.read');
+        }
+    } elseif ($method === 'POST') api_require_permission('cost.write');
 
     $locationId = null;
     if (!api_has_global_location_scope()) {
@@ -65,6 +73,10 @@ if (!defined('API_SKIP_ROUTING')) {
             $lenderRows = $db->query("SELECT lender_name AS name, installment_3yr AS c3, installment_5yr AS c5 FROM finance_leasing_lenders WHERE period_month = '2026-09' ORDER BY installment_3yr DESC")->fetchAll(PDO::FETCH_ASSOC);
             $contractCount = (int) $db->query("SELECT COUNT(*) FROM asset_leasing_contracts")->fetchColumn();
             $rateCount = (int) $db->query("SELECT COUNT(*) FROM asset_rental_rates")->fetchColumn();
+
+            $rateAgg = $db->query("SELECT COALESCE(SUM(equipment_rate_idr),0) AS eq_rate, COALESCE(SUM(project_rate_idr),0) AS proj_rate, COALESCE(SUM(potential_revenue_idr),0) AS pot_rev FROM asset_rental_rates")->fetch(PDO::FETCH_ASSOC) ?: [];
+            $standbyAgg = $db->query("SELECT COUNT(DISTINCT a.asset_id) AS standby_units, COUNT(DISTINCT r.asset_id) AS rated_units, COALESCE(SUM(r.potential_revenue_idr),0) AS pot_rev FROM v_active_assets a LEFT JOIN asset_rental_rates r ON r.asset_id = a.asset_id WHERE a.status = 'STANDBY'")->fetch(PDO::FETCH_ASSOC) ?: [];
+            $pmAgg = $db->query("SELECT COUNT(*) AS total_plans, SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_plans, SUM(CASE WHEN status = 'OVERDUE' THEN 1 ELSE 0 END) AS overdue_plans FROM pm_plans")->fetch(PDO::FETCH_ASSOC) ?: [];
 
             // Live ledger revenue & cost summary scoped by location/project/year
             $revWhere = ['r.reversed_at IS NULL'];
@@ -168,6 +180,22 @@ if (!defined('API_SKIP_ROUTING')) {
                         'c3' => (float) $r['c3'],
                         'c5' => (float) $r['c5'],
                     ], $lenderRows),
+                    'rateSummary' => [
+                        'equipmentRate' => (float) ($rateAgg['eq_rate'] ?? 0),
+                        'projectRate' => (float) ($rateAgg['proj_rate'] ?? 0),
+                        'potentialRevenue' => (float) ($rateAgg['pot_rev'] ?? 0),
+                        'rateDiff' => (float) ($rateAgg['eq_rate'] ?? 0) - (float) ($rateAgg['proj_rate'] ?? 0),
+                    ],
+                    'standbySummary' => [
+                        'standbyUnits' => (int) ($standbyAgg['standby_units'] ?? 0),
+                        'ratedUnits' => (int) ($standbyAgg['rated_units'] ?? 0),
+                        'potentialRevenue' => (float) ($standbyAgg['pot_rev'] ?? 0),
+                    ],
+                    'pmSummary' => [
+                        'totalPlans' => (int) ($pmAgg['total_plans'] ?? 0),
+                        'completedPlans' => (int) ($pmAgg['completed_plans'] ?? 0),
+                        'overduePlans' => (int) ($pmAgg['overdue_plans'] ?? 0),
+                    ],
                 ],
             ]);
         }

@@ -260,6 +260,9 @@ window.FleetRBAC = (function () {
     }
 
     function applyDashboardReadOnlyLayout(readOnly) {
+        if (document.body) {
+            document.body.classList.toggle('dashboard-readonly-mode', !!readOnly);
+        }
         document.querySelectorAll('.rbac-hide-dashboard-readonly').forEach(el => {
             el.style.display = readOnly ? 'none' : '';
             const gridParent = el.parentElement;
@@ -270,6 +273,74 @@ window.FleetRBAC = (function () {
         document.querySelectorAll('.rbac-show-dashboard-readonly').forEach(el => {
             el.style.display = readOnly ? '' : 'none';
         });
+
+        // Move Unit per Kategori to the right of Live Map (70:30) on read-only dashboard
+        const mapLayout = document.getElementById('dashboardMapLayout');
+        const dataLayout = document.getElementById('dashboardDataLayout');
+        const categoryPanel = document.getElementById('dashboardCategoryPanel');
+        if (mapLayout && dataLayout && categoryPanel) {
+            if (readOnly) {
+                if (categoryPanel.parentElement !== mapLayout) {
+                    mapLayout.appendChild(categoryPanel);
+                }
+                mapLayout.classList.add('dash-map-readonly-70-30');
+                mapLayout.style.gridTemplateColumns = '';
+                dataLayout.style.display = 'none';
+            } else {
+                if (categoryPanel.parentElement !== dataLayout) {
+                    dataLayout.prepend(categoryPanel);
+                }
+                mapLayout.classList.remove('dash-map-readonly-70-30');
+                mapLayout.style.gridTemplateColumns = '';
+                dataLayout.style.display = '';
+            }
+        }
+
+        // Move Estimasi Potensi Kerugian to the right of Tren Biaya Perbaikan Bulanan on read-only dashboard
+        const costTrendGrid = document.getElementById('dashboardCostTrendGrid');
+        const lossBanner = document.getElementById('dashboardReadOnlyBreakdownLossBanner');
+        const lossAnchor = document.getElementById('dashboardReadOnlyBreakdownLossAnchor');
+        if (costTrendGrid && lossBanner && lossAnchor) {
+            if (readOnly) {
+                if (lossBanner.parentElement !== costTrendGrid) {
+                    costTrendGrid.appendChild(lossBanner);
+                }
+                costTrendGrid.classList.add('dash-cost-readonly-split');
+                costTrendGrid.style.gridTemplateColumns = '';
+                lossBanner.style.marginTop = '0';
+                lossBanner.classList.add('ro-loss-sidebar-mode');
+            } else {
+                if (lossBanner.parentElement !== lossAnchor.parentElement) {
+                    lossAnchor.insertAdjacentElement('afterend', lossBanner);
+                }
+                costTrendGrid.classList.remove('dash-cost-readonly-split');
+                costTrendGrid.style.gridTemplateColumns = '';
+                lossBanner.style.marginTop = '20px';
+                lossBanner.classList.remove('ro-loss-sidebar-mode');
+            }
+        }
+
+        // Move Distribusi Status Service into the 4-column pie charts grid on read-only dashboard
+        const serviceAnalyticsRow = document.getElementById('dashboardServiceAnalyticsRow');
+        const serviceGrid = document.getElementById('dashboardServiceGrid');
+        const serviceDistPanel = document.getElementById('dashboardServiceDistPanel');
+        const pieChartsGrid = document.getElementById('dashboardPieChartsGrid');
+        if (serviceDistPanel && pieChartsGrid && serviceGrid && serviceAnalyticsRow) {
+            if (readOnly) {
+                if (serviceDistPanel.parentElement !== pieChartsGrid) {
+                    pieChartsGrid.prepend(serviceDistPanel);
+                }
+                pieChartsGrid.classList.add('dash-grid-readonly-4');
+                serviceAnalyticsRow.style.display = 'none';
+            } else {
+                if (serviceDistPanel.parentElement !== serviceGrid) {
+                    serviceGrid.appendChild(serviceDistPanel);
+                }
+                pieChartsGrid.classList.remove('dash-grid-readonly-4');
+                serviceAnalyticsRow.style.display = '';
+            }
+        }
+
         if (readOnly && typeof window.loadDashboardReadOnlyExtras === 'function') {
             try {
                 window.loadDashboardReadOnlyExtras();

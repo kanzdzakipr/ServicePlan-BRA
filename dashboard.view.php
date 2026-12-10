@@ -366,7 +366,7 @@ try {
                     </div>
                 </div>
 
-                <div class="dashboard-layout">
+                <div class="dashboard-layout" id="dashboardMapLayout">
                     <div class="panel">
                         <div class="panel-header"
                             style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; position:relative;">
@@ -512,8 +512,8 @@ try {
                     </div>
                 </div>
 
-                <div class="dashboard-layout dashboard-data-layout" style="margin-top: 20px;">
-                    <div class="panel dashboard-data-panel dashboard-category-panel">
+                <div class="dashboard-layout dashboard-data-layout" id="dashboardDataLayout" style="margin-top: 20px;">
+                    <div class="panel dashboard-data-panel dashboard-category-panel" id="dashboardCategoryPanel">
                         <div class="panel-header"><span><i class="fa-solid fa-list"></i> Unit per Kategori</span></div>
                         <div class="panel-body" style="padding: 0;">
                             <div class="table-responsive dashboard-data-table-wrap">
@@ -604,31 +604,200 @@ try {
                 <div id="dashAnalyticsPanelsContainer"></div>
 
                 <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): POTENSI KERUGIAN BREAKDOWN -->
+                <div id="dashboardReadOnlyBreakdownLossAnchor"></div>
                 <div id="dashboardReadOnlyBreakdownLossBanner" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
-                    <div class="panel" style="border-left:4px solid #dc2626;">
+                    <div class="panel">
                         <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                            <span><i class="fa-solid fa-sack-xmark" style="color:#dc2626;"></i> Estimasi Potensi Kerugian Akibat Breakdown</span>
-                            <button type="button" class="btn btn-sm btn-primary" onclick="window.openBreakdownLossModal()" style="display:inline-flex; align-items:center; gap:6px;">
-                                <i class="fa-solid fa-calculator"></i> Buka Modal Rincian &amp; Simulasi
+                            <span><i class="fa-solid fa-sack-xmark" style="color:#dc2626;"></i> Estimasi Kerugian Akibat Breakdown</span>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="window.openBreakdownLossModal()" title="Rincian" aria-label="Rincian" style="display:inline-flex; align-items:center; justify-content:center;">
+                                <i class="fa-solid fa-calculator"></i>
                             </button>
                         </div>
-                        <div class="panel-body" style="padding:16px;">
-                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
-                                <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px 14px;">
-                                    <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Nilai Sewa Ideal (Unit Terdampak)</div>
-                                    <div id="roLossSummaryIdeal" style="font-size:1.2rem; font-weight:800; color:#0f172a; margin-top:4px;">Memuat...</div>
-                                    <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">Sumber: Tarif kontrak &amp; sewa alat</div>
+                        <div class="panel-body" style="padding:14px 16px;">
+                            <div class="ro-loss-cards-grid" id="roLossCardsGrid">
+                                <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px;">
+                                    <div style="font-size:0.72rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Nilai Sewa Ideal (Unit Terdampak)</div>
+                                    <div id="roLossSummaryIdeal" style="font-size:1.1rem; font-weight:800; color:#0f172a; margin-top:3px;">Memuat...</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Sumber: Tarif kontrak &amp; sewa alat</div>
                                 </div>
-                                <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px 14px;">
-                                    <div style="font-size:0.75rem; color:#991b1b; font-weight:600; text-transform:uppercase;">Potensi Kerugian Breakdown</div>
-                                    <div id="roLossSummaryLoss" style="font-size:1.2rem; font-weight:800; color:#dc2626; margin-top:4px;">Memuat...</div>
-                                    <div id="roLossSummaryDays" style="font-size:0.74rem; color:#b91c1c; margin-top:2px;">0 unit &middot; 0 hari breakdown</div>
+                                <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px;">
+                                    <div style="font-size:0.72rem; color:#991b1b; font-weight:600; text-transform:uppercase;">Potensi Kerugian Breakdown</div>
+                                    <div id="roLossSummaryLoss" style="font-size:1.1rem; font-weight:800; color:#dc2626; margin-top:3px;">Memuat...</div>
+                                    <div id="roLossSummaryDays" style="font-size:0.72rem; color:#b91c1c; margin-top:2px;">0 unit &middot; 0 hari breakdown</div>
                                 </div>
-                                <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 14px;">
-                                    <div style="font-size:0.75rem; color:#166534; font-weight:600; text-transform:uppercase;">Nilai Sewa Efektif Tersisa</div>
-                                    <div id="roLossSummaryNet" style="font-size:1.2rem; font-weight:800; color:#15803d; margin-top:4px;">Memuat...</div>
-                                    <div style="font-size:0.74rem; color:#166534; margin-top:2px;">Nilai Sewa Ideal &minus; Kerugian Breakdown</div>
+                                <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 12px;">
+                                    <div style="font-size:0.72rem; color:#166534; font-weight:600; text-transform:uppercase;">Nilai Sewa Efektif Tersisa</div>
+                                    <div id="roLossSummaryNet" style="font-size:1.1rem; font-weight:800; color:#15803d; margin-top:3px;">Memuat...</div>
+                                    <div style="font-size:0.72rem; color:#166534; margin-top:2px;">Nilai Sewa Ideal &minus; Kerugian Breakdown</div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHUSUS VIEW DASHBOARD READ-ONLY (DIREKSI): RINGKASAN KEUANGAN & OPERASIONAL -->
+                <div id="dashboardReadOnlyFinanceSection" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
+                    <div class="dashboard-layout dash-map-readonly-70-30" style="margin-top:0;">
+                        <!-- 1. Financial Performance (3x2 Card Grid) -->
+                        <div class="panel" style="margin-bottom:0;">
+                            <div class="panel-header">
+                                <span><i class="fa-solid fa-sack-dollar"></i> Performa Keuangan</span>
+                                <span id="roFinPeriodBadge" style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Sep 2026</span>
+                            </div>
+                            <div class="panel-body" style="padding:16px;">
+                                <div class="telemetry-status-grid kpi-grid-3" style="margin-bottom:0;">
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Pendapatan Aktual</span>
+                                            <i class="fa-solid fa-arrow-trend-up text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinRevActual">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="roFinRevMom" style="font-size:0.72rem; font-weight:600;">-</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Total Pengeluaran (5Y)</span>
+                                            <i class="fa-solid fa-receipt text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinExp5Y">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="roFinExp3Y" style="font-size:0.72rem; color:var(--text-muted);">-</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Surplus / Margin (5Y)</span>
+                                            <i class="fa-solid fa-scale-balanced text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinSurplus">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="roFinMargin" style="font-size:0.72rem; font-weight:600;">-</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Tarif Kontrak (EQ)</span>
+                                            <i class="fa-solid fa-file-invoice-dollar text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinRateEq">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="roFinRateCount" style="font-size:0.72rem; color:var(--text-muted);">-</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Tarif Kontrak (Project)</span>
+                                            <i class="fa-solid fa-briefcase text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinRateProj">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Basis kontrak proyek</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Selisih EQ – Project</span>
+                                            <i class="fa-solid fa-code-compare text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinRateDiff" style="color:#d97706;">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Perlu rekonsiliasi</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Rekapitulasi Operasional & Potensi (2x2 Card Grid) -->
+                        <div class="panel" style="margin-bottom:0;">
+                            <div class="panel-header">
+                                <span><i class="fa-solid fa-chart-line"></i> Rekapitulasi Operasional &amp; Potensi</span>
+                            </div>
+                            <div class="panel-body" style="padding:16px;">
+                                <div class="telemetry-status-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom:0;">
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Realisasi Preventive Maintenance</span>
+                                            <i class="fa-solid fa-wrench text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinPmPct" style="color:#0284c7;">-</div>
+                                        <div style="width:100%; height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:6px 0 4px;">
+                                            <div id="roFinPmBar" style="width:0%; height:100%; background:#f59e0b; border-radius:999px; transition:width 0.4s ease;"></div>
+                                        </div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="roFinPmSub" style="font-size:0.72rem; color:var(--text-muted);">-</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Potensi Pendapatan Standby</span>
+                                            <i class="fa-solid fa-pause-circle text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinStandbyRev">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="roFinStandbySub" style="font-size:0.72rem; color:var(--text-muted);">-</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Efisiensi Tenor (5Y vs 3Y)</span>
+                                            <i class="fa-solid fa-piggy-bank text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinLeasingSave" style="color:#16a34a;">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span style="font-size:0.72rem; color:var(--text-muted);">Selisih cicilan / bulan</span>
+                                        </div>
+                                    </div>
+                                    <div class="telemetry-metric-item">
+                                        <div class="telemetry-metric-header">
+                                            <span class="telemetry-metric-label">Cakupan Proyek &amp; Leasing</span>
+                                            <i class="fa-solid fa-layer-group text-muted" style="font-size:0.85rem;"></i>
+                                        </div>
+                                        <div class="telemetry-metric-value font-mono" id="roFinProjCount">-</div>
+                                        <div class="telemetry-metric-footer">
+                                            <span id="roFinContractCount" style="font-size:0.72rem; color:var(--text-muted);">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-layout dash-map-readonly-70-30" style="margin-top:20px;">
+                        <!-- 3. Komposisi Pengeluaran -->
+                        <div class="panel">
+                            <div class="panel-header">
+                                <span><i class="fa-solid fa-chart-pie"></i> Komposisi Pengeluaran (5Y)</span>
+                                <span id="roFinExpTotalBadge" style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">-</span>
+                            </div>
+                            <div class="panel-body">
+                                <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                                    <div id="roFinanceExpenseDonut" style="min-width:170px; width:170px; height:170px; margin:0 auto;"></div>
+                                    <div style="flex:1; min-width:220px;">
+                                        <table class="dashboard-data-table" style="font-size:0.78rem;">
+                                            <thead>
+                                                <tr>
+                                                    <th>Komponen</th>
+                                                    <th style="text-align:right;">Nominal</th>
+                                                    <th style="text-align:right;">Porsi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="roFinExpenseTableBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Top 6 Kontribusi Pendapatan Proyek -->
+                        <div class="panel">
+                            <div class="panel-header">
+                                <span><i class="fa-solid fa-bars-progress"></i> Enam Proyek Pendapatan Terbesar</span>
+                                <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Dalam jutaan Rp</span>
+                            </div>
+                            <div class="panel-body" id="roFinTopProjectsBody" style="display:flex; flex-direction:column; gap:10px;">
                             </div>
                         </div>
                     </div>
@@ -636,104 +805,78 @@ try {
 
                 <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): 2 CARD KPI MANAGER (DT & ALBER NON-DT) -->
                 <div id="dashboardReadOnlyManagerKpiSection" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
-                    <!-- 1. KPI Manager Dump Truck -->
-                    <div class="panel" style="margin-bottom:16px;">
-                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <span><i class="fa-solid fa-truck-monster" style="color:var(--primary);"></i> KPI Manager Dump Truck</span>
-                            <span id="roMgrDtSubtitle" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Dany Agung &middot; Head of Equipment (DT)</span>
-                        </div>
-                        <div class="panel-body" style="padding:14px 16px;">
-                            <div class="telemetry-status-grid kpi-grid-4" style="margin-bottom:0;">
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Total Skor KPI Head</span>
-                                        <i class="fa-solid fa-award" id="roMgrDtTotalIcon" style="color:#dc2626; font-size:0.9rem;"></i>
-                                    </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrDtTotalScore" style="color:#dc2626;">- / 100</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span id="roMgrDtCategory" style="font-size:0.74rem; color:var(--text-muted);">Memuat penilaian...</span>
-                                    </div>
+                    <div class="ro-mgr-kpi-grid-2">
+                        <!-- 1. KPI Manager DT (Dany Agung) -->
+                        <div class="panel" style="margin-bottom:0;">
+                            <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <span><i class="fa-solid fa-truck-monster" style="color:var(--primary);"></i> KPI Manager DT (Dany Agung)</span>
+                                <span id="roMgrDtSubtitle" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">0 Unit (0 Breakdown)</span>
+                            </div>
+                            <div class="panel-body ro-mgr-kpi-body">
+                                <div class="ro-mgr-kpi-chart-wrap">
+                                    <div id="roMgrDtApexChart" style="min-height:190px; width:100%;"></div>
                                 </div>
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Target RTW &amp; Downtime</span>
-                                        <i class="fa-solid fa-clock-rotate-left" style="color:var(--success); font-size:0.9rem;"></i>
+                                <div class="ro-mgr-kpi-details">
+                                    <div class="ro-mgr-kpi-total-row">
+                                        <span class="ro-mgr-kpi-total-lbl">Total Skor KPI</span>
+                                        <span class="font-mono ro-mgr-kpi-total-val" id="roMgrDtTotalScore" style="color:#dc2626;">- / 100</span>
                                     </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrDtRtwScore" style="color:var(--success);">- / 45</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 45%</span>
-                                    </div>
-                                </div>
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Percepatan &amp; Logistics</span>
-                                        <i class="fa-solid fa-bolt" style="color:var(--warning); font-size:0.9rem;"></i>
-                                    </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrDtLogScore" style="color:var(--warning);">- / 25</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 25%</span>
-                                    </div>
-                                </div>
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Biaya, Quality &amp; Leadership</span>
-                                        <i class="fa-solid fa-coins" style="color:var(--primary); font-size:0.9rem;"></i>
-                                    </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrDtCostScore" style="color:var(--primary);">- / 30</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 30%</span>
+                                    <div id="roMgrDtCategory" class="ro-mgr-kpi-cat">Memuat penilaian...</div>
+                                    <div class="ro-mgr-kpi-legend">
+                                        <div class="ro-mgr-kpi-leg-item">
+                                            <span><span class="donut-color-dot" style="background:#16a34a;"></span> Target RTW &amp; Downtime (45%)</span>
+                                            <strong class="font-mono" id="roMgrDtRtwScore">- / 45</strong>
+                                        </div>
+                                        <div class="ro-mgr-kpi-leg-item">
+                                            <span><span class="donut-color-dot" style="background:#f59e0b;"></span> Percepatan &amp; Logistics (25%)</span>
+                                            <strong class="font-mono" id="roMgrDtLogScore">- / 25</strong>
+                                        </div>
+                                        <div class="ro-mgr-kpi-leg-item">
+                                            <span><span class="donut-color-dot" style="background:#0284c7;"></span> Biaya, Quality &amp; Leadership (30%)</span>
+                                            <strong class="font-mono" id="roMgrDtCostScore">- / 30</strong>
+                                        </div>
+                                        <div class="ro-mgr-kpi-leg-item muted">
+                                            <span><span class="donut-color-dot" style="background:#cbd5e1;"></span> Blanks / Gap</span>
+                                            <strong class="font-mono" id="roMgrDtBlankScore">- / 100</strong>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- 2. KPI Manager Alber Selain Dump Truck -->
-                    <div class="panel">
-                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <span><i class="fa-solid fa-tractor" style="color:#0d9488;"></i> KPI Manager Alber Selain Dump Truck</span>
-                            <span id="roMgrA2bSubtitle" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Dheny Meilisna P.S. &middot; Head of Equipment (A2B)</span>
-                        </div>
-                        <div class="panel-body" style="padding:14px 16px;">
-                            <div class="telemetry-status-grid kpi-grid-4" style="margin-bottom:0;">
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Total Skor KPI Head</span>
-                                        <i class="fa-solid fa-award" id="roMgrA2bTotalIcon" style="color:#dc2626; font-size:0.9rem;"></i>
-                                    </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bTotalScore" style="color:#dc2626;">- / 100</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span id="roMgrA2bCategory" style="font-size:0.74rem; color:var(--text-muted);">Memuat penilaian...</span>
-                                    </div>
+                        <!-- 2. KPI Manager A2B (Dheny Meilisna P. S.) -->
+                        <div class="panel" style="margin-bottom:0;">
+                            <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <span><i class="fa-solid fa-tractor" style="color:#0d9488;"></i> KPI Manager A2B (Dheny Meilisna P. S.)</span>
+                                <span id="roMgrA2bSubtitle" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">0 Unit (0 Breakdown)</span>
+                            </div>
+                            <div class="panel-body ro-mgr-kpi-body">
+                                <div class="ro-mgr-kpi-chart-wrap">
+                                    <div id="roMgrA2bApexChart" style="min-height:190px; width:100%;"></div>
                                 </div>
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Target RTW &amp; Downtime</span>
-                                        <i class="fa-solid fa-clock-rotate-left" style="color:var(--success); font-size:0.9rem;"></i>
+                                <div class="ro-mgr-kpi-details">
+                                    <div class="ro-mgr-kpi-total-row">
+                                        <span class="ro-mgr-kpi-total-lbl">Total Skor KPI</span>
+                                        <span class="font-mono ro-mgr-kpi-total-val" id="roMgrA2bTotalScore" style="color:#dc2626;">- / 100</span>
                                     </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bRtwScore" style="color:var(--success);">- / 45</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 45%</span>
-                                    </div>
-                                </div>
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Percepatan &amp; Logistics</span>
-                                        <i class="fa-solid fa-bolt" style="color:var(--warning); font-size:0.9rem;"></i>
-                                    </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bLogScore" style="color:var(--warning);">- / 25</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 25%</span>
-                                    </div>
-                                </div>
-                                <div class="telemetry-metric-item">
-                                    <div class="telemetry-metric-header">
-                                        <span class="telemetry-metric-label">Biaya, Quality &amp; Leadership</span>
-                                        <i class="fa-solid fa-coins" style="color:var(--primary); font-size:0.9rem;"></i>
-                                    </div>
-                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bCostScore" style="color:var(--primary);">- / 30</div>
-                                    <div class="telemetry-metric-footer">
-                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 30%</span>
+                                    <div id="roMgrA2bCategory" class="ro-mgr-kpi-cat">Memuat penilaian...</div>
+                                    <div class="ro-mgr-kpi-legend">
+                                        <div class="ro-mgr-kpi-leg-item">
+                                            <span><span class="donut-color-dot" style="background:#16a34a;"></span> Target RTW &amp; Downtime (45%)</span>
+                                            <strong class="font-mono" id="roMgrA2bRtwScore">- / 45</strong>
+                                        </div>
+                                        <div class="ro-mgr-kpi-leg-item">
+                                            <span><span class="donut-color-dot" style="background:#f59e0b;"></span> Percepatan &amp; Logistics (25%)</span>
+                                            <strong class="font-mono" id="roMgrA2bLogScore">- / 25</strong>
+                                        </div>
+                                        <div class="ro-mgr-kpi-leg-item">
+                                            <span><span class="donut-color-dot" style="background:#0284c7;"></span> Biaya, Quality &amp; Leadership (30%)</span>
+                                            <strong class="font-mono" id="roMgrA2bCostScore">- / 30</strong>
+                                        </div>
+                                        <div class="ro-mgr-kpi-leg-item muted">
+                                            <span><span class="donut-color-dot" style="background:#cbd5e1;"></span> Blanks / Gap</span>
+                                            <strong class="font-mono" id="roMgrA2bBlankScore">- / 100</strong>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -741,7 +884,7 @@ try {
                     </div>
                 </div>
 
-                <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): KPI METRICS CARD & LIST VIEW -->
+                <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): KPI METRICS CARD VIEW -->
                 <div id="dashboardReadOnlyKpiSection" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
                     <div class="panel">
                         <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -754,11 +897,6 @@ try {
                                     <option value="Januari 2026">Periode: Januari 2026</option>
                                     <option value="all">Semua Periode (Kumulatif)</option>
                                 </select>
-                                <div style="display:inline-flex; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; background:#f8fafc;">
-                                    <button type="button" id="roKpiViewBtnBoth" class="btn btn-sm btn-primary" style="font-size:0.76rem; padding:4px 10px; border-radius:0;" onclick="window.switchReadOnlyKpiView('both')">Keduanya</button>
-                                    <button type="button" id="roKpiViewBtnCard" class="btn btn-sm btn-secondary" style="font-size:0.76rem; padding:4px 10px; border-radius:0;" onclick="window.switchReadOnlyKpiView('card')">Card View</button>
-                                    <button type="button" id="roKpiViewBtnList" class="btn btn-sm btn-secondary" style="font-size:0.76rem; padding:4px 10px; border-radius:0;" onclick="window.switchReadOnlyKpiView('list')">List View</button>
-                                </div>
                             </div>
                         </div>
                         <div class="panel-body" style="padding:16px;">
@@ -766,12 +904,10 @@ try {
                             <div id="roKpiCardsWrapper">
                                 <!-- Row 1: PA, UA, BR, UT (4 Cols) -->
                                 <div class="telemetry-status-grid kpi-grid-4">
-                                    <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('PA')" title="Klik untuk melihat tabel PA per aset">
                                         <div class="telemetry-metric-header">
-                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('PA')" title="Klik untuk melihat tabel PA per aset">
-                                                <span>Physical Availability (PA)</span> <i class="fa-solid fa-table-list"></i>
-                                            </button>
-                                            <i class="fa-solid fa-circle-notch" style="color:#d97706;"></i>
+                                            <span class="telemetry-metric-label">Physical Availability (PA)</span>
+                                            <svg class="ro-mini-donut" id="ro-kpi-pa-donut" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#e2e8f0" stroke-width="3.2"/><circle class="ro-mini-donut-arc" cx="12" cy="12" r="9" fill="none" stroke="#d97706" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="56.55" stroke-dashoffset="56.55" transform="rotate(-90 12 12)"/></svg>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-pa-val" style="color:#d97706;">Memuat...</div>
                                         <div class="telemetry-metric-footer" style="display:flex; flex-direction:column; gap:2px;">
@@ -779,12 +915,10 @@ try {
                                             <span id="ro-kpi-pa-sub" style="font-size:0.68rem; color:var(--text-muted);">T: - &middot; Breakdown: -</span>
                                         </div>
                                     </div>
-                                    <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('UA')" title="Klik untuk melihat tabel UA per aset">
                                         <div class="telemetry-metric-header">
-                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('UA')" title="Klik untuk melihat tabel UA per aset">
-                                                <span>Use of Availability (UA)</span> <i class="fa-solid fa-table-list"></i>
-                                            </button>
-                                            <i class="fa-solid fa-circle-notch" style="color:#16a34a;"></i>
+                                            <span class="telemetry-metric-label">Use of Availability (UA)</span>
+                                            <svg class="ro-mini-donut" id="ro-kpi-ua-donut" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#e2e8f0" stroke-width="3.2"/><circle class="ro-mini-donut-arc" cx="12" cy="12" r="9" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="56.55" stroke-dashoffset="56.55" transform="rotate(-90 12 12)"/></svg>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-ua-val" style="color:#16a34a;">Memuat...</div>
                                         <div class="telemetry-metric-footer">
@@ -794,19 +928,17 @@ try {
                                     <div class="telemetry-metric-item">
                                         <div class="telemetry-metric-header">
                                             <span class="telemetry-metric-label">Breakdown Rate (BR)</span>
-                                            <i class="fa-solid fa-circle-notch" style="color:#ea580c;"></i>
+                                            <svg class="ro-mini-donut" id="ro-kpi-br-donut" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#e2e8f0" stroke-width="3.2"/><circle class="ro-mini-donut-arc" cx="12" cy="12" r="9" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="56.55" stroke-dashoffset="56.55" transform="rotate(-90 12 12)"/></svg>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-br-val" style="color:#ea580c;">Memuat...</div>
                                         <div class="telemetry-metric-footer">
                                             <span style="font-size:0.72rem; color:var(--text-muted);">Target: &le; 10.0%</span>
                                         </div>
                                     </div>
-                                    <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('EU')" title="Klik untuk melihat tabel UT/EU per aset">
                                         <div class="telemetry-metric-header">
-                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('EU')" title="Klik untuk melihat tabel UT/EU per aset">
-                                                <span>Utilization Rate (UT)</span> <i class="fa-solid fa-table-list"></i>
-                                            </button>
-                                            <i class="fa-solid fa-circle-notch" style="color:#0284c7;"></i>
+                                            <span class="telemetry-metric-label">Utilization Rate (UT)</span>
+                                            <svg class="ro-mini-donut" id="ro-kpi-ut-donut" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#e2e8f0" stroke-width="3.2"/><circle class="ro-mini-donut-arc" cx="12" cy="12" r="9" fill="none" stroke="#0284c7" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="56.55" stroke-dashoffset="56.55" transform="rotate(-90 12 12)"/></svg>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-ut-val" style="color:#0284c7;">Memuat...</div>
                                         <div class="telemetry-metric-footer">
@@ -817,11 +949,9 @@ try {
 
                                 <!-- Row 2: MA, MTBF, Total Jam Kerja Terjadwal (3 Cols) -->
                                 <div class="telemetry-status-grid kpi-grid-3" style="margin-top:-6px;">
-                                    <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MA')" title="Klik untuk melihat tabel MA per aset">
                                         <div class="telemetry-metric-header">
-                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MA')" title="Klik untuk melihat tabel MA per aset">
-                                                <span>Mechanical Availability (MA)</span> <i class="fa-solid fa-table-list"></i>
-                                            </button>
+                                            <span class="telemetry-metric-label">Mechanical Availability (MA)</span>
                                             <i class="fa-solid fa-gears text-muted" style="font-size:0.85rem;"></i>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-ma-val" style="color:#0284c7;">Memuat...</div>
@@ -829,11 +959,9 @@ try {
                                             <span style="font-size:0.72rem; color:var(--text-muted);">Target: &ge; 85.0%</span>
                                         </div>
                                     </div>
-                                    <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MTBF')" title="Klik untuk melihat tabel MTBF per aset">
                                         <div class="telemetry-metric-header">
-                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MTBF')" title="Klik untuk melihat tabel MTBF per aset">
-                                                <span>MTBF (Mean Time Between Failures)</span> <i class="fa-solid fa-table-list"></i>
-                                            </button>
+                                            <span class="telemetry-metric-label">MTBF (Mean Time Between Failures)</span>
                                             <i class="fa-solid fa-clock-rotate-left text-muted" style="font-size:0.85rem;"></i>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-mtbf-val" style="color:#d97706;">Memuat...</div>
@@ -855,11 +983,9 @@ try {
 
                                 <!-- Row 3: MTTR, Total Fuel, Idling (3 Cols) -->
                                 <div class="telemetry-status-grid kpi-grid-3" style="margin-top:-6px;">
-                                    <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-item" style="cursor:pointer;" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MTTR')" title="Klik untuk melihat tabel MTTR per aset">
                                         <div class="telemetry-metric-header">
-                                            <button type="button" class="telemetry-metric-label kpi-metric-drill-trigger" onclick="window.openProdKpiAssetModal && window.openProdKpiAssetModal('MTTR')" title="Klik untuk melihat tabel MTTR per aset">
-                                                <span>MTTR (Mean Time To Repair)</span> <i class="fa-solid fa-table-list"></i>
-                                            </button>
+                                            <span class="telemetry-metric-label">MTTR (Mean Time To Repair)</span>
                                             <i class="fa-solid fa-screwdriver-wrench text-muted" style="font-size:0.85rem;"></i>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-mttr-val" style="color:#d97706;">Memuat...</div>
@@ -880,43 +1006,13 @@ try {
                                     <div class="telemetry-metric-item">
                                         <div class="telemetry-metric-header">
                                             <span class="telemetry-metric-label">Rata-rata Idling Fleet</span>
-                                            <i class="fa-solid fa-circle-notch" style="color:#dc2626;"></i>
+                                            <svg class="ro-mini-donut" id="ro-kpi-idling-donut" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#e2e8f0" stroke-width="3.2"/><circle class="ro-mini-donut-arc" cx="12" cy="12" r="9" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="56.55" stroke-dashoffset="56.55" transform="rotate(-90 12 12)"/></svg>
                                         </div>
                                         <div class="telemetry-metric-value font-mono" id="ro-kpi-idling-val" style="color:#dc2626;">-</div>
                                         <div class="telemetry-metric-footer">
                                             <span id="ro-kpi-idling-sub" style="font-size:0.72rem; color:#dc2626;">Evaluasi Rasio Standby / Idling</span>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-
-                            <!-- KPI LIST VIEW -->
-                            <div id="roKpiListWrapper" style="margin-top:16px;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                                    <h4 style="margin:0; font-size:0.95rem;"><i class="fa-solid fa-table-list" style="color:var(--primary);"></i> Tampilan List View KPI Per Unit (<span id="roKpiListCount">0</span> Unit)</h4>
-                                    <input type="search" id="roKpiListSearch" class="form-control" placeholder="Cari kode unit, kategori, atau lokasi..." style="margin:0; width:260px; max-width:100%; height:32px; font-size:0.8rem;" oninput="window.filterReadOnlyKpiList()">
-                                </div>
-                                <div class="table-responsive" style="max-height:380px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
-                                    <table style="width:100%; font-size:0.82rem; border-collapse:collapse;">
-                                        <thead style="position:sticky; top:0; background:#f8fafc; z-index:2;">
-                                            <tr>
-                                                <th style="padding:8px 10px; text-align:left;">Unit</th>
-                                                <th style="padding:8px 10px; text-align:left;">Kategori / Lokasi</th>
-                                                <th style="padding:8px 10px; text-align:center;">Status</th>
-                                                <th style="padding:8px 10px; text-align:right;">PA</th>
-                                                <th style="padding:8px 10px; text-align:right;">UA</th>
-                                                <th style="padding:8px 10px; text-align:right;">MA</th>
-                                                <th style="padding:8px 10px; text-align:right;">UT / EU</th>
-                                                <th style="padding:8px 10px; text-align:right;">MTBF</th>
-                                                <th style="padding:8px 10px; text-align:right;">MTTR</th>
-                                                <th style="padding:8px 10px; text-align:right;">Jam Kerja (W/T)</th>
-                                                <th style="padding:8px 10px; text-align:right;">Downtime (R)</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="roKpiListTableBody">
-                                            <tr><td colspan="11" style="text-align:center; padding:18px; color:var(--text-muted);">Memuat data KPI unit...</td></tr>
-                                        </tbody>
-                                    </table>
                                 </div>
                             </div>
                         </div>
@@ -2805,33 +2901,10 @@ try {
                                 </div>
                             </div>
 
-                            <!-- 10 Roles Filter Pills Strip -->
-                            <div id="rbacRoleFilterButtons" class="rbac-role-filter-strip"
-                                style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px; -webkit-overflow-scrolling:touch; scrollbar-width:thin;">
-                                <!-- Rendered dynamically via renderRbacMatrix -->
-                            </div>
-
-                            <!-- Selected Role Summary Card -->
-                            <div id="rbacRoleSummaryBox"
-                                style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid var(--primary); border-radius:8px; padding:12px 15px; margin-bottom:15px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-                                <!-- Rendered via JS -->
-                            </div>
-
-                            <!-- View Mode Switcher -->
+                            <!-- Preview Role Button (menggantikan filter strip, summary card, & mode switcher) -->
                             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-                                <div style="display:inline-flex; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; background:#f8fafc; padding:2px; gap:2px;">
-                                    <button type="button" id="rbacModeBtnRole" class="btn btn-sm btn-primary" style="font-size:0.8rem; padding:5px 12px; border-radius:6px; font-weight:600;" onclick="switchRbacViewMode('role')">
-                                        <i class="fa-solid fa-user-tag"></i> Tabel Detail Role Terpilih
-                                    </button>
-                                    <button type="button" id="rbacModeBtnMatrix" class="btn btn-sm btn-secondary" style="font-size:0.8rem; padding:5px 12px; border-radius:6px; font-weight:600;" onclick="switchRbacViewMode('matrix')">
-                                        <i class="fa-solid fa-table-cells"></i> Matriks Komparasi 11 Roles
-                                    </button>
-                                    <button type="button" id="rbacModeBtnBoth" class="btn btn-sm btn-secondary" style="font-size:0.8rem; padding:5px 12px; border-radius:6px; font-weight:600;" onclick="switchRbacViewMode('both')">
-                                        <i class="fa-solid fa-table-columns"></i> Tampilkan Keduanya
-                                    </button>
-                                </div>
-                                <div id="rbacViewModeNote" style="font-size:0.78rem; color:var(--text-muted);">
-                                    <i class="fa-solid fa-circle-info"></i> Menampilkan rincian hak akses per modul untuk role aktif
+                                <div id="rbacPreviewBtnWrap" style="display:inline-flex; align-items:center; gap:8px;">
+                                    <!-- Rendered via renderRbacMatrix -->
                                 </div>
                             </div>
 
@@ -2849,7 +2922,6 @@ try {
                                 <div class="table-scroll-hint rbac-table-scroll-hint"
                                     style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; font-size:0.75rem; color:var(--text-muted);">
                                     <span><i class="fa-solid fa-arrows-left-right"></i> Geser ke samping untuk melihat seluruh 16 modul operasional</span>
-                                    <span style="font-weight:700; color:var(--primary); font-size:0.75rem;">11 Roles &times; 16 Modul</span>
                                 </div>
                                 <div class="table-responsive rbac-matrix-container"
                                     style="max-height:520px; overflow-x:auto; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; -webkit-overflow-scrolling:touch; width:100%;">
@@ -16832,65 +16904,20 @@ try {
             };
 
             window.renderRbacMatrix = function (highlightIndex = 1) {
-                const filterContainer = document.getElementById('rbacRoleFilterButtons');
-                const summaryBox = document.getElementById('rbacRoleSummaryBox');
+                const previewWrap = document.getElementById('rbacPreviewBtnWrap');
                 const tableEl = document.getElementById('rbacMatrixTable');
                 if (!tableEl) return;
 
-                // 1. Render Filter Buttons
-                if (filterContainer) {
-                    filterContainer.innerHTML = activeRbacRolesData.map((role, idx) => {
-                        const isActive = idx === highlightIndex;
-                        const hasCustom = role.isCustomized || JSON.stringify(role.permissions) !== JSON.stringify(defaultRbacRolesMaster[idx].permissions);
-                        return `
-                        <button type="button" class="btn btn-sm ${isActive ? 'btn-primary' : 'btn-secondary'}" 
-                            style="font-size:0.85rem; padding:4px 10px; border-radius:20px; transition:all 0.2s ease; position:relative;" 
-                            onclick="selectRbacRole(${idx})">
-                            <i class="fa-solid ${role.icon}"></i> ${role.name}
-                            ${hasCustom ? '<span style="display:inline-block; width:7px; height:7px; background:#f59e0b; border-radius:50%; margin-left:4px;" title="Customized Override"></span>' : ''}
-                        </button>
-                    `;
-                    }).join('');
-                }
-
-                // 2. Render Selected Role Summary Card
                 const activeRole = activeRbacRolesData[highlightIndex] || activeRbacRolesData[0];
-                const defaultRole = defaultRbacRolesMaster[highlightIndex] || defaultRbacRolesMaster[0];
-                const isRoleCustomized = activeRole.isCustomized || JSON.stringify(activeRole.permissions) !== JSON.stringify(defaultRole.permissions);
-                const grantedCount = activeRole.permissions.filter(p => p !== '-').length;
                 const isSimulatingThis = window.FleetRBAC && window.FleetRBAC.isSimulating() && window.FleetRBAC.getRole().toLowerCase() === activeRole.name.replace(/^\d+\.\s*/, '').trim().toLowerCase();
 
-                if (summaryBox) {
-                    summaryBox.style.borderLeftColor = activeRole.color;
-                    summaryBox.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; width:100%;">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="width:42px; height:42px; border-radius:8px; background:${activeRole.color}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
-                                <i class="fa-solid ${activeRole.icon}"></i>
-                            </div>
-                            <div>
-                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                    <strong style="font-size:1.05rem; color:var(--text-dark);">${activeRole.name}</strong>
-                                    <span class="badge" style="background:${activeRole.color}; color:#fff; font-size:0.8rem;">${activeRole.badge}</span>
-                                    ${isRoleCustomized ? '<span class="badge" style="background:#f59e0b; color:#fff; font-size:0.85rem;"><i class="fa-solid fa-pen-to-square"></i> Customized Override</span>' : ''}
-                                </div>
-                                <p style="margin:2px 0 0 0; font-size:0.82rem; color:var(--text-muted);">${activeRole.desc}</p>
-                                <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
-                                    <button type="button" class="btn btn-sm ${isSimulatingThis ? 'btn-danger' : 'btn-outline-primary'}" style="font-size:0.8rem; padding:4px 12px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; font-weight:600;" onclick="${isSimulatingThis ? 'window.FleetRBAC.exitSimulation(); window.renderRbacMatrix(currentActiveRoleIndex);' : `window.FleetRBAC.simulateRole('${escapeHtml(activeRole.name)}'); window.renderRbacMatrix(currentActiveRoleIndex);`}">
-                                        <i class="fa-solid ${isSimulatingThis ? 'fa-xmark' : 'fa-eye'}"></i>
-                                        <span>${isSimulatingThis ? 'Hentikan Simulasi' : 'Pratinjau / Simulasikan Role Ini'}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="text-align:right;">
-                                <div style="font-size:0.85rem; color:var(--text-muted);">Akses Modul Aktif</div>
-                                <strong style="font-size:1.2rem; color:${activeRole.color};">${grantedCount} / 16 Modul</strong>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                if (previewWrap) {
+                    previewWrap.innerHTML = `
+                        <button type="button" class="btn btn-sm ${isSimulatingThis ? 'btn-danger' : 'btn-primary'}" style="font-size:0.8rem; padding:5px 12px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; font-weight:600;" onclick="${isSimulatingThis ? 'window.FleetRBAC.exitSimulation(); window.renderRbacMatrix(currentActiveRoleIndex);' : `window.FleetRBAC.simulateRole('${escapeHtml(activeRole.name)}'); window.renderRbacMatrix(currentActiveRoleIndex);`}">
+                            <i class="fa-solid ${isSimulatingThis ? 'fa-xmark' : 'fa-eye'}"></i>
+                            <span>${isSimulatingThis ? 'Hentikan Simulasi' : 'Preview'}</span>
+                        </button>
+                    `;
                 }
 
                     // 3. Render Matrix Table Header
@@ -20352,6 +20379,27 @@ try {
                     renderReadOnlyKpiListRows(filtered);
                 };
 
+                function updateRoMiniDonut(id, pctVal) {
+                    const svg = document.getElementById(id);
+                    if (!svg) return;
+                    const arc = svg.querySelector('.ro-mini-donut-arc');
+                    if (!arc) return;
+                    const circumference = 2 * Math.PI * 9; // ~56.55
+                    const clamped = (pctVal === null || pctVal === undefined || Number.isNaN(Number(pctVal)))
+                        ? 0
+                        : Math.max(0, Math.min(100, Number(pctVal)));
+                    arc.style.strokeDasharray = circumference.toFixed(2);
+                    arc.style.strokeDashoffset = (circumference * (1 - clamped / 100)).toFixed(2);
+                }
+
+                function kpiPctNumber(kpiObj) {
+                    if (!kpiObj || kpiObj.value === null || kpiObj.value === undefined || kpiObj.status === 'NO_DATA') {
+                        return 0;
+                    }
+                    const n = Number(kpiObj.value);
+                    return Number.isFinite(n) ? n : 0;
+                }
+
                 window.loadDashboardReadOnlyKpi = async function (periodOverride) {
                     const sel = document.getElementById('roKpiPeriodSelect');
                     const period = periodOverride || (sel ? sel.value : 'September 2026');
@@ -20379,7 +20427,8 @@ try {
                         setTxt('ro-kpi-pa-val', fmtKpiPct(k.PA));
                         setTxt('ro-kpi-pa-sub', T > 0 ? `T: ${T.toLocaleString('id-ID', { maximumFractionDigits: 1 })} jam · Breakdown: ${R.toLocaleString('id-ID', { maximumFractionDigits: 1 })} jam` : 'Tidak Ada Data Jam Terjadwal');
                         setTxt('ro-kpi-ua-val', fmtKpiPct(k.UA));
-                        setTxt('ro-kpi-br-val', T > 0 ? ((R / T) * 100).toFixed(2) + '%' : 'Tidak Ada Data');
+                        const brPct = T > 0 ? ((R / T) * 100) : null;
+                        setTxt('ro-kpi-br-val', brPct !== null ? brPct.toFixed(2) + '%' : 'Tidak Ada Data');
                         setTxt('ro-kpi-ut-val', fmtKpiPct(k.EU));
                         setTxt('ro-kpi-ma-val', fmtKpiPct(k.MA));
                         setTxt('ro-kpi-mtbf-val', fmtKpiHrs(k.MTBF));
@@ -20396,8 +20445,13 @@ try {
                         const idlingPct = (W + S) > 0 ? ((S / (W + S)) * 100) : null;
                         setTxt('ro-kpi-idling-val', idlingPct !== null ? `${idlingPct.toFixed(2)}%` : 'Tidak Ada Data');
 
+                        updateRoMiniDonut('ro-kpi-pa-donut', kpiPctNumber(k.PA));
+                        updateRoMiniDonut('ro-kpi-ua-donut', kpiPctNumber(k.UA));
+                        updateRoMiniDonut('ro-kpi-br-donut', brPct !== null ? brPct : 0);
+                        updateRoMiniDonut('ro-kpi-ut-donut', kpiPctNumber(k.EU));
+                        updateRoMiniDonut('ro-kpi-idling-donut', idlingPct !== null ? idlingPct : 0);
+
                         roKpiUnitRows = Array.isArray(d.unitBreakdown) ? d.unitBreakdown : [];
-                        window.filterReadOnlyKpiList();
                     } catch (err) {
                         console.warn('loadDashboardReadOnlyKpi error:', err);
                     }
@@ -20478,38 +20532,280 @@ try {
                     return { total, aspect1, aspect2, aspect3, categoryText, color, totalUnits, breakdownUnits };
                 }
 
+                const roMgrChartInstances = {};
+                function renderManagerKpiApexChart(containerId, data) {
+                    const container = document.getElementById(containerId);
+                    if (!container || typeof ApexCharts === 'undefined') return;
+                    const blankVal = Math.max(0, 100 - data.total);
+                    const series = [data.aspect1, data.aspect2, data.aspect3, blankVal];
+                    const labels = [
+                        'Target RTW & Downtime (45%)',
+                        'Percepatan & Logistics (25%)',
+                        'Biaya, Quality & Leadership (30%)',
+                        'Blanks / Gap'
+                    ];
+                    const colors = ['#16a34a', '#f59e0b', '#0284c7', '#e2e8f0'];
+
+                    if (roMgrChartInstances[containerId]) {
+                        try { roMgrChartInstances[containerId].destroy(); } catch (e) {}
+                    }
+
+                    const chart = new ApexCharts(container, {
+                        chart: {
+                            type: 'donut',
+                            height: 195,
+                            fontFamily: 'inherit',
+                            toolbar: { show: false }
+                        },
+                        series,
+                        labels,
+                        colors,
+                        stroke: { width: 2, colors: ['#ffffff'] },
+                        dataLabels: { enabled: false },
+                        legend: { show: false },
+                        tooltip: {
+                            y: {
+                                formatter: (val) => `${val} poin`
+                            }
+                        },
+                        plotOptions: {
+                            pie: {
+                                donut: {
+                                    size: '68%',
+                                    labels: {
+                                        show: true,
+                                        name: { show: true, fontSize: '11px', color: '#64748b', offsetY: -4 },
+                                        value: {
+                                            show: true,
+                                            fontSize: '20px',
+                                            fontWeight: 800,
+                                            color: data.color,
+                                            offsetY: 4,
+                                            formatter: () => `${data.total}/100`
+                                        },
+                                        total: {
+                                            show: true,
+                                            label: 'Skor KPI',
+                                            fontSize: '11px',
+                                            color: '#64748b',
+                                            formatter: () => `${data.total}/100`
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    chart.render();
+                    roMgrChartInstances[containerId] = chart;
+                }
+
                 window.renderReadOnlyManagerKpis = function () {
                     const isDumpTruck = (a) => String(a.category || '').trim().toLowerCase() === 'dump truck';
                     const dt = computeManagerKpiScores(isDumpTruck);
                     const a2b = computeManagerKpiScores(a => !isDumpTruck(a));
 
-                    const applyCard = (prefix, mgrLabel, data) => {
+                    const applyCard = (prefix, chartId, data) => {
                         const elScore = document.getElementById(`${prefix}TotalScore`);
-                        const elIcon = document.getElementById(`${prefix}TotalIcon`);
                         const elCat = document.getElementById(`${prefix}Category`);
                         const elRtw = document.getElementById(`${prefix}RtwScore`);
                         const elLog = document.getElementById(`${prefix}LogScore`);
                         const elCost = document.getElementById(`${prefix}CostScore`);
+                        const elBlank = document.getElementById(`${prefix}BlankScore`);
                         const elSub = document.getElementById(`${prefix}Subtitle`);
+                        const blankVal = Math.max(0, 100 - data.total);
 
                         if (elScore) {
                             elScore.textContent = `${data.total} / 100`;
                             elScore.style.color = data.color;
                         }
-                        if (elIcon) elIcon.style.color = data.color;
                         if (elCat) elCat.textContent = data.categoryText;
                         if (elRtw) elRtw.textContent = `${data.aspect1} / 45`;
                         if (elLog) elLog.textContent = `${data.aspect2} / 25`;
                         if (elCost) elCost.textContent = `${data.aspect3} / 30`;
-                        if (elSub) elSub.textContent = `${mgrLabel} · ${data.totalUnits} Unit (${data.breakdownUnits} Breakdown)`;
+                        if (elBlank) elBlank.textContent = `${blankVal} / 100`;
+                        if (elSub) elSub.textContent = `${data.totalUnits} unit (${data.breakdownUnits} breakdown)`;
+
+                        renderManagerKpiApexChart(chartId, data);
                     };
 
-                    applyCard('roMgrDt', 'Dany Agung · Head of Equipment (DT)', dt);
-                    applyCard('roMgrA2b', 'Dheny Meilisna P.S. · Head of Equipment (A2B)', a2b);
+                    applyCard('roMgrDt', 'roMgrDtApexChart', dt);
+                    applyCard('roMgrA2b', 'roMgrA2bApexChart', a2b);
+                };
+
+                let roFinanceExpenseChart = null;
+                let roFinanceLoaded = false;
+
+                function fmtRpCompact(val) {
+                    const num = Number(val) || 0;
+                    const sign = num < 0 ? '-' : '';
+                    const abs = Math.abs(num);
+                    if (abs >= 1e9) return sign + 'Rp ' + (abs / 1e9).toFixed(2).replace('.', ',') + ' M';
+                    if (abs >= 1e6) return sign + 'Rp ' + (abs / 1e6).toFixed(1).replace('.', ',') + ' Jt';
+                    if (abs >= 1e3) return sign + 'Rp ' + (abs / 1e3).toFixed(0) + ' Rb';
+                    return sign + 'Rp ' + abs.toLocaleString('id-ID');
+                }
+
+                function escHtmlFin(str) {
+                    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+                }
+
+                window.renderReadOnlyFinanceSummary = async function (forceReload = false) {
+                    if (roFinanceLoaded && !forceReload) return;
+                    try {
+                        const res = await fetch('api/costs.php?action=progress_summary');
+                        if (!res.ok) return;
+                        const json = await res.json();
+                        if (!json || json.status !== 'success' || !json.data) return;
+                        const d = json.data;
+                        roFinanceLoaded = true;
+
+                        const revSep = Number(d.revenueSep || 0);
+                        const exp5 = Number(d.expenseSep5Yr || 0);
+                        const exp3 = Number(d.expenseSep3Yr || 0);
+                        const surplus5 = revSep - exp5;
+                        const margin5 = revSep > 0 ? ((surplus5 / revSep) * 100) : 0;
+                        const momPct = Number(d.momRevenuePct || 0);
+
+                        const setEl = (id, text, color) => {
+                            const el = document.getElementById(id);
+                            if (!el) return;
+                            el.textContent = text;
+                            if (color !== undefined) el.style.color = color;
+                        };
+
+                        setEl('roFinRevActual', fmtRpCompact(revSep));
+                        setEl('roFinRevMom', (momPct >= 0 ? '+' : '') + momPct.toFixed(1).replace('.', ',') + '% vs Agu', momPct >= 0 ? '#16a34a' : '#dc2626');
+                        setEl('roFinExp5Y', fmtRpCompact(exp5));
+                        setEl('roFinExp3Y', '3Y: ' + fmtRpCompact(exp3));
+                        setEl('roFinSurplus', (surplus5 >= 0 ? '+' : '') + fmtRpCompact(surplus5), surplus5 >= 0 ? '#16a34a' : '#dc2626');
+                        setEl('roFinMargin', 'Margin ' + (margin5 >= 0 ? '+' : '') + margin5.toFixed(1).replace('.', ',') + '%', margin5 >= 0 ? '#16a34a' : '#dc2626');
+
+                        const rate = d.rateSummary || {};
+                        setEl('roFinRateEq', fmtRpCompact(rate.equipmentRate || 0));
+                        setEl('roFinRateCount', (d.ratesCount || 0) + ' unit bertarif');
+                        setEl('roFinRateProj', fmtRpCompact(rate.projectRate || 0));
+                        setEl('roFinRateDiff', fmtRpCompact(rate.rateDiff || 0));
+
+                        const pm = d.pmSummary || {};
+                        const pmTotal = Number(pm.totalPlans || 0);
+                        const pmDone = Number(pm.completedPlans || 0);
+                        const pmOverdue = Number(pm.overduePlans || 0);
+                        const pmPct = pmTotal > 0 ? (pmDone / pmTotal) * 100 : 0;
+                        setEl('roFinPmPct', pmPct.toFixed(1).replace('.', ',') + '%');
+                        const pmBar = document.getElementById('roFinPmBar');
+                        if (pmBar) pmBar.style.width = Math.min(100, Math.max(0, pmPct)).toFixed(1) + '%';
+                        setEl('roFinPmSub', pmDone + ' / ' + pmTotal + ' rencana (' + pmOverdue + ' overdue)');
+
+                        const sb = d.standbySummary || {};
+                        setEl('roFinStandbyRev', fmtRpCompact(sb.potentialRevenue || 0));
+                        setEl('roFinStandbySub', (sb.standbyUnits || 0) + ' unit standby (' + (sb.ratedUnits || 0) + ' bertarif)');
+
+                        const save5v3 = Number(d.leasingSavings || 0);
+                        setEl('roFinLeasingSave', fmtRpCompact(save5v3));
+                        const projList = Array.isArray(d.projects) ? d.projects : [];
+                        setEl('roFinProjCount', projList.length + ' Proyek');
+                        setEl('roFinContractCount', (d.contractsCount || 0) + ' kontrak leasing');
+
+                        const expItems = [
+                            { label: 'Cicilan Aset (5Y)', val: Number(d.leasing5Yr || 0), color: '#2563eb' },
+                            { label: 'Maintenance & Lainnya', val: Number(d.maintSep || 0), color: '#f59e0b' },
+                            { label: 'Gaji Mekanik', val: Number(d.salaryMechanicSep || 0), color: '#10b981' },
+                            { label: 'DP Alat Baru', val: Number(d.dpSep || 0), color: '#8b5cf6' },
+                            { label: 'Payroll HO', val: Number(d.payrollHoSep || 0), color: '#64748b' }
+                        ];
+                        const expSum = expItems.reduce((s, x) => s + x.val, 0);
+                        setEl('roFinExpTotalBadge', fmtRpCompact(expSum));
+
+                        const tbody = document.getElementById('roFinExpenseTableBody');
+                        if (tbody) {
+                            tbody.innerHTML = expItems.map(item => {
+                                const pct = expSum > 0 ? (item.val / expSum) * 100 : 0;
+                                return `<tr>
+                                    <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${item.color};margin-right:6px;"></span>${item.label}</td>
+                                    <td style="text-align:right;font-weight:600;">${fmtRpCompact(item.val)}</td>
+                                    <td style="text-align:right;color:var(--text-muted);">${pct.toFixed(1).replace('.', ',')}%</td>
+                                </tr>`;
+                            }).join('') + `<tr style="border-top:1px solid var(--border);font-weight:700;">
+                                <td>Total</td>
+                                <td style="text-align:right;">${fmtRpCompact(expSum)}</td>
+                                <td style="text-align:right;">100%</td>
+                            </tr>`;
+                        }
+
+                        const donutEl = document.getElementById('roFinanceExpenseDonut');
+                        if (donutEl && typeof ApexCharts !== 'undefined') {
+                            if (roFinanceExpenseChart) {
+                                try { roFinanceExpenseChart.destroy(); } catch (e) {}
+                                roFinanceExpenseChart = null;
+                            }
+                            donutEl.innerHTML = '';
+                            roFinanceExpenseChart = new ApexCharts(donutEl, {
+                                chart: { type: 'donut', height: 170, fontFamily: 'inherit', animations: { enabled: true } },
+                                series: expItems.map(x => x.val),
+                                labels: expItems.map(x => x.label),
+                                colors: expItems.map(x => x.color),
+                                legend: { show: false },
+                                dataLabels: { enabled: false },
+                                stroke: { width: 2, colors: ['#ffffff'] },
+                                plotOptions: {
+                                    pie: {
+                                        donut: {
+                                            size: '70%',
+                                            labels: {
+                                                show: true,
+                                                name: { show: true, fontSize: '10px', fontWeight: 700, color: '#64748b', offsetY: -4 },
+                                                value: {
+                                                    show: true,
+                                                    fontSize: '15px',
+                                                    fontWeight: 800,
+                                                    color: '#0f172a',
+                                                    offsetY: 2,
+                                                    formatter: () => fmtRpCompact(expSum)
+                                                },
+                                                total: {
+                                                    show: true,
+                                                    label: 'TOTAL',
+                                                    fontSize: '10px',
+                                                    fontWeight: 700,
+                                                    color: '#64748b',
+                                                    formatter: () => fmtRpCompact(expSum)
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                tooltip: { y: { formatter: (v) => fmtRpCompact(v) } }
+                            });
+                            roFinanceExpenseChart.render();
+                        }
+
+                        const topWrap = document.getElementById('roFinTopProjectsBody');
+                        if (topWrap) {
+                            const top6 = projList.slice(0, 6);
+                            const maxRev = top6.length > 0 ? Math.max(...top6.map(p => Number(p.revSep || 0)), 1) : 1;
+                            topWrap.innerHTML = top6.length ? top6.map(p => {
+                                const rev = Number(p.revSep || 0);
+                                const w = Math.max(4, Math.round((rev / maxRev) * 100));
+                                const jt = (rev / 1e6).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                                return `<div>
+                                    <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:0.8rem;margin-bottom:4px;">
+                                        <span style="font-weight:600;color:var(--text-primary);">${escHtmlFin(p.name || '-')}</span>
+                                        <span style="font-weight:700;color:var(--text-primary);">${jt} Jt <span style="font-weight:500;color:var(--text-muted);">(${Number(p.pct || 0).toFixed(1).replace('.', ',')}%)</span></span>
+                                    </div>
+                                    <div style="width:100%;height:7px;background:var(--border);border-radius:999px;overflow:hidden;">
+                                        <div style="width:${w}%;height:100%;background:#2563eb;border-radius:999px;"></div>
+                                    </div>
+                                </div>`;
+                            }).join('') : '<div style="color:var(--text-muted);font-size:0.82rem;">Belum ada data proyek.</div>';
+                        }
+                    } catch (err) {
+                        console.warn('renderReadOnlyFinanceSummary error:', err);
+                    }
                 };
 
                 window.loadDashboardReadOnlyExtras = function () {
                     window.renderBreakdownLossSummaryCard();
+                    window.renderReadOnlyFinanceSummary();
                     window.renderReadOnlyManagerKpis();
                     const sel = document.getElementById('roKpiPeriodSelect');
                     const curPeriod = sel ? sel.value : 'September 2026';
