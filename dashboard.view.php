@@ -3949,15 +3949,23 @@ try {
                                 <p style="color:var(--text-muted); font-size:0.85rem;">Status Efektif</p>
                                 <h3 id="modalStatus" style="margin-bottom:4px;">-</h3>
                                 <p id="modalStatusSource" class="status-source-line" style="margin-bottom:15px;">-</p>
-                                <p style="color:var(--text-muted); font-size:0.85rem;">Kategori Alat</p>
-                                <h4 id="modalKategori" style="margin-bottom:15px;">-</h4>
+                                <div id="modalKategoriBlock">
+                                    <p style="color:var(--text-muted); font-size:0.85rem;">Kategori Alat</p>
+                                    <h4 id="modalKategori" style="margin-bottom:15px;">-</h4>
+                                </div>
+                                <div id="modalBreakdownUnitIdent" style="display:none; margin-bottom:15px; padding-top:10px; border-top:1px dashed var(--border);">
+                                    <p style="color:var(--text-muted); font-size:0.85rem;">Nomor Pelat</p>
+                                    <h4 id="modalBreakdownPlate" style="margin-bottom:12px;">-</h4>
+                                    <p style="color:var(--text-muted); font-size:0.85rem;">HM / KM Terakhir</p>
+                                    <h4 id="modalBreakdownHm" style="margin-bottom:0;">-</h4>
+                                </div>
                                 <p style="color:var(--text-muted); font-size:0.85rem;">Lokasi Terakhir</p>
                                 <h4 id="modalLokasi">-</h4>
                             </div>
                             <button class="btn btn-primary" style="width:100%; margin-bottom:10px;"
                                 onclick="triggerUpdateStatus()">Update Status</button>
-                            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
-                                <button class="btn" style="background:#f59e0b; color:#fff;"
+                            <div id="assetModalQuickActions" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+                                <button id="btnAssetModalP2h" class="btn" style="background:#f59e0b; color:#fff;"
                                     onclick="openIntegratedP2H(document.getElementById('modalAssetId').textContent, 'history')"><i
                                         class="fa-solid fa-clipboard-check"></i> P2H</button>
                                 <button class="btn" style="background:#0284c7; color:#fff;"
@@ -3969,37 +3977,67 @@ try {
                             </div>
                         </div>
                         <div>
-                            <h3 style="margin-bottom:10px;">Spesifikasi Unit</h3>
-                            <table style="width:100%; border:1px solid var(--border); font-size:0.9rem;">
-                                <tr>
-                                    <td style="width:40%; font-weight:bold; background:#f8f9fa;">Merek / Model</td>
-                                    <td id="modalModelSpec">Komatsu / Heavy Equipment</td>
-                                </tr>
-                                <tr>
-                                    <td style="font-weight:bold; background:#f8f9fa;">Tahun Manufaktur</td>
-                                    <td id="modalYearSpec">2021</td>
-                                </tr>
-                                <tr>
-                                    <td style="font-weight:bold; background:#f8f9fa;">Nomor Seri (SN)</td>
-                                    <td id="modalSnSpec">-</td>
-                                </tr>
-                                <tr>
-                                    <td style="font-weight:bold; background:#f8f9fa;">Nomor Pelat</td>
-                                    <td id="modalPlateSpec">-</td>
-                                </tr>
-                                <tr>
-                                    <td style="font-weight:bold; background:#f8f9fa;">Status Kelengkapan</td>
-                                    <td id="modalCompletenessSpec">-</td>
-                                </tr>
-                                <tr>
-                                    <td style="font-weight:bold; background:#f8f9fa;">Ownership</td>
-                                    <td>Milik Sendiri (PT BRA)</td>
-                                </tr>
-                                <tr>
-                                    <td style="font-weight:bold; background:#f8f9fa;">HM / KM Terakhir</td>
-                                    <td id="modalHmSpec">8.450 Jam</td>
-                                </tr>
-                            </table>
+                            <div id="assetSpecPanel">
+                                <h3 style="margin-bottom:10px;">Spesifikasi Unit</h3>
+                                <table style="width:100%; border:1px solid var(--border); font-size:0.9rem;">
+                                    <tr>
+                                        <td style="width:40%; font-weight:bold; background:#f8f9fa;">Merek / Model</td>
+                                        <td id="modalModelSpec">Komatsu / Heavy Equipment</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Tahun Manufaktur</td>
+                                        <td id="modalYearSpec">2021</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Nomor Seri (SN)</td>
+                                        <td id="modalSnSpec">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Nomor Pelat</td>
+                                        <td id="modalPlateSpec">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Status Kelengkapan</td>
+                                        <td id="modalCompletenessSpec">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Ownership</td>
+                                        <td>Milik Sendiri (PT BRA)</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">HM / KM Terakhir</td>
+                                        <td id="modalHmSpec">8.450 Jam</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div id="assetBreakdownSummaryPanel" style="display:none;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                                    <h3 style="margin:0;">Status Penanganan Breakdown</h3>
+                                    <span id="modalBdWoBadge" style="font-size:0.8rem;"></span>
+                                </div>
+                                <table style="width:100%; border:1px solid var(--border); font-size:0.9rem;">
+                                    <tr>
+                                        <td style="width:40%; font-weight:bold; background:#f8f9fa;">Durasi Breakdown</td>
+                                        <td id="modalBdDuration">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Status Sparepart</td>
+                                        <td id="modalBdSparepart">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Mekanik PIC</td>
+                                        <td id="modalBdMechanic">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">Target Selesai</td>
+                                        <td id="modalBdTarget">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight:bold; background:#f8f9fa;">% Realisasi</td>
+                                        <td id="modalBdProgress">-</td>
+                                    </tr>
+                                </table>
+                            </div>
                         </div>
                     </div>
 
@@ -10879,8 +10917,174 @@ try {
                         ? `<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Lengkap</span>`
                         : `<span class="badge badge-warning" title="Kurang: ${escapeHtml(compl.missing.join(', '))}"><i class="fa-solid fa-triangle-exclamation"></i> Belum Lengkap (${escapeHtml(compl.missing.join(', '))})</span>`;
                 }
+                const hmDisplayText = (assetObj && assetObj.last_hm_km !== undefined ? assetObj.last_hm_km : '0.00') + ' Jam';
                 if (hmSpec) {
-                    hmSpec.innerText = (assetObj && assetObj.last_hm_km !== undefined ? assetObj.last_hm_km : '0.00') + ' Jam';
+                    hmSpec.innerText = hmDisplayText;
+                }
+
+                // Khusus status BREAKDOWN: sesuaikan tata letak ringkasan & panel kanan
+                const normalizedStatus = String(status || assetObj?.status || '').trim().toUpperCase();
+                const isBreakdown = normalizedStatus === 'BREAKDOWN';
+
+                const kategoriBlock = document.getElementById('modalKategoriBlock');
+                const bdUnitIdent = document.getElementById('modalBreakdownUnitIdent');
+                const bdPlateEl = document.getElementById('modalBreakdownPlate');
+                const bdHmEl = document.getElementById('modalBreakdownHm');
+                const btnP2h = document.getElementById('btnAssetModalP2h');
+                const quickActionsGrid = document.getElementById('assetModalQuickActions');
+                const specPanel = document.getElementById('assetSpecPanel');
+                const bdPanel = document.getElementById('assetBreakdownSummaryPanel');
+
+                if (kategoriBlock) kategoriBlock.style.display = isBreakdown ? 'none' : '';
+                if (bdUnitIdent) bdUnitIdent.style.display = isBreakdown ? 'block' : 'none';
+                if (btnP2h) btnP2h.style.display = isBreakdown ? 'none' : '';
+                if (quickActionsGrid) quickActionsGrid.style.gridTemplateColumns = isBreakdown ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
+                if (specPanel) specPanel.style.display = isBreakdown ? 'none' : 'block';
+                if (bdPanel) bdPanel.style.display = isBreakdown ? 'block' : 'none';
+
+                if (isBreakdown) {
+                    if (bdPlateEl) {
+                        bdPlateEl.innerHTML = ident.plate !== 'Belum tersedia'
+                            ? `<span style="font-family:var(--font-mono); color:#0369a1;">${escapeHtml(ident.plate)}</span>`
+                            : `<span style="color:var(--text-muted); font-style:italic; font-weight:normal;">Belum tersedia</span>`;
+                    }
+                    if (bdHmEl) {
+                        bdHmEl.textContent = hmDisplayText;
+                    }
+
+                    const unitWos = (globalData && Array.isArray(globalData.work_orders))
+                        ? globalData.work_orders.filter(w => String(w.assetId || w.unitId || '') === String(id))
+                        : [];
+                    const openWos = unitWos.filter(w => {
+                        const st = String(w.status || '').trim().toLowerCase();
+                        return st !== 'closed' && st !== 'cancelled';
+                    });
+                    const sortByLatest = (a, b) => {
+                        const ta = new Date(a.troubleAt || a.reportedAt || 0).getTime() || 0;
+                        const tb = new Date(b.troubleAt || b.reportedAt || 0).getTime() || 0;
+                        return tb - ta;
+                    };
+                    openWos.sort(sortByLatest);
+                    unitWos.sort(sortByLatest);
+                    const activeWo = openWos[0] || unitWos[0] || null;
+
+                    const woBadgeEl = document.getElementById('modalBdWoBadge');
+                    const bdDurEl = document.getElementById('modalBdDuration');
+                    const bdPartEl = document.getElementById('modalBdSparepart');
+                    const bdMechEl = document.getElementById('modalBdMechanic');
+                    const bdTargetEl = document.getElementById('modalBdTarget');
+                    const bdProgEl = document.getElementById('modalBdProgress');
+
+                    const formatMinutesToDuration = (mins) => {
+                        const total = Math.max(0, Math.round(Number(mins) || 0));
+                        const days = Math.floor(total / 1440);
+                        const hours = Math.floor((total % 1440) / 60);
+                        const remMins = total % 60;
+                        if (days > 0) return `${days} hari ${hours} jam ${remMins} menit`;
+                        if (hours > 0) return `${hours} jam ${remMins} menit`;
+                        return `${remMins} menit`;
+                    };
+
+                    if (woBadgeEl) {
+                        if (activeWo && activeWo.woId) {
+                            const woSt = String(activeWo.status || 'Open');
+                            woBadgeEl.innerHTML = `<span class="badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca;">${escapeHtml(activeWo.woId)} &middot; ${escapeHtml(woSt)}</span>`;
+                        } else {
+                            woBadgeEl.innerHTML = `<span class="badge" style="background:#f1f5f9; color:#64748b;">Belum ada WO aktif</span>`;
+                        }
+                    }
+
+                    // 1. Durasi Breakdown
+                    if (bdDurEl) {
+                        let durText = '';
+                        if (activeWo) {
+                            if (activeWo.downtime && String(activeWo.downtime).trim() !== '' && String(activeWo.downtime).trim() !== '0') {
+                                durText = String(activeWo.downtime).trim();
+                            } else if (Number(activeWo.downtimeMinutes) > 0) {
+                                durText = formatMinutesToDuration(activeWo.downtimeMinutes);
+                            } else if (Number(activeWo.handlingDurationMinutes) > 0) {
+                                durText = formatMinutesToDuration(activeWo.handlingDurationMinutes);
+                            } else if (activeWo.troubleAt || activeWo.reportedAt) {
+                                const startMs = new Date(String(activeWo.troubleAt || activeWo.reportedAt).replace(' ', 'T')).getTime();
+                                if (!Number.isNaN(startMs) && startMs > 0) {
+                                    durText = formatMinutesToDuration((Date.now() - startMs) / 60000);
+                                }
+                            }
+                        }
+                        bdDurEl.innerHTML = durText
+                            ? `<strong style="color:#dc2626;"><i class="fa-regular fa-clock"></i> ${escapeHtml(durText)}</strong>`
+                            : `<span style="color:var(--text-muted); font-style:italic;">Belum tercatat</span>`;
+                    }
+
+                    // 2. Status Sparepart
+                    if (bdPartEl) {
+                        if (!activeWo) {
+                            bdPartEl.innerHTML = `<span style="color:var(--text-muted); font-style:italic;">Belum ada data WO</span>`;
+                        } else {
+                            const req = String(activeWo.partsRequirement || 'UNASSESSED').toUpperCase();
+                            const woSt = String(activeWo.status || '').trim().toLowerCase();
+                            const note = String(activeWo.partsRequirementNote || '').trim();
+                            let badgeHtml = '';
+                            if (woSt === 'waiting part' || req === 'REQUIRED') {
+                                badgeHtml = `<span class="badge badge-warning"><i class="fa-solid fa-box-open"></i> Menunggu Sparepart</span>`;
+                            } else if (req === 'NOT_REQUIRED') {
+                                badgeHtml = `<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Tidak Memerlukan Part</span>`;
+                            } else {
+                                badgeHtml = `<span class="badge" style="background:#e2e8f0; color:#334155;"><i class="fa-solid fa-circle-info"></i> Belum Dinilai</span>`;
+                            }
+                            bdPartEl.innerHTML = badgeHtml + (note ? `<div style="margin-top:4px; font-size:0.8rem; color:var(--text-muted);">${escapeHtml(note)}</div>` : '');
+                        }
+                    }
+
+                    // 3. Mekanik PIC
+                    if (bdMechEl) {
+                        const lead = activeWo ? String(activeWo.leadMechanic || '').trim() : '';
+                        const assigned = activeWo ? String(activeWo.assignedTo || '').trim() : '';
+                        let mechHtml = '';
+                        if (lead && assigned && assigned.toLowerCase() !== lead.toLowerCase() && assigned.toLowerCase() !== 'belum ada pic') {
+                            mechHtml = `<span style="font-weight:700; color:#0f172a;"><i class="fa-solid fa-star" style="color:#f59e0b;"></i> ${escapeHtml(lead)}</span><div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Tim: ${escapeHtml(assigned)}</div>`;
+                        } else if (lead) {
+                            mechHtml = `<span style="font-weight:700; color:#0f172a;"><i class="fa-solid fa-star" style="color:#f59e0b;"></i> ${escapeHtml(lead)}</span>`;
+                        } else if (assigned && assigned.toLowerCase() !== 'belum ada pic') {
+                            mechHtml = `<strong>${escapeHtml(assigned)}</strong>`;
+                        } else {
+                            mechHtml = `<span style="color:var(--text-muted); font-style:italic;">Belum ada PIC</span>`;
+                        }
+                        bdMechEl.innerHTML = mechHtml;
+                    }
+
+                    // 4. Target Selesai
+                    if (bdTargetEl) {
+                        const rawTarget = activeWo ? String(activeWo.estimatedCompletionAt || '').trim() : '';
+                        if (rawTarget) {
+                            const dt = new Date(rawTarget.replace(' ', 'T'));
+                            const formattedTarget = !Number.isNaN(dt.getTime())
+                                ? dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                                : rawTarget;
+                            const lockIcon = Number(activeWo.targetLocked) === 1
+                                ? ` <i class="fa-solid fa-lock" title="Target terkunci" style="color:#64748b; font-size:0.8rem;"></i>`
+                                : '';
+                            bdTargetEl.innerHTML = `<strong>${escapeHtml(formattedTarget)}</strong>${lockIcon}`;
+                        } else {
+                            bdTargetEl.innerHTML = `<span style="color:var(--text-muted); font-style:italic;">Belum ditetapkan</span>`;
+                        }
+                    }
+
+                    // 5. % Realisasi
+                    if (bdProgEl) {
+                        const pctRaw = activeWo && activeWo.progressPercent !== undefined && activeWo.progressPercent !== null
+                            ? Number(activeWo.progressPercent)
+                            : 0;
+                        const pct = Math.max(0, Math.min(100, Number.isFinite(pctRaw) ? Math.round(pctRaw) : 0));
+                        const barColor = pct >= 80 ? '#16a34a' : (pct >= 40 ? '#0284c7' : '#f59e0b');
+                        bdProgEl.innerHTML = `
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <div style="flex:1; height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                                    <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:999px; transition:width 0.3s ease;"></div>
+                                </div>
+                                <strong style="min-width:42px; text-align:right; color:${barColor};">${pct}%</strong>
+                            </div>`;
+                    }
                 }
 
                 const backBtn = document.getElementById('btnBackAssetModal');
