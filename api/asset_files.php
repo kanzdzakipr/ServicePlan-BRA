@@ -7,6 +7,110 @@ require_once dirname(__DIR__) . '/core/AssetDocumentService.php';
 $db = Database::getInstance();
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
+/**
+ * Generate a deterministic sequential filename following <ASSET_ID>-photo-<angle>-<NN>.<ext>.
+ */
+function asset_photo_standard_filename(string $unitDir, string $cleanAssetId, string $angle, string $ext): string
+{
+    $angleSlug = strtolower(preg_replace('/[^A-Za-z0-9]/', '', $angle) ?: 'other');
+    $prefix = $cleanAssetId . '-photo-' . $angleSlug . '-';
+    $maxSeq = 0;
+    if (is_dir($unitDir)) {
+        $pattern = '/^' . preg_quote($prefix, '/') . '(\d+)\.(png|jpe?g)$/i';
+        foreach (@scandir($unitDir) ?: [] as $entry) {
+            if (preg_match($pattern, $entry, $m)) {
+                $seq = (int) $m[1];
+                if ($seq > $maxSeq) {
+                    $maxSeq = $seq;
+                }
+            }
+        }
+    }
+    $nextSeq = $maxSeq + 1;
+    do {
+        $candidate = sprintf('%s%02d.%s', $prefix, $nextSeq, $ext);
+        $nextSeq++;
+    } while (file_exists($unitDir . DIRECTORY_SEPARATOR . $candidate));
+
+    return $candidate;
+}
+
+if ($method === 'PATCH' || ($method === 'POST' && strtolower(trim((string) ($_POST['action'] ?? ''))) === 'update_photo')) {
+    AuthMiddleware::checkAccess('asset', 'U');
+    $payload = $_POST;
+    if ($method === 'PATCH') {
+        $raw = file_get_contents('php://input');
+        $decoded = json_decode((string) $raw, true);
+        if (is_array($decoded)) {
+            $payload = array_merge($payload, $decoded);
+        }
+    }
+
+    $photoId = (int) ($payload['photo_id'] ?? $_GET['photo_id'] ?? 0);
+    if ($photoId <= 0) {
+        api_json_response(422, ['status' => 'error', 'message' => 'ID foto tidak valid.']);
+    }
+
+    $stmt = $db->prepare('SELECT photo_id, asset_id, photo_title, photo_angle, photo_url FROM asset_gallery_photos WHERE photo_id = :id');
+    $stmt->execute([':id' => $photoId]);
+    $photo = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$photo) {
+        api_json_response(404, ['status' => 'error', 'message' => 'Foto tidak ditemukan.']);
+    }
+
+    $assetId = (string) $photo['asset_id'];
+    api_require_asset_access($db, $assetId);
+
+    $allowedAngles = ['Front', 'Right', 'Left', 'Cabin', 'Engine', 'SerialPlate', 'Other'];
+    $angle = trim((string) ($payload['angle'] ?? $photo['photo_angle'] ?? 'Other'));
+    if (!in_array($angle, $allowedAngles, true)) {
+        $angle = 'Other';
+    }
+    $title = trim((string) ($payload['title'] ?? $photo['photo_title'] ?? ''));
+    if ($title === '') {
+        api_json_response(422, ['status' => 'error', 'message' => 'Judul foto tidak boleh kosong.']);
+    }
+    $title = mb_substr($title, 0, 150);
+
+    $newUrl = (string) $photo['photo_url'];
+    $cleanAssetId = preg_replace('/[^A-Za-z0-9_\-]/', '', $assetId) ?: 'misc';
+    $baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'assets';
+    $oldPath = realpath(dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $newUrl));
+    $baseReal = realpath($baseDir);
+    $angleChanged = strcasecmp((string) ($photo['photo_angle'] ?? ''), $angle) !== 0;
+    $isRandomHash = (bool) preg_match('/^[0-9a-f]{32}\.(png|jpe?g)$/i', basename($newUrl));
+
+    if ($baseReal && $oldPath && str_starts_with($oldPath, $baseReal . DIRECTORY_SEPARATOR) && is_file($oldPath) && ($angleChanged || $isRandomHash)) {
+        $unitDir = $baseDir . DIRECTORY_SEPARATOR . 'units' . DIRECTORY_SEPARATOR . $cleanAssetId;
+        if (!is_dir($unitDir)) {
+            @mkdir($unitDir, 0750, true);
+        }
+        $ext = strtolower(pathinfo($oldPath, PATHINFO_EXTENSION)) ?: 'jpg';
+        $newFilename = asset_photo_standard_filename($unitDir, $cleanAssetId, $angle, $ext);
+        $newPath = $unitDir . DIRECTORY_SEPARATOR . $newFilename;
+        if (@rename($oldPath, $newPath)) {
+            $newUrl = 'uploads/assets/units/' . $cleanAssetId . '/' . $newFilename;
+        }
+    }
+
+    $upd = $db->prepare('UPDATE asset_gallery_photos SET photo_title = :title, photo_angle = :angle, photo_url = :url WHERE photo_id = :id');
+    $upd->execute([
+        ':title' => $title,
+        ':angle' => $angle,
+        ':url' => $newUrl,
+        ':id' => $photoId,
+    ]);
+
+    api_json_response(200, [
+        'status' => 'success',
+        'message' => 'Detail foto berhasil diperbarui.',
+        'photo_id' => $photoId,
+        'photo_title' => $title,
+        'photo_angle' => $angle,
+        'photo_url' => $newUrl,
+    ]);
+}
+
 if ($method === 'POST') {
     AuthMiddleware::checkAccess('asset', 'U');
     $assetId = trim((string) ($_POST['asset_id'] ?? ''));
@@ -62,7 +166,15 @@ if ($method === 'POST') {
     $deny = $baseDir . DIRECTORY_SEPARATOR . '.htaccess';
     if (!file_exists($deny)) file_put_contents($deny, 'Require all denied' . PHP_EOL);
 
-    $filename = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+    $title = trim((string) ($_POST['title'] ?? pathinfo((string) ($file['name'] ?? ''), PATHINFO_FILENAME)));
+    $angle = (string) ($_POST['angle'] ?? 'Other');
+    if (!in_array($angle, ['Front', 'Right', 'Left', 'Cabin', 'Engine', 'SerialPlate', 'Other'], true)) {
+        $angle = 'Other';
+    }
+
+    $filename = ($kind === 'photo')
+        ? asset_photo_standard_filename($unitDir, $cleanAssetId, $angle, $allowed[$mime])
+        : (bin2hex(random_bytes(16)) . '.' . $allowed[$mime]);
     $fullPath = $unitDir . DIRECTORY_SEPARATOR . $filename;
     if (!move_uploaded_file($tmp, $fullPath)) api_json_response(500, ['status' => 'error', 'message' => 'Berkas gagal disimpan.']);
     $relative = 'uploads/assets/units/' . $cleanAssetId . '/' . $filename;
@@ -71,9 +183,6 @@ if ($method === 'POST') {
     try {
         $db->beginTransaction();
         if ($kind === 'photo') {
-            $title = trim((string) ($_POST['title'] ?? pathinfo((string) ($file['name'] ?? ''), PATHINFO_FILENAME)));
-            $angle = (string) ($_POST['angle'] ?? 'Other');
-            if (!in_array($angle, ['Front', 'Right', 'Left', 'Cabin', 'Engine', 'SerialPlate', 'Other'], true)) $angle = 'Other';
             $stmt = $db->prepare('INSERT INTO asset_gallery_photos (asset_id, photo_title, photo_angle, photo_url) VALUES (:id, :title, :angle, :url)');
             $stmt->execute([':id' => $assetId, ':title' => mb_substr($title ?: 'Foto aset', 0, 150), ':angle' => $angle, ':url' => $relative]);
             $photoId = (int) $db->lastInsertId();

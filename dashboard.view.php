@@ -2914,7 +2914,7 @@ try {
                             <i class="fa-solid fa-chevron-right" style="font-size:0.65rem; color:#94a3b8;"></i>
                             <span>Properties Alat Berat</span>
                             <i class="fa-solid fa-chevron-right" style="font-size:0.65rem; color:#94a3b8;"></i>
-                            <strong class="prop-render-unit-id">Data belum tersedia</strong>
+                            <strong class="prop-render-unit-id">N/A</strong>
                         </div>
                     </div>
                     <div class="prop-top-actions">
@@ -2945,23 +2945,23 @@ try {
                             </div>
                             <div class="prop-unit-title">
                                 <h1>
-                                    <span class="prop-render-unit-id">Data belum tersedia</span>
+                                    <span class="prop-render-unit-id">N/A</span>
                                     <span id="propUnitStatusPill" class="prop-status-pill">
-                                        <span class="prop-pulse-dot"></span> Data belum tersedia
+                                        <span class="prop-pulse-dot"></span> N/A
                                     </span>
                                 </h1>
                                 <div class="unit-model-subtitle">
-                                    <span id="propUnitModel">Data belum tersedia</span> &bull;
-                                    Proyek: <strong id="propUnitProject">Data belum tersedia</strong> &bull;
-                                    PA: <strong id="propUnitPa">Data belum tersedia</strong> &bull;
-                                    Plat: <strong id="propUnitPlate" style="color:#0f172a;">Data belum tersedia</strong> &bull;
-                                    SN: <code id="propUnitSerial" style="color:#475569;">Data belum tersedia</code>
+                                    <span id="propUnitModel">N/A</span> &bull;
+                                    Proyek: <strong id="propUnitProject">N/A</strong> &bull;
+                                    PA: <strong id="propUnitPa">N/A</strong> &bull;
+                                    Plat: <strong id="propUnitPlate" style="color:#0f172a;">N/A</strong> &bull;
+                                    SN: <code id="propUnitSerial" style="color:#475569;">N/A</code>
                                 </div>
                                 <div class="prop-hull-interactive-row">
                                     <span class="prop-hull-label">Nomor lambung:</span>
                                     <span class="prop-hull-interactive-group">
                                         <a href="javascript:void(0)" class="prop-hull-link" id="propUnitHullLink" onclick="window.openPropHullHistoryModal()" title="Klik untuk melihat riwayat nomor lambung">
-                                            <strong id="propUnitHull">Data belum tersedia</strong>
+                                            <strong id="propUnitHull">N/A</strong>
                                             <i class="fa-solid fa-clock-rotate-left prop-hull-history-badge-icon" title="Riwayat Nomor Lambung"></i>
                                         </a>
                                         <button type="button" class="prop-btn-icon-rename" id="btnPropRenameHull" onclick="window.openPropRenameModal()" title="Ubah / Rename Nomor Lambung">
@@ -2998,8 +2998,8 @@ try {
                                             <i class="fa-solid fa-clock-rotate-left"></i>
                                         </a>
                                     </div>
-                                    <div class="vital-val" id="propVitalOperator">Data belum tersedia</div>
-                                    <div class="vital-sub" id="propVitalOperatorSub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalOperator">N/A</div>
+                                    <div class="vital-sub" id="propVitalOperatorSub">N/A</div>
                                 </div>
 
                                 <div class="prop-vital-cell" id="cardVitalLastService">
@@ -3009,32 +3009,32 @@ try {
                                             <i class="fa-solid fa-clock-rotate-left"></i>
                                         </a>
                                     </div>
-                                    <div class="vital-val" id="propVitalLastService">Data belum tersedia</div>
-                                    <div class="vital-sub" id="propVitalLastServiceSub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalLastService">N/A</div>
+                                    <div class="vital-sub" id="propVitalLastServiceSub">N/A</div>
                                 </div>
 
                                 <div class="prop-vital-cell" id="cardVitalInterval">
                                     <div class="vital-label-row">
                                         <div class="vital-label"><i class="fa-solid fa-arrows-rotate"></i> Interval Servis</div>
                                     </div>
-                                    <div class="vital-val" id="propVitalInterval">Data belum tersedia</div>
-                                    <div class="vital-sub" id="propVitalIntervalSub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalInterval">N/A</div>
+                                    <div class="vital-sub" id="propVitalIntervalSub">N/A</div>
                                 </div>
 
                                 <div class="prop-vital-cell" id="cardVitalNextTarget">
                                     <div class="vital-label-row">
                                         <div class="vital-label"><i class="fa-solid fa-bullseye"></i> Target Berikutnya</div>
                                     </div>
-                                    <div class="vital-val" id="propVitalNextTarget">Data belum tersedia</div>
-                                    <div class="vital-sub" id="propVitalNextTargetSub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalNextTarget">N/A</div>
+                                    <div class="vital-sub" id="propVitalNextTargetSub">N/A</div>
                                 </div>
 
                                 <div class="prop-vital-cell" id="cardVitalEstimate">
                                     <div class="vital-label-row">
                                         <div class="vital-label"><i class="fa-solid fa-calendar-check"></i> Estimasi Servis</div>
                                     </div>
-                                    <div class="vital-val" id="propVitalEstimate">Data belum tersedia</div>
-                                    <div class="vital-sub" id="propVitalEstimateSub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalEstimate">N/A</div>
+                                    <div class="vital-sub" id="propVitalEstimateSub">N/A</div>
                                 </div>
 
                                 <!-- Core Telemetry Vitals -->
@@ -3042,8 +3042,8 @@ try {
                                     <div class="vital-label-row">
                                         <div class="vital-label"><i class="fa-solid fa-gauge-high"></i> Total Jam Kerja (HM)</div>
                                     </div>
-                                    <div class="vital-val" id="propVitalHm">Data belum tersedia</div>
-                                    <div class="vital-sub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalHm">N/A</div>
+                                    <div class="vital-sub">N/A</div>
                                 </div>
                                 <div class="prop-vital-cell" id="cardVitalLocation">
                                     <div class="vital-label-row">
@@ -3060,22 +3060,22 @@ try {
                                             </a>
                                         </div>
                                     </div>
-                                    <div class="vital-val" id="propVitalLoc" style="font-size:0.95rem; cursor:pointer;" onclick="window.openSiteProperties(this.textContent.trim(), 'unit-properties')" title="Klik untuk membuka lembar properties site ini">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalLoc" style="font-size:0.95rem; cursor:pointer;" onclick="window.openSiteProperties(this.textContent.trim(), 'unit-properties')" title="Klik untuk membuka lembar properties site ini">N/A</div>
                                     <div class="vital-sub" id="propVitalLocSub">Mining Sector Area</div>
                                 </div>
                                 <div class="prop-vital-cell">
                                     <div class="vital-label-row">
                                         <div class="vital-label"><i class="fa-solid fa-heart-pulse"></i> Health Score</div>
                                     </div>
-                                    <div class="vital-val" id="propVitalHealth">Data belum tersedia</div>
-                                    <div class="vital-sub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalHealth">N/A</div>
+                                    <div class="vital-sub">N/A</div>
                                 </div>
                                 <div class="prop-vital-cell">
                                     <div class="vital-label-row">
                                         <div class="vital-label"><i class="fa-solid fa-clock"></i> Servis PM Berikut</div>
                                     </div>
-                                    <div class="vital-val" id="propVitalNextService" style="font-size:0.95rem;">Data belum tersedia</div>
-                                    <div class="vital-sub">Data belum tersedia</div>
+                                    <div class="vital-val" id="propVitalNextService" style="font-size:0.95rem;">N/A</div>
+                                    <div class="vital-sub">N/A</div>
                                 </div>
                             </div>
                         </div>
@@ -3131,22 +3131,22 @@ try {
                                 <div class="prop-telemetry-grid">
                                     <div class="prop-gauge-box">
                                         <div class="prop-gauge-icon"><i class="fa-solid fa-gauge"></i></div>
-                                        <div class="prop-gauge-val"><span id="propGaugeRpm" class="prop-gauge-no-data">Data belum tersedia</span><span class="prop-gauge-unit" hidden>RPM</span></div>
+                                        <div class="prop-gauge-val"><span id="propGaugeRpm" class="prop-gauge-no-data">N/A</span><span class="prop-gauge-unit" hidden>RPM</span></div>
                                         <div class="prop-gauge-title">Engine Speed</div>
                                     </div>
                                     <div class="prop-gauge-box">
                                         <div class="prop-gauge-icon" style="color:#ef4444;"><i class="fa-solid fa-temperature-high"></i></div>
-                                        <div class="prop-gauge-val"><span id="propGaugeCoolant" class="prop-gauge-no-data">Data belum tersedia</span><span class="prop-gauge-unit" hidden>&deg;C</span></div>
+                                        <div class="prop-gauge-val"><span id="propGaugeCoolant" class="prop-gauge-no-data">N/A</span><span class="prop-gauge-unit" hidden>&deg;C</span></div>
                                         <div class="prop-gauge-title">Coolant Temp</div>
                                     </div>
                                     <div class="prop-gauge-box">
                                         <div class="prop-gauge-icon" style="color:#f59e0b;"><i class="fa-solid fa-oil-can"></i></div>
-                                        <div class="prop-gauge-val"><span id="propGaugeOilPress" class="prop-gauge-no-data">Data belum tersedia</span><span class="prop-gauge-unit" hidden>Bar</span></div>
+                                        <div class="prop-gauge-val"><span id="propGaugeOilPress" class="prop-gauge-no-data">N/A</span><span class="prop-gauge-unit" hidden>Bar</span></div>
                                         <div class="prop-gauge-title">Oil Pressure</div>
                                     </div>
                                     <div class="prop-gauge-box">
                                         <div class="prop-gauge-icon" style="color:#16a34a;"><i class="fa-solid fa-bolt"></i></div>
-                                        <div class="prop-gauge-val"><span id="propGaugeVolt" class="prop-gauge-no-data">Data belum tersedia</span><span class="prop-gauge-unit" hidden>V</span></div>
+                                        <div class="prop-gauge-val"><span id="propGaugeVolt" class="prop-gauge-no-data">N/A</span><span class="prop-gauge-unit" hidden>V</span></div>
                                         <div class="prop-gauge-title">Alternator</div>
                                     </div>
                                 </div>
@@ -6072,7 +6072,7 @@ try {
                         <span class="prop-incident-modal-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
                         <div>
                             <h3 id="mpiTitle">Detail Insiden Keselamatan</h3>
-                            <p><strong id="mpiReportNumber">Data belum tersedia</strong><span aria-hidden="true"> &bull; </span><span id="mpiIncidentDate">Data belum tersedia</span></p>
+                            <p><strong id="mpiReportNumber">N/A</strong><span aria-hidden="true"> &bull; </span><span id="mpiIncidentDate">N/A</span></p>
                         </div>
                     </div>
                     <button type="button" class="prop-incident-modal-close" id="mpiCloseButton" onclick="window.closeModal('modalPropIncidentDetail')" aria-label="Tutup detail insiden">&times;</button>
@@ -6081,15 +6081,15 @@ try {
                     <dl class="prop-incident-detail-grid">
                         <div class="prop-incident-detail-item">
                             <dt><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Lokasi Kejadian</dt>
-                            <dd id="mpiLocation">Data belum tersedia</dd>
+                            <dd id="mpiLocation">N/A</dd>
                         </div>
                         <div class="prop-incident-detail-item">
                             <dt><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Severity</dt>
-                            <dd><span class="prop-incident-severity" id="mpiSeverity">Data belum tersedia</span></dd>
+                            <dd><span class="prop-incident-severity" id="mpiSeverity">N/A</span></dd>
                         </div>
                         <div class="prop-incident-detail-item prop-incident-detail-chronology">
                             <dt><i class="fa-solid fa-align-left" aria-hidden="true"></i> Kronologi Singkat</dt>
-                            <dd id="mpiChronology">Data belum tersedia</dd>
+                            <dd id="mpiChronology">N/A</dd>
                         </div>
                     </dl>
                 </div>
@@ -6147,9 +6147,26 @@ try {
                 <div class="modal-body" style="padding: 0; background:#020617; display:flex; align-items:center; justify-content:center; min-height:300px; max-height:70vh; overflow:hidden;">
                     <img id="mplPreviewImg" src="" alt="Preview Foto Unit" style="max-width:100%; max-height:70vh; object-fit:contain; display:block;">
                 </div>
-                <div class="modal-footer" style="padding: 10px 18px; background:#0f172a; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
+                <div id="mplEditPanel" class="prop-mpl-edit-panel" hidden>
+                    <div class="prop-mpl-edit-row">
+                        <label class="prop-mpl-edit-label">Pilih Highlight Card (Sudut / Kategori Foto)</label>
+                        <div id="mplEditAngleCards" class="prop-angle-cards-grid prop-angle-cards-dark"></div>
+                    </div>
+                    <div class="prop-mpl-edit-row">
+                        <label for="mplEditTitleInput" class="prop-mpl-edit-label">Nama / Judul Foto</label>
+                        <div class="prop-mpl-edit-input-wrap">
+                            <input type="text" id="mplEditTitleInput" class="prop-mpl-edit-input" maxlength="150" placeholder="Contoh: Tampak Samping Kiri">
+                            <button type="button" id="mplEditCancelBtn" class="btn btn-sm prop-mpl-btn-cancel" onclick="window.togglePropPhotoEdit(false)">Batal</button>
+                            <button type="button" id="mplEditSaveBtn" class="btn btn-primary btn-sm" onclick="window.savePropPhotoEdit()"><i class="fa-solid fa-check"></i> Simpan</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 10px 18px; background:#0f172a; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <span id="mplPhotoDate" style="font-size:0.75rem; color:#94a3b8;"></span>
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm prop-mpl-btn-edit" id="mplEditBtn" style="display:none;">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </button>
                         <button type="button" class="btn btn-danger btn-sm" id="mplDeleteBtn" style="display:none; font-size:0.8rem; padding:4px 10px; background:#ef4444; color:#fff; border:none; border-radius:6px; cursor:pointer;">
                             <i class="fa-solid fa-trash"></i> Hapus Foto
                         </button>
@@ -6157,6 +6174,47 @@ try {
                             <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Resolusi Penuh
                         </a>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Pengarahan Upload Foto Galeri Unit Properties -->
+        <div class="modal-overlay" id="modalPropPhotoUpload">
+            <div class="modal-content" style="max-width: 620px; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 35px -5px rgba(0, 0, 0, 0.25);">
+                <div class="modal-header" style="background:#0f172a; color:#fff; padding: 14px 20px;">
+                    <div>
+                        <h3 style="margin:0; font-size:1rem; color:#fff;"><i class="fa-solid fa-camera-retro" style="color:#38bdf8; margin-right:8px;"></i> Pengarahan &amp; Penamaan Foto Unit</h3>
+                        <p style="margin:2px 0 0; font-size:0.74rem; color:#94a3b8;">Pilih highlight card untuk autofill nama &amp; format standar file unit</p>
+                    </div>
+                    <button type="button" onclick="window.cancelPropPhotoUpload()" style="border:none; background:none; font-size:1.5rem; color:#94a3b8; cursor:pointer;" aria-label="Tutup">&times;</button>
+                </div>
+                <div class="modal-body" style="padding: 18px 20px; background:#f8fafc;">
+                    <div class="prop-mpu-preview-row">
+                        <img id="mpuPreviewImg" src="" alt="Preview Upload" class="prop-mpu-thumb">
+                        <div class="prop-mpu-meta">
+                            <div class="prop-mpu-orig-name" id="mpuFileMeta">-</div>
+                            <div class="prop-mpu-std-wrap">
+                                <span class="prop-mpu-std-label">Format Nama File Standar:</span>
+                                <code id="mpuStandardNamePreview" class="prop-mpu-std-code">-</code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:14px;">
+                        <label class="prop-mpu-field-label">1. Pilih Highlight Card (Sudut Foto)</label>
+                        <div id="mpuAngleCards" class="prop-angle-cards-grid"></div>
+                    </div>
+
+                    <div style="margin-top:14px;">
+                        <label for="mpuPhotoTitle" class="prop-mpu-field-label">2. Nama / Judul Foto <span style="font-weight:400; color:#64748b;">(otomatis terisi dari highlight card, dapat disesuaikan)</span></label>
+                        <input type="text" id="mpuPhotoTitle" class="prop-mpu-input" maxlength="150" placeholder="Contoh: Tampak Samping Kiri">
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 12px 20px; background:#fff; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.cancelPropPhotoUpload()">Batal</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="mpuSubmitBtn" onclick="window.submitPropPhotoUpload()">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Simpan &amp; Unggah Foto
+                    </button>
                 </div>
             </div>
         </div>
