@@ -24,6 +24,19 @@ try {
                         a.make_model, a.year_manufacture, a.type, a.category, a.status,
                         a.warranty, a.chassis_number,
                         a.current_location_id, a.project_name,
+                        a.operational_position, a.standby_start_date, a.standby_action_plan, a.standby_target_date,
+                        (SELECT dus.standby_hours
+                         FROM daily_unit_statuses dus
+                         WHERE dus.asset_id = a.asset_id AND UPPER(dus.operational_status) = 'STANDBY'
+                         ORDER BY dus.status_date DESC, dus.status_id DESC LIMIT 1) as latest_standby_hours,
+                        (SELECT dus.status_date
+                         FROM daily_unit_statuses dus
+                         WHERE dus.asset_id = a.asset_id AND UPPER(dus.operational_status) = 'STANDBY'
+                         ORDER BY dus.status_date DESC, dus.status_id DESC LIMIT 1) as latest_standby_date,
+                        (SELECT COALESCE(NULLIF(TRIM(dus.inactive_reason), ''), NULLIF(TRIM(dus.notes), ''))
+                         FROM daily_unit_statuses dus
+                         WHERE dus.asset_id = a.asset_id AND UPPER(dus.operational_status) = 'STANDBY'
+                         ORDER BY dus.status_date DESC, dus.status_id DESC LIMIT 1) as latest_standby_reason,
                         COALESCE(l.location_name, a.raw_location_notes) as location,
                         l.location_name,
                         a.last_hm_km, a.last_latitude, a.last_longitude, a.gps_updated_at,

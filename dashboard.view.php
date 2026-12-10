@@ -4011,7 +4011,7 @@ try {
                             </div>
                             <div id="assetBreakdownSummaryPanel" style="display:none;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-                                    <h3 style="margin:0;">Status Penanganan Breakdown</h3>
+                                    <h3 id="modalBdPanelTitle" style="margin:0;">Status Penanganan Breakdown</h3>
                                     <span id="modalBdWoBadge" style="font-size:0.8rem;"></span>
                                 </div>
                                 <table style="width:100%; border:1px solid var(--border); font-size:0.9rem;">
@@ -4034,6 +4034,14 @@ try {
                                     <tr>
                                         <td style="font-weight:bold; background:#f8f9fa;">% Realisasi</td>
                                         <td id="modalBdProgress">-</td>
+                                    </tr>
+                                    <tr id="modalStandbyDurationRow" style="display:none;">
+                                        <td style="font-weight:bold; background:#fffbeb;">Durasi Standby</td>
+                                        <td id="modalStandbyDuration">-</td>
+                                    </tr>
+                                    <tr id="modalStandbyReasonRow" style="display:none;">
+                                        <td style="font-weight:bold; background:#fffbeb;">Penyebab Standby</td>
+                                        <td id="modalStandbyReason">-</td>
                                     </tr>
                                 </table>
                             </div>
@@ -10897,9 +10905,11 @@ try {
                     hmSpec.innerText = hmDisplayText;
                 }
 
-                // Khusus status BREAKDOWN: sesuaikan tata letak ringkasan & panel kanan
+                // Khusus status BREAKDOWN & STANDBY: sesuaikan tata letak ringkasan & panel kanan
                 const normalizedStatus = String(status || assetObj?.status || '').trim().toUpperCase();
                 const isBreakdown = normalizedStatus === 'BREAKDOWN';
+                const isStandby = normalizedStatus === 'STANDBY';
+                const isSpecialStatus = isBreakdown || isStandby;
 
                 const kategoriBlock = document.getElementById('modalKategoriBlock');
                 const bdUnitIdent = document.getElementById('modalBreakdownUnitIdent');
@@ -10909,15 +10919,21 @@ try {
                 const quickActionsGrid = document.getElementById('assetModalQuickActions');
                 const specPanel = document.getElementById('assetSpecPanel');
                 const bdPanel = document.getElementById('assetBreakdownSummaryPanel');
+                const bdPanelTitle = document.getElementById('modalBdPanelTitle');
+                const standbyDurRow = document.getElementById('modalStandbyDurationRow');
+                const standbyReasonRow = document.getElementById('modalStandbyReasonRow');
 
-                if (kategoriBlock) kategoriBlock.style.display = isBreakdown ? 'none' : '';
-                if (bdUnitIdent) bdUnitIdent.style.display = isBreakdown ? 'block' : 'none';
-                if (btnP2h) btnP2h.style.display = isBreakdown ? 'none' : '';
-                if (quickActionsGrid) quickActionsGrid.style.gridTemplateColumns = isBreakdown ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
-                if (specPanel) specPanel.style.display = isBreakdown ? 'none' : 'block';
-                if (bdPanel) bdPanel.style.display = isBreakdown ? 'block' : 'none';
+                if (kategoriBlock) kategoriBlock.style.display = isSpecialStatus ? 'none' : '';
+                if (bdUnitIdent) bdUnitIdent.style.display = isSpecialStatus ? 'block' : 'none';
+                if (btnP2h) btnP2h.style.display = isSpecialStatus ? 'none' : '';
+                if (quickActionsGrid) quickActionsGrid.style.gridTemplateColumns = isSpecialStatus ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
+                if (specPanel) specPanel.style.display = isSpecialStatus ? 'none' : 'block';
+                if (bdPanel) bdPanel.style.display = isSpecialStatus ? 'block' : 'none';
+                if (bdPanelTitle) bdPanelTitle.textContent = isStandby ? 'Status Penanganan & Standby Unit' : 'Status Penanganan Breakdown';
+                if (standbyDurRow) standbyDurRow.style.display = isStandby ? '' : 'none';
+                if (standbyReasonRow) standbyReasonRow.style.display = isStandby ? '' : 'none';
 
-                if (isBreakdown) {
+                if (isSpecialStatus) {
                     if (bdPlateEl) {
                         bdPlateEl.innerHTML = ident.plate !== 'Belum tersedia'
                             ? `<span style="font-family:var(--font-mono); color:#0369a1;">${escapeHtml(ident.plate)}</span>`
@@ -11030,13 +11046,17 @@ try {
 
                     // 4. Target Selesai
                     if (bdTargetEl) {
-                        const rawTarget = activeWo ? String(activeWo.estimatedCompletionAt || '').trim() : '';
+                        const rawTarget = (activeWo && String(activeWo.estimatedCompletionAt || '').trim())
+                            || (isStandby && assetObj && String(assetObj.standby_target_date || '').trim())
+                            || '';
                         if (rawTarget) {
                             const dt = new Date(rawTarget.replace(' ', 'T'));
                             const formattedTarget = !Number.isNaN(dt.getTime())
-                                ? dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                                ? (rawTarget.length <= 10
+                                    ? dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                                    : dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))
                                 : rawTarget;
-                            const lockIcon = Number(activeWo.targetLocked) === 1
+                            const lockIcon = (activeWo && Number(activeWo.targetLocked) === 1)
                                 ? ` <i class="fa-solid fa-lock" title="Target terkunci" style="color:#64748b; font-size:0.8rem;"></i>`
                                 : '';
                             bdTargetEl.innerHTML = `<strong>${escapeHtml(formattedTarget)}</strong>${lockIcon}`;
@@ -11059,6 +11079,64 @@ try {
                                 </div>
                                 <strong style="min-width:42px; text-align:right; color:${barColor};">${pct}%</strong>
                             </div>`;
+                    }
+
+                    // 6 & 7. Khusus STANDBY: Berapa Lama Standby & Penyebab Standby
+                    if (isStandby) {
+                        const standbyDurEl = document.getElementById('modalStandbyDuration');
+                        const standbyReasonEl = document.getElementById('modalStandbyReason');
+
+                        if (standbyDurEl) {
+                            const startDateRaw = assetObj && assetObj.standby_start_date ? String(assetObj.standby_start_date).trim() : '';
+                            const latestStandbyHours = assetObj && Number(assetObj.latest_standby_hours) > 0 ? Number(assetObj.latest_standby_hours) : 0;
+                            const latestStandbyDate = assetObj && assetObj.latest_standby_date ? String(assetObj.latest_standby_date).trim() : '';
+                            const lastUpdRaw = assetObj && assetObj.last_update_timestamp ? String(assetObj.last_update_timestamp).trim() : '';
+
+                            let standbyDurHtml = `<span style="color:var(--text-muted); font-style:italic;">Belum tercatat</span>`;
+                            if (startDateRaw) {
+                                const sd = new Date(startDateRaw.replace(' ', 'T'));
+                                if (!Number.isNaN(sd.getTime())) {
+                                    const diffDays = Math.max(0, Math.floor((Date.now() - sd.getTime()) / 86400000));
+                                    const fmtStart = sd.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                                    standbyDurHtml = `<strong style="color:#b45309;"><i class="fa-regular fa-hourglass-half"></i> ${diffDays} hari</strong> <span style="font-size:0.8rem; color:var(--text-muted);">(sejak ${escapeHtml(fmtStart)})</span>`;
+                                }
+                            } else if (latestStandbyHours > 0) {
+                                const dateNote = latestStandbyDate ? ` <span style="font-size:0.8rem; color:var(--text-muted);">(${escapeHtml(latestStandbyDate)})</span>` : '';
+                                standbyDurHtml = `<strong style="color:#b45309;"><i class="fa-regular fa-hourglass-half"></i> ${latestStandbyHours.toFixed(1)} Jam</strong>${dateNote}`;
+                            } else if (latestStandbyDate) {
+                                const sd = new Date(latestStandbyDate.replace(' ', 'T'));
+                                if (!Number.isNaN(sd.getTime())) {
+                                    const diffDays = Math.max(0, Math.floor((Date.now() - sd.getTime()) / 86400000));
+                                    const fmtStart = sd.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                                    standbyDurHtml = `<strong style="color:#b45309;"><i class="fa-regular fa-hourglass-half"></i> ${diffDays} hari</strong> <span style="font-size:0.8rem; color:var(--text-muted);">(sejak ${escapeHtml(fmtStart)})</span>`;
+                                }
+                            } else if (lastUpdRaw) {
+                                const lu = new Date(lastUpdRaw.replace(' ', 'T'));
+                                if (!Number.isNaN(lu.getTime())) {
+                                    const mins = Math.max(0, (Date.now() - lu.getTime()) / 60000);
+                                    standbyDurHtml = `<strong style="color:#b45309;"><i class="fa-regular fa-hourglass-half"></i> ${escapeHtml(formatMinutesToDuration(mins))}</strong> <span style="font-size:0.8rem; color:var(--text-muted);">(sejak update status)</span>`;
+                                }
+                            }
+                            standbyDurEl.innerHTML = standbyDurHtml;
+                        }
+
+                        if (standbyReasonEl) {
+                            const reasonCandidates = [
+                                assetObj && assetObj.latest_standby_reason ? String(assetObj.latest_standby_reason).trim() : '',
+                                assetObj && assetObj.standby_action_plan ? String(assetObj.standby_action_plan).trim() : '',
+                                assetObj && assetObj.statusReference && String(assetObj.statusReference).trim().toLowerCase() !== 'data awal'
+                                    ? String(assetObj.statusReference).trim() : ''
+                            ].filter(Boolean);
+
+                            if (reasonCandidates.length > 0) {
+                                standbyReasonEl.innerHTML = `<strong>${escapeHtml(reasonCandidates[0])}</strong>` +
+                                    (reasonCandidates[1] && reasonCandidates[1] !== reasonCandidates[0]
+                                        ? `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Rencana aksi: ${escapeHtml(reasonCandidates[1])}</div>`
+                                        : '');
+                            } else {
+                                standbyReasonEl.innerHTML = `<span style="color:var(--text-muted); font-style:italic;">Belum dicatat</span>`;
+                            }
+                        }
                     }
                 }
 
