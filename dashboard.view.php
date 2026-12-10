@@ -634,6 +634,113 @@ try {
                     </div>
                 </div>
 
+                <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): 2 CARD KPI MANAGER (DT & ALBER NON-DT) -->
+                <div id="dashboardReadOnlyManagerKpiSection" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
+                    <!-- 1. KPI Manager Dump Truck -->
+                    <div class="panel" style="margin-bottom:16px;">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <span><i class="fa-solid fa-truck-monster" style="color:var(--primary);"></i> KPI Manager Dump Truck</span>
+                            <span id="roMgrDtSubtitle" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Dany Agung &middot; Head of Equipment (DT)</span>
+                        </div>
+                        <div class="panel-body" style="padding:14px 16px;">
+                            <div class="telemetry-status-grid kpi-grid-4" style="margin-bottom:0;">
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Total Skor KPI Head</span>
+                                        <i class="fa-solid fa-award" id="roMgrDtTotalIcon" style="color:#dc2626; font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrDtTotalScore" style="color:#dc2626;">- / 100</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span id="roMgrDtCategory" style="font-size:0.74rem; color:var(--text-muted);">Memuat penilaian...</span>
+                                    </div>
+                                </div>
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Target RTW &amp; Downtime</span>
+                                        <i class="fa-solid fa-clock-rotate-left" style="color:var(--success); font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrDtRtwScore" style="color:var(--success);">- / 45</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 45%</span>
+                                    </div>
+                                </div>
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Percepatan &amp; Logistics</span>
+                                        <i class="fa-solid fa-bolt" style="color:var(--warning); font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrDtLogScore" style="color:var(--warning);">- / 25</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 25%</span>
+                                    </div>
+                                </div>
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Biaya, Quality &amp; Leadership</span>
+                                        <i class="fa-solid fa-coins" style="color:var(--primary); font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrDtCostScore" style="color:var(--primary);">- / 30</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 30%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. KPI Manager Alber Selain Dump Truck -->
+                    <div class="panel">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <span><i class="fa-solid fa-tractor" style="color:#0d9488;"></i> KPI Manager Alber Selain Dump Truck</span>
+                            <span id="roMgrA2bSubtitle" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Dheny Meilisna P.S. &middot; Head of Equipment (A2B)</span>
+                        </div>
+                        <div class="panel-body" style="padding:14px 16px;">
+                            <div class="telemetry-status-grid kpi-grid-4" style="margin-bottom:0;">
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Total Skor KPI Head</span>
+                                        <i class="fa-solid fa-award" id="roMgrA2bTotalIcon" style="color:#dc2626; font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bTotalScore" style="color:#dc2626;">- / 100</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span id="roMgrA2bCategory" style="font-size:0.74rem; color:var(--text-muted);">Memuat penilaian...</span>
+                                    </div>
+                                </div>
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Target RTW &amp; Downtime</span>
+                                        <i class="fa-solid fa-clock-rotate-left" style="color:var(--success); font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bRtwScore" style="color:var(--success);">- / 45</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 45%</span>
+                                    </div>
+                                </div>
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Percepatan &amp; Logistics</span>
+                                        <i class="fa-solid fa-bolt" style="color:var(--warning); font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bLogScore" style="color:var(--warning);">- / 25</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 25%</span>
+                                    </div>
+                                </div>
+                                <div class="telemetry-metric-item">
+                                    <div class="telemetry-metric-header">
+                                        <span class="telemetry-metric-label">Biaya, Quality &amp; Leadership</span>
+                                        <i class="fa-solid fa-coins" style="color:var(--primary); font-size:0.9rem;"></i>
+                                    </div>
+                                    <div class="telemetry-metric-value font-mono" id="roMgrA2bCostScore" style="color:var(--primary);">- / 30</div>
+                                    <div class="telemetry-metric-footer">
+                                        <span style="font-size:0.74rem; color:var(--text-muted);">Bobot Total Aspek: 30%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- KHUSUS VIEW DASHBOARD READ-ONLY (TERMASUK DIREKSI): KPI METRICS CARD & LIST VIEW -->
                 <div id="dashboardReadOnlyKpiSection" class="rbac-show-dashboard-readonly" style="display:none; margin-top:20px;">
                     <div class="panel">
@@ -20296,8 +20403,114 @@ try {
                     }
                 };
 
+                function computeManagerKpiScores(filterFn) {
+                    const assets = ((window.globalData && Array.isArray(window.globalData.assets)) ? window.globalData.assets : []).filter(filterFn);
+                    const assetIdSet = new Set(assets.map(a => String(a.id || '').trim().toUpperCase()));
+                    const wos = ((window.globalData && Array.isArray(window.globalData.work_orders)) ? window.globalData.work_orders : [])
+                        .filter(w => assetIdSet.has(String(w.assetId || w.unitId || '').trim().toUpperCase()));
+
+                    const totalUnits = assets.length;
+                    const breakdownUnits = assets.filter(a => String(a.status || '').trim().toUpperCase() === 'BREAKDOWN').length;
+                    const readyPct = totalUnits > 0 ? ((totalUnits - breakdownUnits) / totalUnits) * 100 : 100;
+
+                    const openWos = wos.filter(w => {
+                        const st = String(w.status || '').trim().toLowerCase();
+                        return st !== 'closed' && st !== 'cancelled';
+                    });
+                    const closedWos = wos.filter(w => String(w.status || '').trim().toLowerCase() === 'closed');
+                    const pmWos = wos.filter(w => String(w.maintenanceType || '').trim().toLowerCase() === 'preventive');
+                    const pmClosed = pmWos.filter(w => String(w.status || '').trim().toLowerCase() === 'closed').length;
+
+                    // Aspect 1: Target RTW & Downtime (45%) = Readiness/RTW (20%) + Avg Downtime (15%) + PM Compliance (10%)
+                    const sRtw = readyPct >= 90 ? 5 : (readyPct >= 80 ? 4 : (readyPct >= 70 ? 3 : (readyPct >= 60 ? 2 : 1)));
+                    const dtHoursList = wos.map(w => Number(w.downtimeMinutes || 0) / 60).filter(h => h > 0);
+                    const avgDtHrs = dtHoursList.length > 0 ? (dtHoursList.reduce((a, b) => a + b, 0) / dtHoursList.length) : 0;
+                    const sDt = avgDtHrs <= 24 ? 5 : (avgDtHrs <= 48 ? 4 : (avgDtHrs <= 72 ? 3 : (avgDtHrs <= 120 ? 2 : 1)));
+                    const pmPct = pmWos.length > 0 ? (pmClosed / pmWos.length) * 100 : readyPct;
+                    const sPm = pmPct >= 95 ? 5 : (pmPct >= 85 ? 4 : (pmPct >= 75 ? 3 : (pmPct >= 60 ? 2 : 1)));
+                    const aspect1 = Math.round(((sRtw * 20) + (sDt * 15) + (sPm * 10)) / 5);
+
+                    // Aspect 2: Percepatan & Logistics (25%) = Kesiapan Sparepart (15%) + Respon PIC Mekanik (10%)
+                    const waitingPartCount = openWos.filter(w =>
+                        String(w.status || '').trim().toLowerCase() === 'waiting part' ||
+                        String(w.partsRequirement || '').trim().toUpperCase() === 'REQUIRED'
+                    ).length;
+                    const partReadyPct = openWos.length > 0 ? ((openWos.length - waitingPartCount) / openWos.length) * 100 : 100;
+                    const sPart = partReadyPct >= 90 ? 5 : (partReadyPct >= 75 ? 4 : (partReadyPct >= 60 ? 3 : (partReadyPct >= 40 ? 2 : 1)));
+
+                    const picAssignedCount = openWos.filter(w => {
+                        const pic = String(w.leadMechanic || w.assignedTo || '').trim().toLowerCase();
+                        return pic !== '' && pic !== 'belum ada pic';
+                    }).length;
+                    const picPct = openWos.length > 0 ? (picAssignedCount / openWos.length) * 100 : 100;
+                    const sPic = picPct >= 90 ? 5 : (picPct >= 75 ? 4 : (picPct >= 60 ? 3 : (picPct >= 40 ? 2 : 1)));
+                    const aspect2 = Math.round(((sPart * 15) + (sPic * 10)) / 5);
+
+                    // Aspect 3: Biaya, Quality & Leadership (30%) = Non-Repeat Breakdown (15%) + Disiplin Target/Progress (15%)
+                    const woCountsByAsset = {};
+                    wos.forEach(w => {
+                        const aid = String(w.assetId || w.unitId || '').trim().toUpperCase();
+                        woCountsByAsset[aid] = (woCountsByAsset[aid] || 0) + 1;
+                    });
+                    const repeatUnits = Object.values(woCountsByAsset).filter(c => c > 1).length;
+                    const nonRepeatPct = totalUnits > 0 ? ((totalUnits - repeatUnits) / totalUnits) * 100 : 100;
+                    const sQuality = nonRepeatPct >= 90 ? 5 : (nonRepeatPct >= 80 ? 4 : (nonRepeatPct >= 70 ? 3 : (nonRepeatPct >= 60 ? 2 : 1)));
+
+                    const trackedCount = openWos.filter(w => (w.estimatedCompletionAt && String(w.estimatedCompletionAt).trim() !== '') || Number(w.progressPercent || 0) > 0).length;
+                    const disciplinePct = openWos.length > 0 ? (trackedCount / openWos.length) * 100 : (closedWos.length > 0 ? 85 : 80);
+                    const sLead = disciplinePct >= 85 ? 5 : (disciplinePct >= 70 ? 4 : (disciplinePct >= 50 ? 3 : (disciplinePct >= 30 ? 2 : 1)));
+                    const aspect3 = Math.round(((sQuality * 15) + (sLead * 15)) / 5);
+
+                    const total = Math.min(100, aspect1 + aspect2 + aspect3);
+                    let categoryText = 'Kategori: Sangat baik / optimal (≥90)';
+                    let color = '#16a34a';
+                    if (total < 65) {
+                        categoryText = 'Kategori: Tidak efektif / perlu evaluasi serius (<65)';
+                        color = '#dc2626';
+                    } else if (total < 80) {
+                        categoryText = 'Kategori: Cukup / perlu perbaikan (65-79)';
+                        color = '#d97706';
+                    } else if (total < 90) {
+                        categoryText = 'Kategori: Baik / sesuai target (80-89)';
+                        color = '#0284c7';
+                    }
+
+                    return { total, aspect1, aspect2, aspect3, categoryText, color, totalUnits, breakdownUnits };
+                }
+
+                window.renderReadOnlyManagerKpis = function () {
+                    const isDumpTruck = (a) => String(a.category || '').trim().toLowerCase() === 'dump truck';
+                    const dt = computeManagerKpiScores(isDumpTruck);
+                    const a2b = computeManagerKpiScores(a => !isDumpTruck(a));
+
+                    const applyCard = (prefix, mgrLabel, data) => {
+                        const elScore = document.getElementById(`${prefix}TotalScore`);
+                        const elIcon = document.getElementById(`${prefix}TotalIcon`);
+                        const elCat = document.getElementById(`${prefix}Category`);
+                        const elRtw = document.getElementById(`${prefix}RtwScore`);
+                        const elLog = document.getElementById(`${prefix}LogScore`);
+                        const elCost = document.getElementById(`${prefix}CostScore`);
+                        const elSub = document.getElementById(`${prefix}Subtitle`);
+
+                        if (elScore) {
+                            elScore.textContent = `${data.total} / 100`;
+                            elScore.style.color = data.color;
+                        }
+                        if (elIcon) elIcon.style.color = data.color;
+                        if (elCat) elCat.textContent = data.categoryText;
+                        if (elRtw) elRtw.textContent = `${data.aspect1} / 45`;
+                        if (elLog) elLog.textContent = `${data.aspect2} / 25`;
+                        if (elCost) elCost.textContent = `${data.aspect3} / 30`;
+                        if (elSub) elSub.textContent = `${mgrLabel} · ${data.totalUnits} Unit (${data.breakdownUnits} Breakdown)`;
+                    };
+
+                    applyCard('roMgrDt', 'Dany Agung · Head of Equipment (DT)', dt);
+                    applyCard('roMgrA2b', 'Dheny Meilisna P.S. · Head of Equipment (A2B)', a2b);
+                };
+
                 window.loadDashboardReadOnlyExtras = function () {
                     window.renderBreakdownLossSummaryCard();
+                    window.renderReadOnlyManagerKpis();
                     const sel = document.getElementById('roKpiPeriodSelect');
                     const curPeriod = sel ? sel.value : 'September 2026';
                     if (roKpiLoadedPeriod !== curPeriod || roKpiUnitRows.length === 0) {
