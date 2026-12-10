@@ -2654,7 +2654,7 @@ try {
                                     <div style="display:flex; justify-content:space-between; align-items:center;">
                                         <strong style="font-size:0.92rem; color:var(--warning);">Harapan Baru Pit
                                             Field</strong>
-                                        <span class="badge badge-info">Site Tambang</span>
+                                        <span class="badge badge-info">Site Proyek</span>
                                     </div>
                                     <p style="font-size:0.8rem; color:var(--text-muted); margin:6px 0 8px 0;">Lokasi
                                         Pengerjaan Pit Excavator & Heavy Dozer</p>
@@ -3061,14 +3061,14 @@ try {
                                         </div>
                                     </div>
                                     <div class="vital-val" id="propVitalLoc" style="font-size:0.95rem; cursor:pointer;" onclick="window.openSiteProperties(this.textContent.trim(), 'unit-properties')" title="Klik untuk membuka lembar properties site ini">N/A</div>
-                                    <div class="vital-sub" id="propVitalLocSub">Mining Sector Area</div>
+                                    <div class="vital-sub" id="propVitalLocSub">Area Proyek</div>
                                 </div>
                                 <div class="prop-vital-cell">
                                     <div class="vital-label-row">
-                                        <div class="vital-label"><i class="fa-solid fa-heart-pulse"></i> Health Score</div>
+                                        <div class="vital-label"><i class="fa-solid fa-gauge-high"></i> % Physical Availability</div>
                                     </div>
-                                    <div class="vital-val" id="propVitalHealth">N/A</div>
-                                    <div class="vital-sub">N/A</div>
+                                    <div class="vital-val" id="propVitalHealth">Memuat...</div>
+                                    <div class="vital-sub" id="propVitalPaSub">Target &ge; 90%</div>
                                 </div>
                                 <div class="prop-vital-cell">
                                     <div class="vital-label-row">
@@ -3419,11 +3419,7 @@ try {
                                 <div class="site-pic-row">
                                     <div class="site-pic-item">
                                         <i class="fa-solid fa-user-shield"></i>
-                                        <span>Pengawas Site: <strong id="sitePropPic">Joni Septian (Foreman) / Rahmad K (Mekanik)</strong></span>
-                                    </div>
-                                    <div class="site-pic-item">
-                                        <i class="fa-solid fa-walkie-talkie"></i>
-                                        <span>Saluran Radio: <strong id="sitePropRadio">CH 14 (156.700 MHz VHF)</strong></span>
+                                        <span>Pengawas Site: <strong id="sitePropPic">Joni Septian (Mekanik) &amp; Rahmad K (Mekanik)</strong></span>
                                     </div>
                                 </div>
                             </div>
@@ -3469,7 +3465,7 @@ try {
                         </div>
                         <div class="site-vital-cell">
                             <div class="vital-label-row">
-                                <div class="vital-label"><i class="fa-solid fa-gauge-high"></i> Physical Availability (PA)</div>
+                                <div class="vital-label"><i class="fa-solid fa-gauge-high"></i> % Physical Availability</div>
                             </div>
                             <div class="vital-val" id="siteVitalHealth" style="color:#0284c7;">Memuat...</div>
                             <div class="vital-sub" id="siteVitalPaSub">Target &ge; 90% &middot; Kesiapan Fisik Site</div>
@@ -3481,13 +3477,6 @@ try {
                             <div class="vital-val" id="siteVitalActiveWo" style="color:#0284c7;">2 Tiket</div>
                             <div class="vital-sub">Tiket Terbuka di Site</div>
                         </div>
-                        <div class="site-vital-cell">
-                            <div class="vital-label-row">
-                                <div class="vital-label"><i class="fa-solid fa-satellite"></i> Akurasi Geofence</div>
-                            </div>
-                            <div class="vital-val" id="siteVitalGeofenceLock" style="color:#0284c7;">100% Locked</div>
-                            <div class="vital-sub">0 Pelanggaran Batas</div>
-                        </div>
                     </div>
                 </div>
 
@@ -3495,7 +3484,7 @@ try {
                 <div class="site-section-heading">
                     <div class="site-section-heading-left">
                         <i class="fa-solid fa-map-location-dot"></i>
-                        <span>1. Peta Interaktif Site &amp; Lokasi Unit Armada Tambang</span>
+                        <span>1. Peta Interaktif Site &amp; Lokasi Unit Armada</span>
                     </div>
                 </div>
                 <div class="site-panel-grid-top-map">

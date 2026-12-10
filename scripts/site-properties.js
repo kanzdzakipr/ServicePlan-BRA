@@ -16,19 +16,18 @@
     let siteMapDisplayMode = 'auto'; // 'auto' | 'compact' | 'detail'
 
     /**
-     * Master Site Locations Reference (Mining Sectors, Yards, Workshops & Branches)
+     * Master Site Locations Reference (Project Sectors, Yards, Workshops & Branches)
      */
     const MASTER_SITE_LOCATIONS = {
         'Borrow Pit Harapan Baru': {
             name: 'Borrow Pit Harapan Baru',
-            type: 'Borrow Pit / Mining Area',
+            type: 'Borrow Pit / Area Proyek',
             region: 'Duri, Riau',
             lat: 1.3124500,
             lng: 101.2451200,
             radius: 600,
             color: '#f59e0b',
-            pic: 'Joni Septian (Foreman Tambang) & Rahmad K (Mekanik)',
-            radio: 'CH 14 (156.700 MHz VHF)',
+            pic: 'Joni Septian (Mekanik) & Rahmad K (Mekanik)',
             status: 'ACTIVE OPERATIONS'
         },
         'Yard Duri': {
@@ -69,14 +68,13 @@
         },
         'Site Alpha Duri': {
             name: 'Site Alpha Duri',
-            type: 'Pit Mining Area',
+            type: 'Pit Area Proyek',
             region: 'Duri, Riau',
             lat: 1.2991000,
             lng: 101.2311000,
             radius: 700,
             color: '#10b981',
             pic: 'M. Fajar DC (Safety K3) & Rezeki Siregar',
-            radio: 'CH 08 (156.400 MHz VHF)',
             status: 'ACTIVE OPERATIONS'
         },
         'Minas Field Project': {
@@ -87,8 +85,7 @@
             lng: 101.4421100,
             radius: 800,
             color: '#16a34a',
-            pic: 'Koordinator Lapangan Minas & Foreman B',
-            radio: 'CH 11 (156.550 MHz VHF)',
+            pic: 'Koordinator Lapangan Minas & Mekanik B',
             status: 'ACTIVE OPERATIONS'
         },
         'Site Celcin': {
@@ -373,9 +370,6 @@
         const picEl = document.getElementById('sitePropPic');
         if (picEl) picEl.textContent = site.pic;
 
-        const radioEl = document.getElementById('sitePropRadio');
-        if (radioEl) radioEl.textContent = site.radio;
-
         // Status Badge Pill
         const statusPill = document.getElementById('sitePropStatusPill');
         if (statusPill) {
@@ -442,9 +436,6 @@
 
         const elWo = document.getElementById('siteVitalActiveWo');
         if (elWo) elWo.textContent = `${activeSiteWos.length} Tiket`;
-
-        const elGeofence = document.getElementById('siteVitalGeofenceLock');
-        if (elGeofence) elGeofence.textContent = `100% Locked`;
 
         // 3. Render Leaflet Map with Unit Markers
         setTimeout(() => {

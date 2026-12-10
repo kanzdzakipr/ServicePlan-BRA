@@ -28,21 +28,45 @@
 
     async function loadUnitAvailability(assetId) {
         const field = document.getElementById('propUnitPa');
-        if (!field) return;
-        field.textContent = NO_DATA;
-        field.removeAttribute('title');
-        const period = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
+        const vitalField = document.getElementById('propVitalHealth');
+        const vitalSub = document.getElementById('propVitalPaSub');
+        if (field) {
+            field.textContent = NO_DATA;
+            field.removeAttribute('title');
+        }
+        if (vitalField) {
+            vitalField.textContent = 'Memuat...';
+            vitalField.style.color = '#64748b';
+        }
         try {
-            const params = new URLSearchParams({ asset_id: assetId, period });
+            const params = new URLSearchParams({ asset_id: assetId, period: 'all' });
             const response = await fetch('api/kpi.php?' + params, { cache: 'no-store' });
             if (!response.ok) return;
             const unit = (await response.json()).data?.unitBreakdown?.find(row => row.assetId === assetId);
             const value = unit?.kpis?.physicalAvailability?.value;
-            if (currentPropUnitId !== assetId || !(unit?.variables?.T > 0) || !Number.isFinite(value)) return;
-            field.textContent = value.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
-            field.title = period;
+            if (currentPropUnitId !== assetId) return;
+            if (!(unit?.variables?.T > 0) || !Number.isFinite(value)) {
+                if (vitalField) {
+                    vitalField.textContent = NO_DATA;
+                    vitalField.style.color = '#64748b';
+                }
+                if (vitalSub) vitalSub.textContent = 'Belum ada data jam terjadwal';
+                return;
+            }
+            const formatted = value.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
+            if (field) {
+                field.textContent = formatted;
+                field.title = 'Kumulatif Semua Periode';
+            }
+            if (vitalField) {
+                vitalField.textContent = formatted;
+                vitalField.style.color = value >= 90 ? '#16a34a' : '#dc2626';
+            }
+            if (vitalSub) {
+                vitalSub.textContent = `Target ≥ 90% · T: ${Number(unit.variables.T || 0).toLocaleString('id-ID')}j`;
+            }
         } catch (_) {
-            // A unit can still be opened when KPI is unavailable.
+            if (vitalField) vitalField.textContent = NO_DATA;
         }
     }
 
@@ -1476,11 +1500,11 @@
         if (elVitalLoc) elVitalLoc.textContent = displayData(asset.location || asset.location_name);
         const elVitalLocSub = document.getElementById('propVitalLocSub');
         if (elVitalLocSub) {
-            elVitalLocSub.textContent = displayData(asset.location_region || asset.region || asset.location_type || 'Mining Sector Area');
+            elVitalLocSub.textContent = displayData(asset.location_region || asset.region || asset.location_type || 'Area Proyek');
         }
 
         const elVitalHealth = document.getElementById('propVitalHealth');
-        if (elVitalHealth) elVitalHealth.textContent = asset.health_score != null ? `${asset.health_score}%` : NO_DATA;
+        if (elVitalHealth) elVitalHealth.textContent = 'Memuat...';
 
         const elVitalNextService = document.getElementById('propVitalNextService');
         if (elVitalNextService) elVitalNextService.textContent = asset.next_service_due_hm_km != null
