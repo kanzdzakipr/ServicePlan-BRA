@@ -16,6 +16,14 @@ final class WarehouseProcurementService
         if ($done) {
             return;
         }
+        $stampFile = '';
+        if (PHP_SAPI !== 'cli') {
+            $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_warehouse_procurement_v2.stamp';
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+                $done = true;
+                return;
+            }
+        }
         $done = true;
 
         $db->exec("CREATE TABLE IF NOT EXISTS `wo_stock_allocations` (
@@ -95,7 +103,18 @@ final class WarehouseProcurementService
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
         // Ensure S39 columns exist even when table was first created by S35
-        $existingCols = $db->query("SHOW COLUMNS FROM `procurement_followup_logs`")->fetchAll(PDO::FETCH_COLUMN);
+        $existingColsRows = $db->query("SHOW COLUMNS FROM `procurement_followup_logs`")->fetchAll(PDO::FETCH_ASSOC);
+        $existingCols = [];
+        $notNullCols = [];
+        foreach ($existingColsRows as $colRow) {
+            $field = (string) ($colRow['Field'] ?? '');
+            if ($field !== '') {
+                $existingCols[] = $field;
+                if (strtoupper((string) ($colRow['Null'] ?? 'YES')) === 'NO') {
+                    $notNullCols[$field] = true;
+                }
+            }
+        }
         $colDefs = [
             'tracking_id' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
             'status_before' => 'VARCHAR(60) DEFAULT NULL',
@@ -107,15 +126,18 @@ final class WarehouseProcurementService
                 $db->exec("ALTER TABLE `procurement_followup_logs` ADD COLUMN `{$colName}` {$colSpec}");
             }
         }
-        // Relax S35 NOT NULL legacy columns that S39 inserts do not always populate
-        if (in_array('asset_id', $existingCols, true)) {
+        // Only run MODIFY COLUMN DDL when legacy S35 columns are still NOT NULL
+        if (isset($notNullCols['asset_id'])) {
             $db->exec("ALTER TABLE `procurement_followup_logs` MODIFY COLUMN `asset_id` VARCHAR(100) DEFAULT NULL");
         }
-        if (in_array('status_snapshot', $existingCols, true)) {
+        if (isset($notNullCols['status_snapshot'])) {
             $db->exec("ALTER TABLE `procurement_followup_logs` MODIFY COLUMN `status_snapshot` VARCHAR(60) DEFAULT NULL");
         }
-        if (in_array('actor_user_id', $existingCols, true)) {
+        if (isset($notNullCols['actor_user_id'])) {
             $db->exec("ALTER TABLE `procurement_followup_logs` MODIFY COLUMN `actor_user_id` INT DEFAULT NULL");
+        }
+        if ($stampFile !== '') {
+            @file_put_contents($stampFile, (string) time());
         }
     }
 

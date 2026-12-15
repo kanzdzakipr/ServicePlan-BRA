@@ -11,6 +11,17 @@ function procurement_ensure_followup_table(PDO $db): array
 {
     static $meta = null;
     if ($meta !== null) return $meta;
+    $stampFile = '';
+    if (PHP_SAPI !== 'cli') {
+        $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_proc_followup_meta_v2.json';
+        if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+            $cached = json_decode((string) @file_get_contents($stampFile), true);
+            if (is_array($cached) && isset($cached['pk'])) {
+                $meta = $cached;
+                return $meta;
+            }
+        }
+    }
     try {
         $db->exec("CREATE TABLE IF NOT EXISTS `procurement_followup_logs` (
             `followup_id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -65,6 +76,9 @@ function procurement_ensure_followup_table(PDO $db): array
         'has_tracking_id' => isset($cols['tracking_id']),
         'has_status_after' => isset($cols['status_after']),
     ];
+    if ($stampFile !== '' && !empty($cols)) {
+        @file_put_contents($stampFile, json_encode($meta));
+    }
     return $meta;
 }
 

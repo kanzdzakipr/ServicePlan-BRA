@@ -39,6 +39,14 @@ final class DailyMonitorService
         if (self::$schemaEnsured) {
             return;
         }
+        $stampFile = '';
+        if (PHP_SAPI !== 'cli') {
+            $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_daily_monitor_v2.stamp';
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+                self::$schemaEnsured = true;
+                return;
+            }
+        }
 
         GpsTrackingService::ensureSchema($db);
 
@@ -103,6 +111,9 @@ final class DailyMonitorService
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
         self::$schemaEnsured = true;
+        if ($stampFile !== '') {
+            @file_put_contents($stampFile, (string) time());
+        }
     }
 
     public static function recordDailyStatus(PDO $db, array $input, ?int $userId = null): array

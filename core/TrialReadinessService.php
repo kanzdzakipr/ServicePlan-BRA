@@ -32,6 +32,14 @@ final class TrialReadinessService
         if ($done) {
             return;
         }
+        $stampFile = '';
+        if (PHP_SAPI !== 'cli') {
+            $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_trial_readiness_v2.stamp';
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+                $done = true;
+                return;
+            }
+        }
         $done = true;
 
         $db->exec("CREATE TABLE IF NOT EXISTS `trial_run_logs` (
@@ -75,6 +83,9 @@ final class TrialReadinessService
         $seed = $db->prepare('INSERT IGNORE INTO release_signoffs (release_tag, owner_role, decision) VALUES (:tag, :role, "PENDING")');
         foreach (self::DEFAULT_SIGNOFF_ROLES as $role) {
             $seed->execute([':tag' => self::DEFAULT_RELEASE_TAG, ':role' => $role]);
+        }
+        if ($stampFile !== '') {
+            @file_put_contents($stampFile, (string) time());
         }
     }
 

@@ -103,8 +103,28 @@ function api_allowed_origins(): array
     return array_values(array_unique($allowed));
 }
 
+function api_enable_http_compression(): void
+{
+    static $started = false;
+    if ($started || PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    $script = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (in_array($script, ['exports.php', 'asset_files.php', 'work_order_document.php', 'asset_movement_document.php'], true)) {
+        return;
+    }
+    $zlibActive = filter_var(ini_get('zlib.output_compression'), FILTER_VALIDATE_BOOLEAN);
+    $acceptEncoding = strtolower((string) ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''));
+    if (!$zlibActive && strpos($acceptEncoding, 'gzip') !== false && extension_loaded('zlib')) {
+        if (@ob_start('ob_gzhandler')) {
+            $started = true;
+        }
+    }
+}
+
 function api_apply_security_headers(): void
 {
+    api_enable_http_compression();
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     header('X-Content-Type-Options: nosniff');
@@ -399,12 +419,12 @@ function api_refresh_authenticated_user(PDO $db): void
     $lastRefresh = (int) ($_SESSION['auth_user_refreshed_at'] ?? 0);
 
     // On read-only GET requests (except auth/users/settings), reuse fresh session
-    // RBAC context for up to 30 seconds to avoid 3x redundant queries across 12 parallel API calls.
+    // RBAC context for up to 120 seconds to avoid redundant DB queries across parallel API calls.
     if (
         $method === 'GET'
         && !in_array($script, ['auth.php', 'users.php', 'settings.php'], true)
         && !empty($_SESSION['auth_user']['permissions'])
-        && ($now - $lastRefresh) < 30
+        && ($now - $lastRefresh) < 120
     ) {
         return;
     }

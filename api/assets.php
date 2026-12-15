@@ -56,9 +56,23 @@ function assets_latest_snapshot_join_sql(PDO $db): string
     if ($cachedJoin !== null) {
         return $cachedJoin;
     }
+    $stampFile = '';
+    if (PHP_SAPI !== 'cli') {
+        $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_view_ops_snapshot_v1.stamp';
+        if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+            $mode = trim((string) @file_get_contents($stampFile));
+            if ($mode === 'VIEW') {
+                $cachedJoin = 'LEFT JOIN v_asset_latest_operational_snapshot ops ON ops.asset_id = a.asset_id';
+                return $cachedJoin;
+            }
+        }
+    }
     try {
         $viewCheck = $db->query("SHOW FULL TABLES WHERE Table_type = 'VIEW' AND Tables_in_" . preg_replace('/[^a-zA-Z0-9_]/', '', (string) $db->query('SELECT DATABASE()')->fetchColumn()) . " = 'v_asset_latest_operational_snapshot'");
         if ($viewCheck && $viewCheck->fetch()) {
+            if ($stampFile !== '') {
+                @file_put_contents($stampFile, 'VIEW');
+            }
             $cachedJoin = 'LEFT JOIN v_asset_latest_operational_snapshot ops ON ops.asset_id = a.asset_id';
             return $cachedJoin;
         }
@@ -219,10 +233,12 @@ switch ($method) {
                            ops.operational_report_date, ops.operational_source_unit_codes,
                            ops.operational_source_file, ops.operational_source_location,
                            ops.operational_source_condition, ops.operational_resolution_state,
-                           EXISTS(SELECT 1 FROM work_orders w WHERE w.asset_id = a.asset_id) AS has_work_order,
-                           EXISTS(SELECT 1 FROM asset_movements am WHERE am.asset_id = a.asset_id) AS has_movement
+                           CASE WHEN wo_exist.asset_id IS NOT NULL THEN 1 ELSE 0 END AS has_work_order,
+                           CASE WHEN am_exist.asset_id IS NOT NULL THEN 1 ELSE 0 END AS has_movement
                     FROM assets a 
                     LEFT JOIN locations l ON a.current_location_id = l.location_id
+                    LEFT JOIN (SELECT DISTINCT asset_id FROM work_orders) wo_exist ON wo_exist.asset_id = a.asset_id
+                    LEFT JOIN (SELECT DISTINCT asset_id FROM asset_movements) am_exist ON am_exist.asset_id = a.asset_id
                     {$opsJoin}
                     WHERE NOT EXISTS (
                         SELECT 1 FROM archived_items arc 
@@ -233,9 +249,11 @@ switch ($method) {
             $stmt = $db->prepare($sql);
             $stmt->execute($scope['params']);
             $rows = $stmt->fetchAll();
-            $result = array_map(function (array $row) {
+            $actorId = InputRevision::actorId();
+            $isPriv = InputRevision::isPrivileged();
+            $result = array_map(function (array $row) use ($actorId, $isPriv) {
                 return array_merge($row, asset_compute_completeness($row), [
-                    'can_owner_edit' => ((int) ($row['created_by'] ?? 0) === InputRevision::actorId() || InputRevision::isPrivileged())
+                    'can_owner_edit' => ((int) ($row['created_by'] ?? 0) === $actorId || $isPriv)
                         && (string) ($row['input_state'] ?? 'SUBMITTED') === 'SUBMITTED'
                         && empty($row['has_work_order']) && empty($row['has_movement']),
                 ]);

@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Login - Equipment Maintenance & Fleet Monitoring System</title>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -389,15 +392,15 @@
             const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             let width = 0;
             let height = 0;
-            let dpr = 1;
+            // Render soft radial blurs at 0.5x CSS resolution (16x fewer pixels than dpr=2, identical look)
+            const renderScale = 0.5;
 
             function resize() {
-                dpr = Math.min(window.devicePixelRatio || 1, 2);
                 width = window.innerWidth;
                 height = window.innerHeight;
-                canvas.width = Math.floor(width * dpr);
-                canvas.height = Math.floor(height * dpr);
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                canvas.width = Math.max(1, Math.floor(width * renderScale));
+                canvas.height = Math.max(1, Math.floor(height * renderScale));
+                ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
             }
             resize();
             window.addEventListener('resize', resize);
@@ -431,8 +434,16 @@
             });
 
             let startTime = null;
+            let lastFrameTs = 0;
             function renderFrame(ts) {
                 if (!startTime) startTime = ts;
+                if (document.hidden || (lastFrameTs && (ts - lastFrameTs) < 33)) {
+                    if (!reduceMotion) {
+                        window.requestAnimationFrame(renderFrame);
+                    }
+                    return;
+                }
+                lastFrameTs = ts;
                 const t = (ts - startTime) * 0.00055; // Smooth slow lava pace
                 const maxDim = Math.max(width, height);
 
@@ -508,6 +519,20 @@
 
             window.requestAnimationFrame(renderFrame);
         })();
+
+        // Pre-warm dashboard static assets during idle login typing so post-login open is instant on Hostinger
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                ['scripts/dashboard.css', 'scripts/dashboard.js', 'scripts/rbac.js', 'scripts/auth-client.js',
+                 'https://cdn.jsdelivr.net/npm/apexcharts@3.53.0/dist/apexcharts.min.js',
+                 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'].forEach(function (href) {
+                    var link = document.createElement('link');
+                    link.rel = 'prefetch';
+                    link.href = href;
+                    document.head.appendChild(link);
+                });
+            }, 700);
+        });
     </script>
 </body>
 

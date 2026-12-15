@@ -31,6 +31,14 @@ final class MechanicOfflineService
         if (self::$schemaEnsured) {
             return;
         }
+        $stampFile = '';
+        if (PHP_SAPI !== 'cli') {
+            $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_mechanic_offline_v2.stamp';
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+                self::$schemaEnsured = true;
+                return;
+            }
+        }
 
         $db->exec("CREATE TABLE IF NOT EXISTS `wo_target_revisions` (
             `revision_id` INT NOT NULL AUTO_INCREMENT,
@@ -105,6 +113,9 @@ final class MechanicOfflineService
         self::ensureColumn($db, 'pm_plans', 'linked_jo_number', 'VARCHAR(80) DEFAULT NULL');
 
         self::$schemaEnsured = true;
+        if ($stampFile !== '') {
+            @file_put_contents($stampFile, (string) time());
+        }
     }
 
     private static function ensureColumn(PDO $db, string $table, string $column, string $definition): void

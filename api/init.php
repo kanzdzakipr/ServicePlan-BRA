@@ -2,6 +2,8 @@
 require_once 'db.php';
 require_once dirname(__DIR__) . '/core/ReportIntegration.php';
 require_once dirname(__DIR__) . '/core/GpsTrackingService.php';
+require_once dirname(__DIR__) . '/core/AssetIdentity.php';
+require_once dirname(__DIR__) . '/core/InputRevision.php';
 $db = Database::getInstance();
 ReportIntegration::ensureTables($db);
 GpsTrackingService::ensureSchema($db);
@@ -14,36 +16,62 @@ try {
         $globalData = json_decode(file_get_contents($jsonPath), true);
     }
 
-    // Override Assets dari Database
+    // Override Assets dari Database (single-pass JOIN tanpa correlated subquery per baris)
     $assetScope = api_location_scope_clause('a', 'init_asset_location_id');
-    $assetSql = "SELECT a.asset_id as id, a.asset_code, a.hull_number, a.alias_name, a.serial_number, a.license_plate,
-                        a.current_operator_name, a.last_service_date, a.last_service_hm_km,
-                        a.service_interval_val, a.service_interval_unit, a.daily_usage_coefficient,
-                        a.next_service_due_hm_km, a.next_service_estimated_date,
-                        a.legal_stnk_expiry, a.legal_kir_expiry, a.legal_silo_expiry, a.service_manual_pdf_url,
-                        a.make_model, a.year_manufacture, a.type, a.category, a.status,
-                        a.warranty, a.chassis_number,
-                        a.current_location_id, a.project_name,
-                        a.operational_position, a.standby_start_date, a.standby_action_plan, a.standby_target_date,
-                        (SELECT dus.standby_hours
-                         FROM daily_unit_statuses dus
-                         WHERE dus.asset_id = a.asset_id AND UPPER(dus.operational_status) = 'STANDBY'
-                         ORDER BY dus.status_date DESC, dus.status_id DESC LIMIT 1) as latest_standby_hours,
-                        (SELECT dus.status_date
-                         FROM daily_unit_statuses dus
-                         WHERE dus.asset_id = a.asset_id AND UPPER(dus.operational_status) = 'STANDBY'
-                         ORDER BY dus.status_date DESC, dus.status_id DESC LIMIT 1) as latest_standby_date,
-                        (SELECT COALESCE(NULLIF(TRIM(dus.inactive_reason), ''), NULLIF(TRIM(dus.notes), ''))
-                         FROM daily_unit_statuses dus
-                         WHERE dus.asset_id = a.asset_id AND UPPER(dus.operational_status) = 'STANDBY'
-                         ORDER BY dus.status_date DESC, dus.status_id DESC LIMIT 1) as latest_standby_reason,
+    $opsJoinSql = '';
+    $opsSelectSql = "NULL AS operational_report_date, NULL AS operational_source_unit_codes,
+                     NULL AS operational_source_file, NULL AS operational_source_location,
+                     NULL AS operational_source_condition, NULL AS operational_resolution_state,";
+    try {
+        $stampView = rtrim(sys_get_temp_dir(), '/\\') . '/bra_view_ops_snapshot_v1.stamp';
+        $hasOpsView = is_file($stampView) && trim((string) @file_get_contents($stampView)) === 'VIEW';
+        if (!$hasOpsView) {
+            $vc = $db->query("SHOW FULL TABLES WHERE Table_type = 'VIEW' AND Tables_in_" . preg_replace('/[^a-zA-Z0-9_]/', '', (string) $db->query('SELECT DATABASE()')->fetchColumn()) . " = 'v_asset_latest_operational_snapshot'");
+            if ($vc && $vc->fetch()) {
+                $hasOpsView = true;
+                if (PHP_SAPI !== 'cli') {
+                    @file_put_contents($stampView, 'VIEW');
+                }
+            }
+        }
+        if ($hasOpsView) {
+            $opsJoinSql = 'LEFT JOIN v_asset_latest_operational_snapshot ops ON ops.asset_id = a.asset_id';
+            $opsSelectSql = "ops.operational_report_date, ops.operational_source_unit_codes,
+                             ops.operational_source_file, ops.operational_source_location,
+                             ops.operational_source_condition, ops.operational_resolution_state,";
+        }
+    } catch (Throwable $e) {
+        // ops snapshot optional
+    }
+
+    $assetSql = "SELECT a.*,
+                        a.asset_id as id,
                         COALESCE(l.location_name, a.raw_location_notes) as location,
                         l.location_name,
-                        a.last_hm_km, a.last_latitude, a.last_longitude, a.gps_updated_at,
-                        a.gps_source_type, a.gps_received_at, a.gps_last_movement_at, a.gps_device_id,
-                        a.last_update_timestamp
+                        {$opsSelectSql}
+                        dus_latest.latest_standby_hours,
+                        dus_latest.latest_standby_date,
+                        dus_latest.latest_standby_reason,
+                        CASE WHEN wo_exist.asset_id IS NOT NULL THEN 1 ELSE 0 END AS has_work_order,
+                        CASE WHEN am_exist.asset_id IS NOT NULL THEN 1 ELSE 0 END AS has_movement
                  FROM assets a
                  LEFT JOIN locations l ON l.location_id = a.current_location_id
+                 {$opsJoinSql}
+                 LEFT JOIN (
+                     SELECT d1.asset_id,
+                            d1.standby_hours AS latest_standby_hours,
+                            d1.status_date AS latest_standby_date,
+                            COALESCE(NULLIF(TRIM(d1.inactive_reason), ''), NULLIF(TRIM(d1.notes), '')) AS latest_standby_reason
+                     FROM daily_unit_statuses d1
+                     INNER JOIN (
+                         SELECT asset_id, MAX(status_id) AS max_status_id
+                         FROM daily_unit_statuses
+                         WHERE UPPER(operational_status) = 'STANDBY'
+                         GROUP BY asset_id
+                     ) dmax ON dmax.max_status_id = d1.status_id
+                 ) dus_latest ON dus_latest.asset_id = a.asset_id
+                 LEFT JOIN (SELECT DISTINCT asset_id FROM work_orders) wo_exist ON wo_exist.asset_id = a.asset_id
+                 LEFT JOIN (SELECT DISTINCT asset_id FROM asset_movements) am_exist ON am_exist.asset_id = a.asset_id
                  WHERE NOT EXISTS (
                      SELECT 1 FROM archived_items arc 
                      WHERE arc.item_type = 'asset' AND arc.item_id = a.asset_id
@@ -51,9 +79,19 @@ try {
     if ($assetScope['sql'] !== '') $assetSql .= " AND (" . $assetScope['sql'] . ")";
     $stmtAssets = $db->prepare($assetSql);
     $stmtAssets->execute($assetScope['params']);
-    $dbAssets = $stmtAssets->fetchAll();
+    $rawDbAssets = $stmtAssets->fetchAll();
+    $actorId = InputRevision::actorId();
+    $isPriv = InputRevision::isPrivileged();
+    $dbAssets = array_map(function (array $row) use ($actorId, $isPriv) {
+        return array_merge($row, asset_compute_completeness($row), [
+            'can_owner_edit' => ((int) ($row['created_by'] ?? 0) === $actorId || $isPriv)
+                && (string) ($row['input_state'] ?? 'SUBMITTED') === 'SUBMITTED'
+                && empty($row['has_work_order']) && empty($row['has_movement']),
+        ]);
+    }, $rawDbAssets);
     // Never fall back to the unscoped JSON asset list when this user has no accessible rows.
     $globalData['assets'] = $dbAssets;
+    $globalData['assets_enriched'] = true;
 
     // Riwayat perpindahan aktual untuk tab Lokasi & GPS pada detail unit.
     $movementSql = "SELECT am.movement_id AS movementId, am.asset_id AS assetId,
@@ -192,12 +230,20 @@ try {
                              w.supervisor_verified_at as supervisorVerifiedAt, w.supervisor_verification_notes as supervisorVerificationNotes,
                              w.verification_rejected_reason as verificationRejectedReason,
                             TIMESTAMPDIFF(MINUTE, w.reported_at, COALESCE(w.closed_at, NOW())) as handlingDurationMinutes,
-                            (SELECT rr.report_number
-                             FROM report_work_order_integrations rwi
-                             INNER JOIN report_records rr ON rr.report_id = rwi.report_id
-                             WHERE rwi.work_order_id = w.wo_id AND rwi.reversed_at IS NULL
-                             ORDER BY rwi.integration_id DESC LIMIT 1) AS sourceReportNumber
-                     FROM work_orders w INNER JOIN assets a ON a.asset_id = w.asset_id";
+                            rwi_src.report_number AS sourceReportNumber
+                     FROM work_orders w
+                     INNER JOIN assets a ON a.asset_id = w.asset_id
+                     LEFT JOIN (
+                         SELECT rwi1.work_order_id, rr.report_number
+                         FROM report_work_order_integrations rwi1
+                         INNER JOIN (
+                             SELECT work_order_id, MAX(integration_id) AS max_id
+                             FROM report_work_order_integrations
+                             WHERE reversed_at IS NULL
+                             GROUP BY work_order_id
+                         ) rwimax ON rwimax.max_id = rwi1.integration_id
+                         INNER JOIN report_records rr ON rr.report_id = rwi1.report_id
+                     ) rwi_src ON rwi_src.work_order_id = w.wo_id";
     if ($workOrderScope['sql'] !== '') $workOrderSql .= " WHERE " . $workOrderScope['sql'];
     $stmtWO = $db->prepare($workOrderSql);
     $stmtWO->execute($workOrderScope['params']);
@@ -214,9 +260,23 @@ try {
         $globalData['rental_rates'] = [];
     }
 
+    // Sertakan penanda arsip langsung agar Phase 1 tidak perlu round-trip HTTP terpisah ke api/archive.php
+    try {
+        $stmtArc = $db->query("SELECT item_type, item_id, archived_at, archived_by_user_id, archived_by_name, reason
+                               FROM archived_items ORDER BY archived_at DESC");
+        $globalData['archive_records'] = $stmtArc ? $stmtArc->fetchAll() : [];
+    } catch (Throwable $e) {
+        try {
+            $stmtArcFallback = $db->query("SELECT item_type, item_id, archived_at FROM archived_items");
+            $globalData['archive_records'] = $stmtArcFallback ? $stmtArcFallback->fetchAll() : [];
+        } catch (Throwable $e2) {
+            $globalData['archive_records'] = [];
+        }
+    }
+
     // Jika ingin override costs, dll bisa dilakukan di sini
 
-    echo json_encode($globalData);
+    echo json_encode($globalData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Exception $e) {
     echo json_encode(["error" => $e->getMessage()]);
 }

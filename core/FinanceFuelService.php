@@ -15,6 +15,14 @@ final class FinanceFuelService
         if (self::$schemaEnsured) {
             return;
         }
+        $stampFile = '';
+        if (PHP_SAPI !== 'cli') {
+            $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_finance_fuel_v2.stamp';
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+                self::$schemaEnsured = true;
+                return;
+            }
+        }
 
         CostLedger::ensureTables($db);
 
@@ -120,6 +128,9 @@ final class FinanceFuelService
 
         self::seedFuelBaselines($db);
         self::$schemaEnsured = true;
+        if ($stampFile !== '') {
+            @file_put_contents($stampFile, (string) time());
+        }
     }
 
     private static function ensureColumn(PDO $db, string $table, string $column, string $definition): void

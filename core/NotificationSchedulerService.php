@@ -17,6 +17,14 @@ final class NotificationSchedulerService
         if (self::$schemaEnsured) {
             return;
         }
+        $stampFile = '';
+        if (PHP_SAPI !== 'cli') {
+            $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/bra_schema_notif_scheduler_v2.stamp';
+            if (is_file($stampFile) && (time() - (int) @filemtime($stampFile)) < 86400) {
+                self::$schemaEnsured = true;
+                return;
+            }
+        }
 
         $db->exec("CREATE TABLE IF NOT EXISTS `notification_rules` (
             `rule_id` INT NOT NULL AUTO_INCREMENT,
@@ -79,6 +87,9 @@ final class NotificationSchedulerService
 
         self::seedDefaultRules($db);
         self::$schemaEnsured = true;
+        if ($stampFile !== '') {
+            @file_put_contents($stampFile, (string) time());
+        }
     }
 
     private static function seedDefaultRules(PDO $db): void

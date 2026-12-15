@@ -26,6 +26,13 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Equipment Maintenance & Fleet Monitoring System</title>
+    <!-- Preconnect to CDNs to eliminate DNS/TLS handshake latency on Hostinger -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <!-- Preload heavy scripts so they download in parallel while HTML shell paints -->
+    <link rel="preload" href="scripts/dashboard.js?v=<?= filemtime(__DIR__ . '/scripts/dashboard.js') ?>" as="script">
+    <link rel="preload" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" as="script" crossorigin>
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Leaflet for Map -->
@@ -36,6 +43,10 @@ try {
     <link rel="stylesheet" href="scripts/site-properties.css?v=<?= filemtime(__DIR__ . '/scripts/site-properties.css') ?>">
     <meta name="csrf-token" content="<?= htmlspecialchars(api_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <script>
+        // Start fetching api/init.php immediately in parallel with HTML/CSS/JS download
+        window._earlyInitFetchPromise = fetch('api/init.php', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
         window.APP_CSRF_TOKEN = '<?= htmlspecialchars(api_csrf_token(), ENT_QUOTES, 'UTF-8') ?>';
         window.SERVER_RBAC_MATRIX = <?= json_encode(api_get_saved_rbac_matrix($db), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: 'null' ?>;
         window.APP_CAN_READ_VALUATION = <?= api_can_read_valuation() ? 'true' : 'false' ?>;
@@ -97,12 +108,11 @@ try {
     </script>
     <script src="scripts/auth-client.js?v=<?= @filemtime(__DIR__ . '/scripts/auth-client.js') ?: '20261026' ?>"></script>
     <script src="scripts/rbac.js?v=<?= @filemtime(__DIR__ . '/scripts/rbac.js') ?: '20261026' ?>"></script>
-    <script src="scripts/report-xlsx-template.js?v=20260731-2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    <script src="scripts/dashboard.js?v=<?= filemtime(__DIR__ . '/scripts/dashboard.js') ?>"></script>
+    <script defer src="scripts/report-xlsx-template.js?v=20260731-2"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/apexcharts@3.53.0/dist/apexcharts.min.js"></script>
     <script defer src="scripts/vendor/qrcode-1.0.0.min.js"></script>
-    <script src="scripts/unit-properties.js?v=<?= filemtime(__DIR__ . '/scripts/unit-properties.js') ?>"></script>
-    <script src="scripts/site-properties.js?v=<?= filemtime(__DIR__ . '/scripts/site-properties.js') ?>"></script>
+    <script defer src="scripts/unit-properties.js?v=<?= filemtime(__DIR__ . '/scripts/unit-properties.js') ?>"></script>
+    <script defer src="scripts/site-properties.js?v=<?= filemtime(__DIR__ . '/scripts/site-properties.js') ?>"></script>
 </head>
 
 <body>
@@ -6872,7 +6882,8 @@ try {
                 </div>
             </div>
         </div>
-        <!-- Leaflet Map Script -->
+        <!-- Core Dashboard & Leaflet Map Scripts (placed after HTML shell for fast First Contentful Paint) -->
+        <script src="scripts/dashboard.js?v=<?= filemtime(__DIR__ . '/scripts/dashboard.js') ?>"></script>
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
         <script>
@@ -9274,11 +9285,23 @@ try {
                         }
                     };
 
-                    // Phase 1 (Critical Path): fetch only core fleet/dashboard endpoints for fast first paint
-                    const [apiInitData, assetPayload, archiveDataRes] = await Promise.all([
-                        fetchJsonSafely('api/init.php'),
-                        fetchJsonSafely('api/assets.php'),
-                        fetchArchiveMarkersSafely()
+                    // Phase 1 (Critical Path): consume pre-started api/init.php single-trip payload
+                    let apiInitData = null;
+                    if (window._earlyInitFetchPromise) {
+                        const early = window._earlyInitFetchPromise;
+                        window._earlyInitFetchPromise = null;
+                        apiInitData = await early;
+                    }
+                    if (!apiInitData) {
+                        apiInitData = await fetchJsonSafely('api/init.php');
+                    }
+
+                    // Only fall back to separate api/assets.php or api/archive.php calls if not bundled in api/init.php
+                    const [assetPayload, archiveDataRes] = await Promise.all([
+                        apiInitData?.assets_enriched ? Promise.resolve(null) : fetchJsonSafely('api/assets.php'),
+                        Array.isArray(apiInitData?.archive_records)
+                            ? Promise.resolve({ status: 'success', data: apiInitData.archive_records })
+                            : fetchArchiveMarkersSafely()
                     ]);
 
                     globalData = Array.isArray(apiInitData?.assets) ? apiInitData : null;
@@ -9386,17 +9409,20 @@ try {
                         showView('dashboard');
                     }
 
-                    // Phase 2 (Background Hydration): fetch secondary module endpoints after first paint
+                    // Phase 2 (Background Hydration): defer secondary endpoints until after first paint settles
                     window._secondaryHydrationDone = false;
                     window._secondaryHydrationPromise = new Promise(resolve => {
                         setTimeout(async () => {
                             try {
+                                const canReadMod = (mod) => !window.FleetRBAC || typeof window.FleetRBAC.hasAccess !== 'function' || window.FleetRBAC.hasAccess(mod, 'R');
+                                const isReadOnlyDash = Boolean(window.FleetRBAC && typeof window.FleetRBAC.isDashboardReadOnly === 'function' && window.FleetRBAC.isDashboardReadOnly());
+
                                 const [fuelData, pmData, tireData, inspectionsRes, accidentsRes] = await Promise.all([
-                                    fetchJsonSafely('api/fuel_logs.php'),
-                                    fetchJsonSafely('api/pm_plans.php'),
-                                    fetchJsonSafely('api/tire_inspections.php'),
-                                    fetchJsonSafely('api/inspections.php'),
-                                    fetchJsonSafely('api/accidents.php')
+                                    (canReadMod('fuel') || isReadOnlyDash) ? fetchJsonSafely('api/fuel_logs.php') : Promise.resolve(null),
+                                    (!isReadOnlyDash && canReadMod('pm')) ? fetchJsonSafely('api/pm_plans.php') : Promise.resolve(null),
+                                    (!isReadOnlyDash && canReadMod('condition')) ? fetchJsonSafely('api/tire_inspections.php') : Promise.resolve(null),
+                                    canReadMod('inspection') ? fetchJsonSafely('api/inspections.php') : Promise.resolve(null),
+                                    canReadMod('hse') ? fetchJsonSafely('api/accidents.php') : Promise.resolve(null)
                                 ]);
 
                                 if (fuelData?.status === 'success' && Array.isArray(fuelData.data)) {
@@ -9447,34 +9473,45 @@ try {
                                 }
 
                                 const scopedAfter = buildProjectScopedData();
-                                // Stagger hidden-view rendering across idle frames so main thread stays responsive
-                                scheduleIdleWork(() => {
-                                    initMonitoringView(scopedAfter.assets);
-                                    initAssetView(scopedAfter.assets);
-                                    initWorkOrderView(scopedAfter.work_orders);
-                                }, 10);
-                                scheduleIdleWork(() => {
-                                    initBiayaView(globalData.costs);
-                                    initFuelEngine(globalData);
-                                    initNewViews();
-                                    window.FleetInspectionModule?.refresh();
-                                }, 40);
-                                scheduleIdleWork(() => {
-                                    window.ConditionMonitoring?.refresh();
-                                    if (window.renderHistoryTable) window.renderHistoryTable();
-                                    if (window.renderAccidentTable) window.renderAccidentTable();
-                                    if (window.renderCapaTable) window.renderCapaTable();
-                                    if (document.getElementById('view-dashboard')?.classList.contains('active') && typeof window.initExecutiveAnalyticsPanels === 'function') {
-                                        window.initExecutiveAnalyticsPanels();
-                                    }
-                                }, 80);
+                                const hadExecUpdates = Boolean(
+                                    (pmData?.status === 'success' && Array.isArray(pmData.data) && pmData.data.length > 0) ||
+                                    (tireData?.status === 'success' && Array.isArray(tireData.data) && tireData.data.length > 0)
+                                );
+                                // Stagger hidden-view rendering across wider idle frames so main thread stays silky smooth
+                                if (!isReadOnlyDash) {
+                                    scheduleIdleWork(() => {
+                                        if (canReadMod('monitoring')) initMonitoringView(scopedAfter.assets);
+                                        if (canReadMod('asset')) initAssetView(scopedAfter.assets);
+                                        if (canReadMod('wo')) initWorkOrderView(scopedAfter.work_orders);
+                                    }, 150);
+                                    scheduleIdleWork(() => {
+                                        if (canReadMod('biaya')) initBiayaView(globalData.costs);
+                                        if (canReadMod('fuel')) initFuelEngine(globalData);
+                                        initNewViews();
+                                        if (canReadMod('inspection')) window.FleetInspectionModule?.refresh();
+                                    }, 400);
+                                    scheduleIdleWork(() => {
+                                        if (canReadMod('condition')) window.ConditionMonitoring?.refresh();
+                                        if (window.renderHistoryTable) window.renderHistoryTable();
+                                        if (canReadMod('hse')) {
+                                            if (window.renderAccidentTable) window.renderAccidentTable();
+                                            if (window.renderCapaTable) window.renderCapaTable();
+                                        }
+                                        if (hadExecUpdates && document.getElementById('view-dashboard')?.classList.contains('active') && typeof window.initExecutiveAnalyticsPanels === 'function') {
+                                            window.initExecutiveAnalyticsPanels();
+                                        }
+                                    }, 750);
+                                } else if (fuelData?.status === 'success' && typeof window.loadDashboardReadOnlyExtras === 'function') {
+                                    globalData.fuel_logs = fuelData.data;
+                                    window.loadDashboardReadOnlyExtras();
+                                }
                             } catch (bgErr) {
                                 console.error('Error hydrating secondary modules:', bgErr);
                             } finally {
                                 window._secondaryHydrationDone = true;
                                 resolve();
                             }
-                        }, 0);
+                        }, 1400);
                     });
                 } catch (error) {
                     console.error("Error loading dashboard data: ", error);
@@ -18128,10 +18165,16 @@ try {
                 }
             };
 
+            const triggerProcBadgeIdle = () => {
+                if (window.FleetRBAC && typeof window.FleetRBAC.isDashboardReadOnly === 'function' && window.FleetRBAC.isDashboardReadOnly()) {
+                    return;
+                }
+                window.refreshProcurementMonitoringBadge();
+            };
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', () => setTimeout(window.refreshProcurementMonitoringBadge, 900));
+                document.addEventListener('DOMContentLoaded', () => setTimeout(triggerProcBadgeIdle, 2600));
             } else {
-                setTimeout(window.refreshProcurementMonitoringBadge, 900);
+                setTimeout(triggerProcBadgeIdle, 2600);
             }
         })();
         </script>
@@ -20815,7 +20858,7 @@ try {
                 };
             })();
         </script>
-<script src="scripts/mobile-responsive.js?v=<?= filemtime(__DIR__ . '/scripts/mobile-responsive.js') ?>"></script>
+<script defer src="scripts/mobile-responsive.js?v=<?= filemtime(__DIR__ . '/scripts/mobile-responsive.js') ?>"></script>
 </body>
 
 </html>
