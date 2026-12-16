@@ -1,0 +1,248 @@
+{
+  "sop_metadata": {
+    "document_code": "BRA-CEM-039",
+    "revision": "00",
+    "effective_date": "2026-11-17",
+    "title": "Prosedur Rencana Pengelolaan Pemeliharaan Peralatan",
+    "source_pdf": "raw-material/Laporan Divisi Equipment dan Aset Periode November 2026.pdf",
+    "source_pdf_pages": "174-182",
+    "source_markdown": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/07_Prosedur_Rencana_Pengelolaan_Pemeliharaan_Peralatan.md",
+    "prepared_by": "Eriyanto (CEM Supt)",
+    "reviewed_by": "Solihin Anwar (Construction)",
+    "approved_by": "Sepra Tambubolon (Project Manager)",
+    "audit_date": "2026-12-17",
+    "status": "READY_FOR_PROCESS_OWNER_REVIEW"
+  },
+  "equipment_scope": [
+    "Excavator",
+    "Dump Truck",
+    "Wheel Loader",
+    "Bulldozer",
+    "Motor Grader",
+    "Compactor",
+    "Crane",
+    "Kendaraan Operasional",
+    "Genset",
+    "Peralatan Pendukung"
+  ],
+  "pm_tiers": [
+    { "tier_code": "MINOR_10H", "group": "MINOR", "label": "Pemeliharaan Harian (PM)", "interval_hm": 10, "cadence": "Harian", "source_page": 178 },
+    { "tier_code": "MINOR_50H", "group": "MINOR", "label": "Pemeliharaan Mingguan (PM)", "interval_hm": 50, "cadence": "Mingguan", "source_page": 178 },
+    { "tier_code": "MINOR_100H", "group": "MINOR", "label": "Pemeliharaan Dua Mingguan (PM)", "interval_hm": 125, "interval_range_hm": "100-125", "cadence": "Dua Mingguan", "source_page": 178 },
+    { "tier_code": "MAJOR_250H", "group": "MAJOR", "label": "Pemeliharaan Bulanan (PM)", "interval_hm": 250, "cadence": "Bulanan", "source_page": 178 },
+    { "tier_code": "MAJOR_750H", "group": "MAJOR", "label": "Pemeliharaan Triwulanan (PM)", "interval_hm": 750, "cadence": "Triwulanan", "source_page": 178 },
+    { "tier_code": "MAJOR_1500H", "group": "MAJOR", "label": "Pemeliharaan Enam Bulanan (PM)", "interval_hm": 1500, "cadence": "Enam Bulanan", "source_page": 178 }
+  ],
+  "role_mapping": [
+    {
+      "sop_role": "General Manager",
+      "sop_responsibility": "Menyetujui kebijakan maintenance dan KPI",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Administrator", "Equipment Manager", "Direksi"],
+      "key_permissions": ["dashboard.read", "reports.approve", "cost.read"],
+      "coverage": "COVERED",
+      "gap_refs": []
+    },
+    {
+      "sop_role": "Maintenance Manager",
+      "sop_responsibility": "Mengontrol pelaksanaan schedule maintenance & persetujuan perbaikan pihak ketiga",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Equipment Manager"],
+      "key_permissions": ["wo.write", "wo.approve", "reports.approve"],
+      "coverage": "PARTIAL",
+      "gap_refs": ["GAP-02", "GAP-06"]
+    },
+    {
+      "sop_role": "ECC (Equipment Control Center)",
+      "sop_responsibility": "Monitoring HM, membuat daftar due service, monitoring KPI",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Maintenance Planner", "Asset Manager"],
+      "key_permissions": ["dashboard.read", "assets.write", "reports.write"],
+      "coverage": "PARTIAL",
+      "gap_refs": ["GAP-01", "GAP-03"]
+    },
+    {
+      "sop_role": "Planner",
+      "sop_responsibility": "Menyusun jadwal PM dan Work Order",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Maintenance Planner"],
+      "key_permissions": ["wo.write", "logistics.write", "reports.write"],
+      "coverage": "COVERED",
+      "gap_refs": ["GAP-01", "GAP-02"]
+    },
+    {
+      "sop_role": "Supervisor Maintenance",
+      "sop_responsibility": "Mengatur mekanik dan waktu pekerjaan, verifikasi penutupan WO",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Equipment Manager", "Maintenance Planner", "Mekanik Senior"],
+      "key_permissions": ["wo.write", "wo.approve"],
+      "coverage": "PARTIAL",
+      "gap_refs": ["GAP-03", "GAP-05"]
+    },
+    {
+      "sop_role": "Mekanik",
+      "sop_responsibility": "Melaksanakan PM sesuai checklist dan perbaikan WO",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Mekanik Senior", "Mekanik Junior / Helper", "Welder / Fabrikator"],
+      "key_permissions": ["wo.write", "inspections.write"],
+      "coverage": "COVERED",
+      "gap_refs": ["GAP-05"]
+    },
+    {
+      "sop_role": "Operator",
+      "sop_responsibility": "Melakukan Daily Inspection (Pre-Trip/P2H) dan melaporkan HM",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Mekanik Junior / Helper", "Inspector K3L / Safety"],
+      "key_permissions": ["inspections.write", "dashboard.read"],
+      "coverage": "PARTIAL",
+      "gap_refs": ["GAP-03", "GAP-07"]
+    },
+    {
+      "sop_role": "Warehouse",
+      "sop_responsibility": "Menyiapkan sparepart & consumable, pengeluaran barang, dan pengajuan pembelian (SPB/PO)",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Logistic Head"],
+      "key_permissions": ["logistics.write", "reports.write"],
+      "coverage": "COVERED",
+      "gap_refs": []
+    },
+    {
+      "sop_role": "Safety Officer (K3)",
+      "sop_responsibility": "Analisis bahaya/risiko & izin kerja untuk perbaikan berisiko tinggi (Pasal 5i)",
+      "source_page": 177,
+      "mapped_rbac_roles": ["Inspector K3L / Safety"],
+      "key_permissions": ["inspections.write", "hse.write"],
+      "coverage": "PARTIAL",
+      "gap_refs": ["GAP-04"]
+    },
+    {
+      "sop_role": "CEM Supt / Project Manager (User)",
+      "sop_responsibility": "Review & approve jadwal PM, mobilisasi unit dari/ke lapangan, petty cash proyek",
+      "source_page": 179,
+      "mapped_rbac_roles": ["Equipment Manager", "Asset Manager"],
+      "key_permissions": ["reports.approve", "dashboard.read"],
+      "coverage": "PARTIAL",
+      "gap_refs": ["GAP-02", "GAP-03", "GAP-08"]
+    }
+  ],
+  "process_mappings": [
+    {
+      "process_code": "PROC-A-MINOR-PM",
+      "title": "Pemeliharaan Ringan (Minor Preventive Maintenance: 10/50/100-125 Jam)",
+      "source_pages": "178-179",
+      "existing_endpoints": ["api/pm_plans.php", "api/work_orders.php", "api/mechanic_tasks.php", "api/daily_monitor.php"],
+      "existing_tables": ["pm_plans", "pm_forecast_adjustments", "work_orders", "work_order_photos", "work_order_mechanics"],
+      "coverage_status": "PARTIAL_READY",
+      "gap_refs": ["GAP-01", "GAP-02", "GAP-05", "GAP-08"]
+    },
+    {
+      "process_code": "PROC-B-MAJOR-PM",
+      "title": "Pemeliharaan Berat (Major Preventive Maintenance: 250/750/1500 Jam + Penggantian Part)",
+      "source_pages": "178,180",
+      "existing_endpoints": ["api/pm_plans.php", "api/work_orders.php", "api/warehouse_procurement.php", "api/spb_workflow.php", "api/purchase_order_approval.php"],
+      "existing_tables": ["pm_plans", "work_orders", "parts", "wo_stock_allocations", "spb_requests", "purchase_orders", "inventory_transactions"],
+      "coverage_status": "PARTIAL_READY",
+      "gap_refs": ["GAP-01", "GAP-02", "GAP-05", "GAP-08"]
+    },
+    {
+      "process_code": "PROC-C-BREAKDOWN-REPAIR",
+      "title": "Pelaporan Kerusakan, Perbaikan Lapangan/Bengkel, Pihak Ketiga & Izin Kerja K3",
+      "source_pages": "177,181-182",
+      "existing_endpoints": ["api/daily_monitor.php", "api/work_orders.php", "api/warehouse_procurement.php", "api/asset_files.php"],
+      "existing_tables": ["daily_unit_statuses", "work_orders", "wo_target_revisions", "work_order_photos", "hse_accidents"],
+      "coverage_status": "PARTIAL_READY",
+      "gap_refs": ["GAP-04", "GAP-05", "GAP-06"]
+    },
+    {
+      "process_code": "PROC-D-PREMOB-OPS",
+      "title": "Pemeriksaan Pra-Mobilisasi, Perizinan, Pre-Trip Inspection & Baseline Peralatan",
+      "source_pages": "180-182",
+      "existing_endpoints": ["api/inspections.php", "api/asset_files.php", "api/daily_monitor.php", "api/kpi.php"],
+      "existing_tables": ["inspections", "asset_documents", "assets", "telematics_logs", "fleet_warnings"],
+      "coverage_status": "PARTIAL_READY",
+      "gap_refs": ["GAP-03", "GAP-07"]
+    }
+  ],
+  "gaps": [
+    {
+      "gap_id": "GAP-01",
+      "area": "Pemantauan Interval PM",
+      "priority": "HIGH",
+      "source_ref": "Pasal 6.1 & 6.2 (hlm. 178)",
+      "current_state": "pm_plans menyimpan 1 kolom interval_hm tunggal tanpa klasifikasi Minor (10/50/100-125 jam) vs Major (250/750/1500 jam) dan tanpa tipe calendar-based vs HM/KM-based.",
+      "proposed_change": "Tambah kolom pm_category (MINOR/MAJOR), pm_tier_code, dan trigger_basis (HM/KM/CALENDAR) pada pm_plans beserta template checklist per tier.",
+      "owner_decision_required": "Maintenance Manager & Planner",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    },
+    {
+      "gap_id": "GAP-02",
+      "area": "Approval Jadwal PM & Otorisasi Endpoint PM",
+      "priority": "HIGH",
+      "source_ref": "Flowchart Minor/Major Langkah 2 (hlm. 179-180)",
+      "current_state": "api/pm_plans.php langsung menyimpan/mempublikasikan PM sebagai PLANNED tanpa tahap Review & Approve CEM Supt/Maintenance Manager dan belum membedakan permission pm.write vs pm.approve pada POST.",
+      "proposed_change": "Tambahkan status DRAFT_SCHEDULE -> APPROVED_SCHEDULE pada pm_plans dan tegakkan AuthMiddleware::checkAccess('pm','C'/'A') sebelum jadwal dipublikasikan.",
+      "owner_decision_required": "Maintenance Manager & CEM Supt",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    },
+    {
+      "gap_id": "GAP-03",
+      "area": "Pemisahan Role RBAC (ECC, Supervisor Maintenance, Operator, Project User)",
+      "priority": "MEDIUM",
+      "source_ref": "Pasal 4 Tabel Tanggung Jawab (hlm. 177)",
+      "current_state": "RBAC aktif memiliki 11 role; belum ada role terpisah untuk Operator (Pre-Trip/HM), ECC (monitoring HM/due service), Supervisor Maintenance, dan Project User/CEM Supt.",
+      "proposed_change": "Konfirmasi apakah cukup dipetakan ke role eksisting (alias jabatan) atau perlu penambahan role baru di AuthMiddleware & schema RBAC.",
+      "owner_decision_required": "GM Asset & Equipment & HRD/Admin",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    },
+    {
+      "gap_id": "GAP-04",
+      "area": "Gate Izin Kerja K3 / JSA untuk Perbaikan Risiko Tinggi",
+      "priority": "HIGH",
+      "source_ref": "Pasal 5i (hlm. 177)",
+      "current_state": "Modul HSE menangani accident hold (schema_s09), tetapi WO perbaikan berisiko tinggi belum memiliki field is_high_risk_k3, nomor JSA/PTW, dan approval Safety Officer sebelum eksekusi.",
+      "proposed_change": "Tambah flag is_high_risk_k3, work_permit_no, dan safety_approved_by/at pada work_orders yang diverifikasi Inspector K3L / Safety.",
+      "owner_decision_required": "Inspector K3L / Safety & Maintenance Manager",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    },
+    {
+      "gap_id": "GAP-05",
+      "area": "Test Fungsi, Loop Result OK? & Pengembalian Unit ke Lapangan",
+      "priority": "HIGH",
+      "source_ref": "Pasal 5j (hlm. 177) & Flowchart hlm. 179-180 langkah 10/14",
+      "current_state": "MechanicOfflineService::verifyAndClose mewajibkan 3 foto (before/during/after) & catatan verifikasi atasan, tetapi belum ada checklist Test Fungsi (PASS/FAIL), rework counter, dan berita acara pengembalian unit ke User lapangan.",
+      "proposed_change": "Tambah field function_test_result (PASS/FAIL), handover_signed_by_user, dan returned_to_field_at pada work_orders serta status transisi rework bila Test Fungsi FAIL.",
+      "owner_decision_required": "Maintenance Manager & Project User",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    },
+    {
+      "gap_id": "GAP-06",
+      "area": "Permohonan & Persetujuan Perbaikan Pihak Ketiga / Bengkel Eksternal",
+      "priority": "MEDIUM",
+      "source_ref": "Pasal 5f (hlm. 177) & Pasal 10b (hlm. 181)",
+      "current_state": "work_orders belum memiliki tipe repair_location (FIELD_MINOR / WORKSHOP_MAJOR / THIRD_PARTY_VENDOR) dan approval manajer khusus pengerjaan pihak ketiga beserta jejak mobilisasi unit keluar lapangan.",
+      "proposed_change": "Tambah klasifikasi repair_scope + vendor_approval_status pada work_orders yang terhubung ke asset_movements saat unit dipindahkan ke bengkel kontraktor.",
+      "owner_decision_required": "Maintenance Manager & Procurement",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    },
+    {
+      "gap_id": "GAP-07",
+      "area": "Inspeksi Pra-Mobilisasi, Spot Check & Gate Izin Kedaluwarsa",
+      "priority": "MEDIUM",
+      "source_ref": "Pasal 9a, 9e, 9g & 10a (hlm. 180-181)",
+      "current_state": "Register dokumen S46 (asset_documents) mencatat status EXPIRED dan inspections mencatat P2H harian, tetapi belum ada tipe inspeksi PRE_MOBILIZATION / SPOT_CHECK dan belum ada blokir mobilisasi bila SILO/KIR/izin kedaluwarsa.",
+      "proposed_change": "Tambah inspection_type (PRE_TRIP/PRE_MOBILIZATION/SPOT_CHECK) dan peringatan/blokir otomatis jika dokumen izin berstatus EXPIRED saat mobilisasi.",
+      "owner_decision_required": "Tim CE / Asset Manager & K3L",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    },
+    {
+      "gap_id": "GAP-08",
+      "area": "Koordinasi Penarikan Unit, Notifikasi User Proyek & Unit Pengganti",
+      "priority": "LOW",
+      "source_ref": "Flowchart hlm. 179-180 langkah 7-8 & Pasal 10c (hlm. 182)",
+      "current_state": "notification_rules (12) & notification_events (41) sudah tersedia, namun pemberitahuan jadwal PM ke User Proyek dan pencatatan unit pengganti sementara belum terhubung ke alur PM.",
+      "proposed_change": "Aktifkan rule notifikasi PM H-3/H-1 ke penerima proyek dan tambahkan field replacement_asset_id opsional pada pm_plans/work_orders.",
+      "owner_decision_required": "Planner & Project Control",
+      "status": "PENDING_OWNER_CONFIRMATION"
+    }
+  ]
+}
