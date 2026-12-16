@@ -1,0 +1,194 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_id": "NOV2026_REPORT_B0",
+  "date_parsing_rules": {
+    "indonesian_months": {
+      "januari": 1, "jan": 1,
+      "februari": 2, "pebruari": 2, "feb": 2,
+      "maret": 3, "mar": 3,
+      "april": 4, "apr": 4,
+      "mei": 5, "may": 5,
+      "juni": 6, "jun": 6,
+      "juli": 7, "jul": 7,
+      "agustus": 8, "agu": 8, "agt": 8, "aug": 8,
+      "september": 9, "sep": 9, "sept": 9,
+      "oktober": 10, "okt": 10, "oct": 10,
+      "november": 11, "nov": 11, "nop": 11,
+      "desember": 12, "des": 12, "dec": 12
+    },
+    "formats": {
+      "ID_DMY_SLASH": {
+        "example": "26/10/2026",
+        "regex": "^(\\d{1,2})/(\\d{1,2})/(\\d{2,4})$",
+        "order": "DMY",
+        "used_in": ["tire_replacements_nov2026", "logistik_spb_register", "logistik_parts_in", "logistik_parts_out", "pm_plan_realisasi_nov2026"]
+      },
+      "ID_DMY_TEXT": {
+        "example": "2 November 2026",
+        "regex": "^(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4})$",
+        "order": "DMY_TEXT",
+        "used_in": ["wo_a2b_duri", "yard_km12_daily_snapshots", "finance_validation_form"]
+      },
+      "ID_DMY_DASH": {
+        "example": "04-Nov-2026 | 05-Nov-26 | 01-Okt-2026 | 22-Agu-26",
+        "regex": "^(\\d{1,2})-([A-Za-z]+)-(\\d{2,4})$",
+        "order": "DMY_DASH",
+        "used_in": ["pm_plan_realisasi_nov2026", "pm_lampiran_wur_ew_nov2026", "pm_plan_dec2026", "pm_lampiran_wur_ew_dec2026", "yard_km12_daily_snapshots"]
+      },
+      "US_MDY_SLASH": {
+        "example": "10/26/2026 | 11/25/2026",
+        "regex": "^(\\d{1,2})/(\\d{1,2})/(\\d{4})$",
+        "order": "MDY",
+        "used_in": ["wo_vehicle_nov2026"],
+        "notes": "Khusus WO Kendaraan halaman 12-72 menggunakan format AS MM/DD/YYYY untuk periode 26 Oktober - 25 November 2026."
+      }
+    }
+  },
+  "number_parsing_rules": {
+    "ID_DECIMAL_COMMA": {
+      "example": "2.536,40 | 2508,2 | -28,2",
+      "thousands_separator": ".",
+      "decimal_separator": ",",
+      "used_in": ["pm_plan_realisasi_nov2026", "pm_lampiran_wur_ew_nov2026", "pm_plan_dec2026", "pm_lampiran_wur_ew_dec2026"]
+    },
+    "EN_DECIMAL_DOT": {
+      "example": "78,658.0 | 4,769.2",
+      "thousands_separator": ",",
+      "decimal_separator": ".",
+      "used_in": ["wo_vehicle_nov2026"]
+    },
+    "IDR_CURRENCY": {
+      "example": "Rp 8.801.083.003 | -Rp546.626.710 | (546.626.710)",
+      "thousands_separator": ".",
+      "decimal_separator": ",",
+      "strip_prefixes": ["Rp", "RP", "IDR"],
+      "used_in": ["finance_equipment_basis_nov2026", "finance_project_basis_nov2026", "finance_validation_form"]
+    },
+    "NULL_METER_SENTINELS": ["NO UPDATE KM", "NO UPDATE HM", "-", "N/A", ""]
+  },
+  "continuation_grouping_rules": {
+    "wo_a2b_duri": {
+      "record_start_regex": "^\\s*(\\d{1,3})\\s+(?:MEKANIK\\s*:|WELDER\\s*:|\\S+)",
+      "cross_page_continuation": true,
+      "notes": "Satu record WO A2B mencakup beberapa baris daftar mekanik, welder, deskripsi pekerjaan, jam perbaikan (kadang 12;30-13:00), dan analisa kerusakan."
+    },
+    "wo_vehicle_nov2026": {
+      "record_start_regex": "^\\s*(\\d{3,5})\\s+(\\d{1,2}/\\d{1,2}/\\d{4})\\s+",
+      "cross_page_continuation": true,
+      "notes": "Baris deskripsi pekerjaan di atas/bawah nomor urut 4-digit (mis. 2820 10/26/2026) digabung ke record induknya; nomor urut berulang diperiksa sebelum pencatatan downtime."
+    },
+    "yard_km12_daily_snapshots": {
+      "record_start_regex": "^\\s*(\\d{1,3})\\s{2,}(.+)$",
+      "cross_page_continuation": false,
+      "notes": "Setiap halaman 183-197 adalah 1 snapshot tanggal terpisah (15 tanggal antara 9 dan 30 November 2026); baris lanjutan keterangan digabung ke baris nomor sebelumnya pada halaman yang sama."
+    }
+  },
+  "tables": {
+    "wo_a2b_duri": {
+      "dataset_key": "NOV2026_B2_WO_A2B",
+      "source_domain": "WORK_ORDERS",
+      "target_table": "work_orders",
+      "date_format": "ID_DMY_TEXT",
+      "number_format": "ID_DECIMAL_COMMA",
+      "columns": ["no", "mechanic_on_duty", "date", "asset_equipment_handled", "job_description", "repair_hours", "keterangan", "analisa_kerusakan", "kategori", "lokasi_unit"],
+      "business_key_template": "WO_A2B|{date}|{asset_code}|{no}"
+    },
+    "wo_vehicle_nov2026": {
+      "dataset_key": "NOV2026_B2_WO_VEHICLE",
+      "source_domain": "WORK_ORDERS",
+      "target_table": "work_orders",
+      "date_format": "US_MDY_SLASH",
+      "number_format": "EN_DECIMAL_DOT",
+      "columns": ["no", "date", "kode_urut_asset", "no_pol", "id_phr", "km", "hm", "damage", "information_hour", "location", "repair_location", "mechanic", "job_end_time", "total_time", "analisa_kerusakan", "kategory", "status"],
+      "business_key_template": "WO_VEH|{date}|{no}|{unit_ref}"
+    },
+    "tire_replacements_nov2026": {
+      "dataset_key": "NOV2026_B5_TIRE_REPLACEMENTS",
+      "source_domain": "TIRES",
+      "target_table": "tire_inspections",
+      "date_format": "ID_DMY_SLASH",
+      "number_format": "ID_DECIMAL_COMMA",
+      "columns": ["no_polisi", "no_lambung_aktual", "merk_ban", "tgl_ganti", "sn_number", "posisi_ban", "lama_hari"],
+      "business_key_template": "TIRE_REP|{tgl_ganti}|{unit_ref}|{posisi_ban}|{sn_number}",
+      "pdf_verification_notes": [
+        "Hlm. 74 memuat penggantian bertanggal 01/12/2026 — disimpan sesuai tanggal peristiwa asli.",
+        "Hlm. 85 memuat anomali umur '46364 hari' (serial tanggal Excel kosong) — dikarantina/ditandai umur belum diketahui."
+      ]
+    },
+    "pm_plan_realisasi_nov2026": {
+      "dataset_key": "NOV2026_B3_PM_NOV",
+      "source_domain": "PM",
+      "target_table": "pm_plans",
+      "date_format": "ID_DMY_DASH",
+      "number_format": "ID_DECIMAL_COMMA",
+      "columns": ["no", "kode_unit", "no_lambung_aktual", "nama_asset", "sn_pelat", "year", "status_warranty", "tracking_hm_km", "tracking_tanggal", "interval", "last_service_hm_km", "last_service_tanggal", "rencana_hm_km", "selisih_jatuh_tempo", "pct_interval", "realisasi_kode_unit", "realisasi_lambung", "realisasi_hm_km", "pic_mekanik", "no_wo_jo", "tgl_rencana", "tgl_realisasi", "kepatuhan_pm", "status_pm", "rekomendasi", "analisa"],
+      "business_key_template": "PM|2026-11|{no_lambung_aktual}|{interval}",
+      "pdf_verification_notes": [
+        "Tabel kolom sejajar (blok kiri rencana + blok kanan realisasi) pada hlm. 93-96 memerlukan ekstraksi berbasis posisi kolom dan verifikasi silang lampiran WUR EW (hlm. 94 & 96).",
+        "Terdapat satuan HM untuk A2B dan KM untuk DT; audit kolom akhiran _hm pada B3."
+      ]
+    },
+    "logistik_spb_register": {
+      "dataset_key": "NOV2026_B4_LOG_SPB_REGISTER",
+      "source_domain": "PARTS",
+      "target_table": "purchase_requests",
+      "date_format": "ID_DMY_SLASH",
+      "number_format": "ID_DECIMAL_COMMA",
+      "columns": ["tanggal", "no_bukti", "terima_dari", "nama_parts", "pn_sn_part", "satuan", "jml_sat", "keterangan", "no_spb", "kondisi"],
+      "business_key_template": "LOG_SPB|{tanggal}|{no_spb}|{row_no}"
+    },
+    "logistik_stock_balance": {
+      "dataset_key": "NOV2026_B4_LOG_STOCK_BALANCE",
+      "source_domain": "PARTS",
+      "target_table": "parts",
+      "date_format": "ID_DMY_SLASH",
+      "number_format": "ID_DECIMAL_COMMA",
+      "columns": ["nama_parts", "part_number", "satuan", "in_sd_bulan_lalu", "in_p1", "in_p2", "in_p3", "in_p4", "in_jumlah", "in_sd_bulan_ini", "out_sd_bulan_lalu", "out_p1", "out_p2", "out_p3", "out_p4", "out_jumlah", "out_sd_bulan_ini", "saldo_stock"],
+      "business_key_template": "LOG_STK|2026-11|{part_key}",
+      "pdf_verification_notes": [
+        "Hlm. 121-144 memiliki catatan ekstraksi sel bertumpuk (contoh: 'APAR /RacuSnaampai refill # Tidak' di hlm. 121) — baris bertumpuk wajib masuk status QUARANTINED dengan referensi halaman.",
+        "Hlm. 146 memiliki label cetak Accu sementara isi baris berupa Grease — dicatat sebagai catatan verifikasi sumber."
+      ]
+    },
+    "finance_equipment_basis_nov2026": {
+      "dataset_key": "NOV2026_B7_FINANCE_EQUIPMENT_BASIS",
+      "source_domain": "FINANCE",
+      "target_table": "finance_progress_projects",
+      "date_format": "ID_DMY_TEXT",
+      "number_format": "IDR_CURRENCY",
+      "columns": ["no", "uraian_proyek", "pendapatan_idr", "pengeluaran_idr", "profit_loss_idr"],
+      "business_key_template": "FIN|2026-11|EQUIPMENT|{uraian_proyek}"
+    },
+    "finance_project_basis_nov2026": {
+      "dataset_key": "NOV2026_B7_FINANCE_PROJECT_BASIS",
+      "source_domain": "FINANCE",
+      "target_table": "finance_progress_projects",
+      "date_format": "ID_DMY_TEXT",
+      "number_format": "IDR_CURRENCY",
+      "columns": ["no", "uraian_proyek", "pendapatan_idr", "pengeluaran_idr", "profit_loss_idr"],
+      "business_key_template": "FIN|2026-11|PROJECT|{uraian_proyek}"
+    },
+    "asset_rekap_screenshots": {
+      "dataset_key": "NOV2026_B1_ASSET_REKAP",
+      "source_domain": "ASSETS",
+      "target_table": "assets",
+      "date_format": "ID_DMY_TEXT",
+      "number_format": "ID_DECIMAL_COMMA",
+      "columns": ["kategori", "no", "nama_asset", "dealer_brand", "tahun_pembuatan", "tahun_invoice", "no_polisi_sn", "kode_unit", "nomor_lambung_aktual", "project", "lokasi", "status", "lokasi_invoice_bpkb", "status_leasing", "usia"],
+      "business_key_template": "ASSET_REKAP|2026-11|{no_polisi_sn}|{kode_unit}",
+      "pdf_verification_notes": [
+        "Hlm. 169: baris 17 terpotong pada gambar tangkapan layar sumber — masuk antrean verifikasi/karantina.",
+        "Hlm. 170: baris 11 terpotong pada gambar tangkapan layar sumber — masuk antrean verifikasi/karantina."
+      ]
+    },
+    "yard_km12_daily_snapshots": {
+      "dataset_key": "NOV2026_B6_YARD_KM12_SNAPSHOTS",
+      "source_domain": "YARD_SNAPSHOT",
+      "target_table": "daily_unit_statuses",
+      "date_format": "ID_DMY_DASH",
+      "number_format": "ID_DECIMAL_COMMA",
+      "columns": ["no", "nama_unit", "sn_plat", "manufactur", "tanggal_masuk_yard", "jam", "status_unit", "jumlah_hari", "keterangan", "estimasi_close"],
+      "business_key_template": "YARD_KM12|{snapshot_date}|{unit_ref}"
+    }
+  }
+}

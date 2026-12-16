@@ -13,7 +13,7 @@ Masukkan data historis November 2026 ke modul Equipment yang relevan, lalu tampi
 
 | Batch | Hasil yang ditargetkan | Dependensi | Status |
 | --- | --- | --- | --- |
-| [B0](#b0--baseline-dan-impor-terlacak) | Pemetaan sumber, baseline data, dry-run, dan rekonsiliasi per baris | — | Belum dimulai |
+| [B0](#b0--baseline-dan-impor-terlacak) | Pemetaan sumber, baseline data, dry-run, dan rekonsiliasi per baris | — | Selesai |
 | [B1](#b1--master-dan-dokumen-aset) | Identitas aset kanonis, riwayat mutasi, dan lampiran aset | B0 | Belum dimulai |
 | [B2](#b2--breakdown-dan-work-order) | Riwayat WO A2B dan kendaraan, termasuk downtime dan mekanik | B1 | Belum dimulai |
 | [B3](#b3--rencana-dan-realisasi-pm) | Rencana November dan Desember, realisasi servis, serta lampiran WUR EW | B1, B2 | Belum dimulai |
@@ -40,11 +40,11 @@ Masukkan data historis November 2026 ke modul Equipment yang relevan, lalu tampi
 
 ### Langkah kerja
 
-- [ ] Buat manifest yang mencatat hash SHA-256 PDF, versi ekstraksi, delapan rentang sublaporan, serta periode masing-masing. Nomori baris per tabel dan simpan identitas halaman, tabel, baris, dan checksum pada staging. Kelompokkan baris lanjutan lintas halaman sebelum menghitung record bisnis.
-- [ ] Ambil baseline skema, record yang sudah diimpor, dan aturan akses pada database uji. Cocokkan tabel serta indeks berdasarkan skema yang benar-benar terpasang.
-- [ ] Susun kamus kolom dan aturan parsing per tabel untuk format tanggal Indonesia, tanggal AS pada WO kendaraan, desimal koma/titik, serta pemisah ribuan Rupiah. Verifikasi terhadap PDF khususnya tabel PM kolom sejajar, logistik halaman 121–144, dan tangkapan layar aset dengan baris terpotong.
-- [ ] Gunakan `source_import_batches`, `source_import_rows`, dan `source_import_issues`. Periksa batas enum `source_domain` dan lookup hash per domain. Pastikan satu PDF dapat diproses ke beberapa batch atau dataset secara independen melalui penambahan nilai domain atau identitas dataset bila diperlukan.
-- [ ] Sediakan dry-run tanpa perubahan tabel bisnis. Untuk apply, pakai kunci sumber dan kunci bisnis agar rerun aman, termasuk data yang sudah masuk dari file berbeda. Simpan perubahan lama dan baru bila operasi menyunting record yang sudah ada.
+- [x] Buat manifest yang mencatat hash SHA-256 PDF, versi ekstraksi, delapan rentang sublaporan, serta periode masing-masing. Nomori baris per tabel dan simpan identitas halaman, tabel, baris, dan checksum pada staging. Kelompokkan baris lanjutan lintas halaman sebelum menghitung record bisnis.
+- [x] Ambil baseline skema, record yang sudah diimpor, dan aturan akses pada database uji. Cocokkan tabel serta indeks berdasarkan skema yang benar-benar terpasang.
+- [x] Susun kamus kolom dan aturan parsing per tabel untuk format tanggal Indonesia, tanggal AS pada WO kendaraan, desimal koma/titik, serta pemisah ribuan Rupiah. Verifikasi terhadap PDF khususnya tabel PM kolom sejajar, logistik halaman 121–144, dan tangkapan layar aset dengan baris terpotong.
+- [x] Gunakan `source_import_batches`, `source_import_rows`, dan `source_import_issues`. Periksa batas enum `source_domain` dan lookup hash per domain. Pastikan satu PDF dapat diproses ke beberapa batch atau dataset secara independen melalui penambahan nilai domain atau identitas dataset bila diperlukan.
+- [x] Sediakan dry-run tanpa perubahan tabel bisnis. Untuk apply, pakai kunci sumber dan kunci bisnis agar rerun aman, termasuk data yang sudah masuk dari file berbeda. Simpan perubahan lama dan baru bila operasi menyunting record yang sudah ada.
 
 **Kriteria selesai** Semua 197 halaman tercatat dalam manifest cakupan. Setiap record staging punya satu hasil akhir yang dihitung sekali, misalnya siap diterapkan, sudah tercatat, konflik, atau karantina. Uji bahwa dua sublaporan bisa masuk secara independen, rerun sumber yang sama menghasilkan nol perubahan bisnis, dan rollback memulihkan perubahan batch uji. [Uji lineage dan RBAC](tests/b10_source_import_and_security_test.php)
 
@@ -190,4 +190,4 @@ Masukkan data historis November 2026 ke modul Equipment yang relevan, lalu tampi
 
 | Batch | Tanggal | Bukti atau hasil uji | Keputusan atau tindak lanjut |
 | --- | --- | --- | --- |
-| — | — | Belum ada eksekusi batch | — |
+| B0 | 17 Des 2026 | Manifest 197/197 halaman (`scripts/data/nov2026_report_b0/manifest.json`), kamus parsing (`parsing_rules.json`), baseline DB (`db_baseline_snapshot.json`), skema S49 (`schema_s49_nov2026_source_import_staging.sql`), dry-run 32 dataset (`3.949` record: `3.675` siap, `22` skipped, `17` conflict, `235` karantina), `tests/b0_nov2026_staging_foundation_test.php` (`31/31 PASS`), & `tests/b10_source_import_and_security_test.php` (`13/13 PASS`). | B0 dinyatakan selesai; siap lanjut ke B1 (Master dan dokumen aset) setelah tinjauan admin aset untuk kandidat/baris karantina. |

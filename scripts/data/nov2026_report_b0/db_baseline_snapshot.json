@@ -1,0 +1,375 @@
+{
+    "captured_at": "2026-12-16T21:57:59+00:00",
+    "database": "u646470441_serviceplanbra",
+    "mysql_version": "8.4.3",
+    "tables": {
+        "assets": {
+            "installed": true,
+            "row_count": 437,
+            "indexes": [
+                "PRIMARY",
+                "current_location_id",
+                "idx_asset_status",
+                "idx_asset_category",
+                "idx_asset_code",
+                "idx_asset_spatial",
+                "idx_asset_search_hull",
+                "idx_asset_search_alias",
+                "idx_asset_search_serial",
+                "idx_asset_search_plate"
+            ]
+        },
+        "asset_documents": {
+            "installed": true,
+            "row_count": 0,
+            "indexes": [
+                "PRIMARY",
+                "idx_asset_documents_asset_active",
+                "idx_asset_documents_expiry",
+                "idx_asset_documents_number"
+            ]
+        },
+        "asset_movements": {
+            "installed": true,
+            "row_count": 0,
+            "indexes": [
+                "PRIMARY",
+                "asset_id",
+                "from_location_id",
+                "to_location_id",
+                "requested_by",
+                "approved_by",
+                "idx_asset_movement_asset_date",
+                "idx_asset_movement_from_loc",
+                "idx_asset_movement_to_loc"
+            ]
+        },
+        "asset_operational_snapshots": {
+            "installed": true,
+            "row_count": 1081,
+            "indexes": [
+                "PRIMARY",
+                "uq_asset_operational_snapshot",
+                "idx_asset_operational_snapshot_asset_date",
+                "idx_asset_operational_snapshot_plate_date"
+            ]
+        },
+        "asset_rental_rates": {
+            "installed": true,
+            "row_count": 296,
+            "indexes": [
+                "PRIMARY",
+                "idx_rental_rate_asset",
+                "idx_rental_rate_project",
+                "idx_rental_rate_batch"
+            ]
+        },
+        "asset_leasing_contracts": {
+            "installed": true,
+            "row_count": 152,
+            "indexes": [
+                "PRIMARY",
+                "idx_leasing_asset",
+                "idx_leasing_lender",
+                "idx_leasing_batch"
+            ]
+        },
+        "asset_cost_transactions": {
+            "installed": true,
+            "row_count": 65,
+            "indexes": [
+                "PRIMARY",
+                "cost_code",
+                "idx_cost_asset",
+                "idx_cost_wo",
+                "idx_cost_active",
+                "idx_cost_location",
+                "idx_cost_source"
+            ]
+        },
+        "asset_revenue_transactions": {
+            "installed": true,
+            "row_count": 220,
+            "indexes": [
+                "PRIMARY",
+                "uq_rev_code",
+                "idx_rev_asset_period",
+                "idx_rev_project_period",
+                "idx_rev_active"
+            ]
+        },
+        "work_orders": {
+            "installed": true,
+            "row_count": 1247,
+            "indexes": [
+                "PRIMARY",
+                "asset_id",
+                "location_id",
+                "verification_supervisor_id",
+                "idx_wo_status",
+                "idx_wo_priority",
+                "idx_wo_trouble_at",
+                "idx_wo_forced_operation"
+            ]
+        },
+        "work_order_mechanics": {
+            "installed": true,
+            "row_count": 0,
+            "indexes": [
+                "PRIMARY",
+                "uq_wo_mech",
+                "idx_wo_mech_lead"
+            ]
+        },
+        "work_order_photos": {
+            "installed": true,
+            "row_count": 0,
+            "indexes": [
+                "PRIMARY",
+                "idx_wo_photos_wo_stage"
+            ]
+        },
+        "pm_plans": {
+            "installed": true,
+            "row_count": 113,
+            "indexes": [
+                "PRIMARY",
+                "asset_id"
+            ]
+        },
+        "parts": {
+            "installed": true,
+            "row_count": 1681,
+            "indexes": [
+                "PRIMARY",
+                "part_number"
+            ]
+        },
+        "purchase_requests": {
+            "installed": true,
+            "row_count": 2,
+            "indexes": [
+                "PRIMARY",
+                "wo_id",
+                "requested_by"
+            ]
+        },
+        "purchase_orders": {
+            "installed": true,
+            "row_count": 0,
+            "indexes": [
+                "PRIMARY",
+                "idx_purchase_orders_spb",
+                "idx_purchase_orders_asset"
+            ]
+        },
+        "inventory_transactions": {
+            "installed": true,
+            "row_count": 637,
+            "indexes": [
+                "PRIMARY",
+                "uq_inventory_report_line",
+                "idx_inventory_part_date",
+                "idx_inventory_active",
+                "idx_inventory_asset_wo"
+            ]
+        },
+        "cutting_bit_logs": {
+            "installed": true,
+            "row_count": 0,
+            "indexes": [
+                "PRIMARY",
+                "uq_cutting_bit_report_line",
+                "asset_id",
+                "idx_cutting_bit_asset_date",
+                "idx_cutting_bit_location"
+            ]
+        },
+        "tire_inspections": {
+            "installed": true,
+            "row_count": 3509,
+            "indexes": [
+                "PRIMARY",
+                "asset_id",
+                "idx_tire_asset_position_date"
+            ]
+        },
+        "daily_unit_statuses": {
+            "installed": true,
+            "row_count": 75,
+            "indexes": [
+                "PRIMARY",
+                "uq_daily_asset_date",
+                "idx_daily_date_project",
+                "idx_daily_status"
+            ]
+        },
+        "finance_progress_monthly": {
+            "installed": true,
+            "row_count": 3,
+            "indexes": [
+                "PRIMARY",
+                "uq_finance_progress_period"
+            ]
+        },
+        "finance_progress_projects": {
+            "installed": true,
+            "row_count": 10,
+            "indexes": [
+                "PRIMARY",
+                "uq_finance_progress_proj"
+            ]
+        },
+        "payroll_employees": {
+            "installed": true,
+            "row_count": 33,
+            "indexes": [
+                "PRIMARY",
+                "uq_payroll_emp_badge",
+                "idx_payroll_emp_user",
+                "idx_payroll_emp_dept"
+            ]
+        },
+        "payroll_periods": {
+            "installed": true,
+            "row_count": 1,
+            "indexes": [
+                "PRIMARY",
+                "uq_payroll_period_code"
+            ]
+        },
+        "payroll_result_lines": {
+            "installed": true,
+            "row_count": 33,
+            "indexes": [
+                "PRIMARY",
+                "uq_payroll_period_emp",
+                "idx_payroll_line_cat",
+                "fk_payroll_line_emp"
+            ]
+        },
+        "source_import_batches": {
+            "installed": true,
+            "row_count": 3,
+            "indexes": [
+                "PRIMARY",
+                "uq_source_import_batch_code",
+                "idx_source_import_domain_hash",
+                "idx_source_import_created",
+                "idx_source_import_domain_dataset_hash"
+            ]
+        },
+        "source_import_rows": {
+            "installed": true,
+            "row_count": 576,
+            "indexes": [
+                "PRIMARY",
+                "idx_source_row_batch",
+                "idx_source_row_natural",
+                "idx_source_row_checksum",
+                "idx_source_row_business_key"
+            ]
+        },
+        "source_import_issues": {
+            "installed": true,
+            "row_count": 39,
+            "indexes": [
+                "PRIMARY",
+                "idx_source_issue_batch"
+            ]
+        }
+    },
+    "existing_import_batches": [
+        {
+            "batch_id": 2,
+            "batch_code": "WUR-0ab666fe19-a26a9e",
+            "source_domain": "WUR",
+            "source_file": "raw-material/UPDATE DUMPTRUCK 07.12.2026.pdf",
+            "file_sha256": "0ab666fe19225b0822c44d182809f3f66d54dfce6ad5e2c74c29f85dec12fc3a",
+            "effective_period": "2026-12-07",
+            "status": "IMPORTED",
+            "total_rows": 95,
+            "imported_rows": 75,
+            "issue_rows": 20,
+            "created_at": "2026-12-09 20:21:51"
+        },
+        {
+            "batch_id": 3,
+            "batch_code": "LEASING-fe9eeeca27-c37b97",
+            "source_domain": "LEASING",
+            "source_file": "raw-material/Skema Pencatatan Sewa Alat BRA.xlsx",
+            "file_sha256": "fe9eeeca27a9d14b688038a43489eabe9b5221032e8e9ae970141802d268b998",
+            "effective_period": "2026-09",
+            "status": "IMPORTED",
+            "total_rows": 466,
+            "imported_rows": 466,
+            "issue_rows": 0,
+            "created_at": "2026-12-09 20:21:51"
+        },
+        {
+            "batch_id": 4,
+            "batch_code": "PAYROLL-1a71260a3d-885303",
+            "source_domain": "PAYROLL",
+            "source_file": "raw-material/11. PERHITUNGAN GAJI EQ & YARD KM12 NOVEMBER 2026.xlsx",
+            "file_sha256": "1a71260a3dcf7eb8c0b71adb99ef8830d2afac7063bea3de8403af1aaad3bc39",
+            "effective_period": "2026-11",
+            "status": "IMPORTED",
+            "total_rows": 33,
+            "imported_rows": 33,
+            "issue_rows": 19,
+            "created_at": "2026-12-09 20:21:52"
+        }
+    ],
+    "rbac_permissions": [
+        {
+            "permission_key": "assets.write",
+            "roles": "Administrator, Equipment Manager, Maintenance Planner, Asset Manager"
+        },
+        {
+            "permission_key": "import.leasing",
+            "roles": "Administrator, Equipment Manager, Asset Manager"
+        },
+        {
+            "permission_key": "import.payroll",
+            "roles": "Administrator, Equipment Manager, HRD Manager, Asset Manager"
+        },
+        {
+            "permission_key": "import.wur",
+            "roles": "Administrator, Equipment Manager, Maintenance Planner, Asset Manager"
+        },
+        {
+            "permission_key": "logistics.write",
+            "roles": "Administrator, Equipment Manager, Maintenance Planner, Logistic Head, Asset Manager"
+        },
+        {
+            "permission_key": "payroll.approve",
+            "roles": "Administrator, Equipment Manager, HRD Manager, Asset Manager"
+        },
+        {
+            "permission_key": "payroll.read",
+            "roles": "Administrator, Equipment Manager, HRD Manager, Asset Manager"
+        },
+        {
+            "permission_key": "pm.write",
+            "roles": "Administrator, Equipment Manager, Maintenance Planner, Asset Manager"
+        },
+        {
+            "permission_key": "reports.approve",
+            "roles": "Administrator, Equipment Manager, Asset Manager"
+        },
+        {
+            "permission_key": "tires.write",
+            "roles": "Administrator, Equipment Manager, Mekanik Senior, Mekanik Junior / Helper, Welder / Fabrikator, Asset Manager"
+        },
+        {
+            "permission_key": "work_orders.write",
+            "roles": "Administrator, Equipment Manager, Maintenance Planner, Mekanik Senior, Mekanik Junior / Helper, Welder / Fabrikator, Asset Manager"
+        }
+    ],
+    "manifest_coverage": {
+        "total_pages_expected": 197,
+        "total_pages_covered": 197,
+        "pdf_valid": true,
+        "markdown_valid": true
+    }
+}

@@ -1,0 +1,477 @@
+{
+  "manifest_id": "NOV2026_REPORT_B0",
+  "batch_plan_ref": "IMPLEMENTATION_PLAN_LAPORAN_EQUIPMENT_NOVEMBER_2026.md",
+  "extraction_version": "md-v1-2026-12-14",
+  "created_at": "2026-12-17T04:55:00+07:00",
+  "source_pdf": {
+    "source_id": "LAPORAN_EQUIPMENT_ASET_NOV_2026_PDF",
+    "raw_path": "raw-material/Laporan Divisi Equipment dan Aset Periode November 2026.pdf",
+    "size_bytes": 14779515,
+    "sha256": "e4db8c74c2804ec235b3df4ac3ae8424fe46aee22f626cf14e3dba84a4dec39b",
+    "total_pages": 197,
+    "index_markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/README.md",
+    "index_markdown_sha256": "a240afd80ee083992bb32433307c3c6bb4f801577a66a9a69f4f94c0d0e9cb87"
+  },
+  "sources": [
+    {
+      "source_id": "LAPORAN_EQUIPMENT_ASET_NOV_2026_PDF",
+      "domain": "ASSETS",
+      "raw_path": "raw-material/Laporan Divisi Equipment dan Aset Periode November 2026.pdf",
+      "size_bytes": 14779515,
+      "sha256": "e4db8c74c2804ec235b3df4ac3ae8424fe46aee22f626cf14e3dba84a4dec39b"
+    }
+  ],
+  "cover_pages": [
+    {
+      "page_start": 1,
+      "page_end": 1,
+      "disposition": "COVER",
+      "reason": "Sampul utama Laporan Divisi Equipment dan Aset Periode November 2026",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/README.md"
+    }
+  ],
+  "subreports": [
+    {
+      "subreport_code": "SR01",
+      "target_batch": "B2",
+      "title": "Laporan Break Down",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/01_Laporan_Break_Down.md",
+      "markdown_bytes": 675637,
+      "markdown_sha256": "bde9438377023146b7d5df5d3896bb3c25b631477ffa2fd6b611e852711bddc7",
+      "page_start": 2,
+      "page_end": 72,
+      "period": "2026-10-26..2026-11-30",
+      "source_domain": "WORK_ORDERS",
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B2_COVER",
+          "table_key": "sr01_cover",
+          "page_start": 2,
+          "page_end": 2,
+          "disposition": "COVER",
+          "period": "2026-11",
+          "target_table": "",
+          "reason": "Halaman sampul sublaporan Break Down"
+        },
+        {
+          "dataset_key": "NOV2026_B2_WO_A2B",
+          "table_key": "wo_a2b_duri",
+          "page_start": 3,
+          "page_end": 11,
+          "disposition": "IMPORT",
+          "period": "2026-11-01..2026-11-30",
+          "target_table": "work_orders",
+          "reason": "Mechanical Work Order A2B Unit Site Duri Area (multi-baris mekanik/pekerjaan)"
+        },
+        {
+          "dataset_key": "NOV2026_B2_WO_VEHICLE",
+          "table_key": "wo_vehicle_nov2026",
+          "page_start": 12,
+          "page_end": 72,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "work_orders",
+          "reason": "Mechanic Work Order Report kendaraan (format tanggal AS MM/DD/YYYY, baris lanjutan lintas halaman)"
+        }
+      ]
+    },
+    {
+      "subreport_code": "SR02",
+      "target_batch": "B5",
+      "title": "Laporan Ban",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/02_Laporan_Ban.md",
+      "markdown_bytes": 20721,
+      "markdown_sha256": "e90b095ce99a6cb77cf824b79a78950af46cc4ae28477bdc6ec2a9b6303ec010",
+      "page_start": 73,
+      "page_end": 91,
+      "period": "2026-11-01..2026-12-01",
+      "source_domain": "TIRES",
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B5_COVER",
+          "table_key": "sr02_cover",
+          "page_start": 73,
+          "page_end": 73,
+          "disposition": "COVER",
+          "period": "2026-11",
+          "target_table": "",
+          "reason": "Halaman sampul sublaporan Ban"
+        },
+        {
+          "dataset_key": "NOV2026_B5_TIRE_REPLACEMENTS",
+          "table_key": "tire_replacements_nov2026",
+          "page_start": 74,
+          "page_end": 88,
+          "disposition": "IMPORT",
+          "period": "2026-11-01..2026-12-01",
+          "target_table": "tire_inspections",
+          "reason": "Daftar penggantian ban per pelat/lambung/posisi (termasuk peristiwa 01/12/2026 dan anomali umur 46364 hari di hlm. 85)"
+        },
+        {
+          "dataset_key": "NOV2026_B5_TIRE_EVIDENCE",
+          "table_key": "tire_evidence_ex_lahat",
+          "page_start": 89,
+          "page_end": 91,
+          "disposition": "PHOTO_EVIDENCE",
+          "period": "2026-11",
+          "target_table": "asset_documents",
+          "reason": "Bukti foto kondisi ban 10 DT Ex-Lahat ke-2 (tanpa pengukuran tekanan angin)"
+        }
+      ]
+    },
+    {
+      "subreport_code": "SR03",
+      "target_batch": "B3",
+      "title": "Laporan Plan dan Realisasi Service",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/03_Laporan_Plan_dan_Realisasi_Service.md",
+      "markdown_bytes": 85112,
+      "markdown_sha256": "9b49d6370947178291f6800218c152cc63550e25bd60566fabbda5cc53a2876f",
+      "page_start": 92,
+      "page_end": 96,
+      "period": "2026-11-01..2026-12-31",
+      "source_domain": "PM",
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B3_COVER",
+          "table_key": "sr03_cover",
+          "page_start": 92,
+          "page_end": 92,
+          "disposition": "COVER",
+          "period": "2026-11",
+          "target_table": "",
+          "reason": "Halaman sampul Plan dan Realisasi Service"
+        },
+        {
+          "dataset_key": "NOV2026_B3_PM_NOV",
+          "table_key": "pm_plan_realisasi_nov2026",
+          "page_start": 93,
+          "page_end": 93,
+          "disposition": "IMPORT",
+          "period": "2026-11",
+          "target_table": "pm_plans",
+          "reason": "Rencana dan realisasi PM Service bulan November 2026 (tabel kolom sejajar)"
+        },
+        {
+          "dataset_key": "NOV2026_B3_PM_NOV_WUR_EW",
+          "table_key": "pm_lampiran_wur_ew_nov2026",
+          "page_start": 94,
+          "page_end": 94,
+          "disposition": "IMPORT",
+          "period": "2026-11",
+          "target_table": "pm_plans",
+          "reason": "Lampiran rencana service unit WUR EW Project November 2026 (harus ditautkan terhadap hlm. 93)"
+        },
+        {
+          "dataset_key": "NOV2026_B3_PM_DEC",
+          "table_key": "pm_plan_dec2026",
+          "page_start": 95,
+          "page_end": 95,
+          "disposition": "IMPORT",
+          "period": "2026-12",
+          "target_table": "pm_plans",
+          "reason": "Rencana PM Service bulan Desember 2026 (status tetap direncanakan sampai realisasi terbukti)"
+        },
+        {
+          "dataset_key": "NOV2026_B3_PM_DEC_WUR_EW",
+          "table_key": "pm_lampiran_wur_ew_dec2026",
+          "page_start": 96,
+          "page_end": 96,
+          "disposition": "IMPORT",
+          "period": "2026-12",
+          "target_table": "pm_plans",
+          "reason": "Lampiran rencana service unit WUR EW Project Desember 2026 (harus ditautkan terhadap hlm. 95)"
+        }
+      ]
+    },
+    {
+      "subreport_code": "SR04",
+      "target_batch": "B4",
+      "title": "Laporan Logistik",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/04_Laporan_Logistik.md",
+      "markdown_bytes": 463768,
+      "markdown_sha256": "d1182399558f7729544e60dff11c0411d2e97c1e9c8b98b66265fa321845640a",
+      "page_start": 97,
+      "page_end": 160,
+      "period": "2026-10-26..2026-11-25",
+      "source_domain": "PARTS",
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B4_COVER",
+          "table_key": "sr04_cover",
+          "page_start": 97,
+          "page_end": 97,
+          "disposition": "COVER",
+          "period": "2026-11",
+          "target_table": "",
+          "reason": "Halaman sampul Laporan Logistik"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_SPB_REGISTER",
+          "table_key": "logistik_spb_register",
+          "page_start": 98,
+          "page_end": 100,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "purchase_requests",
+          "reason": "Register Spare Part dan Status SPB sebagai referensi permintaan dan status"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_PARTS_IN",
+          "table_key": "logistik_parts_in",
+          "page_start": 101,
+          "page_end": 105,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "inventory_transactions",
+          "reason": "Buku Harian Warehouse — Parts Masuk (mutasi IN)"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_PARTS_OUT",
+          "table_key": "logistik_parts_out",
+          "page_start": 106,
+          "page_end": 120,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "inventory_transactions",
+          "reason": "Buku Harian Warehouse — Pemakaian Spare Part (mutasi OUT)"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_STOCK_BALANCE",
+          "table_key": "logistik_stock_balance",
+          "page_start": 121,
+          "page_end": 144,
+          "disposition": "RECONCILE_CONTROL",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "parts",
+          "reason": "Laporan Stok (Penerimaan & Pemakaian) sebagai kontrol rekonsiliasi; sebagian sel bertumpuk di PDF wajib karantina/verifikasi"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_GREASE",
+          "table_key": "logistik_grease",
+          "page_start": 145,
+          "page_end": 147,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "inventory_transactions",
+          "reason": "Logistik Grease (catatan: hlm. 146 memiliki label cetak Accu namun isi baris berupa Grease)"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_ACCU",
+          "table_key": "logistik_accu",
+          "page_start": 148,
+          "page_end": 150,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "inventory_transactions",
+          "reason": "Logistik Baterai / Accu (hindari pencatatan ganda dengan buku harian umum)"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_TIRE",
+          "table_key": "logistik_ban",
+          "page_start": 151,
+          "page_end": 153,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "inventory_transactions",
+          "reason": "Logistik Ban (ditautkan dengan SR02 Daftar Penggantian Ban tanpa OUT ganda)"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_OIL_COOLANT",
+          "table_key": "logistik_oli_coolant",
+          "page_start": 154,
+          "page_end": 157,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "inventory_transactions",
+          "reason": "Logistik Oli, Pelumas, dan Air Coolant (satuan drum/pail/liter memerlukan faktor konversi terverifikasi)"
+        },
+        {
+          "dataset_key": "NOV2026_B4_LOG_CUTTING_BIT",
+          "table_key": "logistik_cutting_bit",
+          "page_start": 158,
+          "page_end": 160,
+          "disposition": "IMPORT",
+          "period": "2026-10-26..2026-11-25",
+          "target_table": "cutting_bit_logs",
+          "reason": "Logistik Cutting Bit untuk unit recycler/milling"
+        }
+      ]
+    },
+    {
+      "subreport_code": "SR05",
+      "target_batch": "B7",
+      "title": "Laporan Progres dan Biaya",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/05_Laporan_Progres_dan_Biaya.md",
+      "markdown_bytes": 16961,
+      "markdown_sha256": "1c833e34c2df1981894b33214ba4078c680c6fd96223c5a26a39c5370bb82a75",
+      "page_start": 161,
+      "page_end": 167,
+      "period": "2026-11-01..2026-11-30",
+      "source_domain": "FINANCE",
+      "control_totals": {
+        "equipment_basis_revenue_idr": 8801083003,
+        "project_basis_revenue_idr": 5038403475,
+        "revenue_analytical_diff_idr": 3762679528,
+        "total_expense_idr": 5585030185,
+        "equipment_basis_profit_idr": 3216052818,
+        "project_basis_profit_idr": -546626710,
+        "payroll_pdf_idr": 187776719,
+        "payroll_workbook_20261207_idr": 188776719
+      },
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B7_COVER",
+          "table_key": "sr05_cover",
+          "page_start": 161,
+          "page_end": 161,
+          "disposition": "COVER",
+          "period": "2026-11",
+          "target_table": "",
+          "reason": "Halaman sampul Laporan Progres dan Biaya"
+        },
+        {
+          "dataset_key": "NOV2026_B7_VALIDATION_FORM",
+          "table_key": "finance_validation_form",
+          "page_start": 162,
+          "page_end": 162,
+          "disposition": "VALIDATION_FORM",
+          "period": "2026-11",
+          "target_table": "finance_progress_monthly",
+          "reason": "Lembar Validasi dan Pengesahan GM Asset & Equipment (kotak keputusan masih kosong, perlu konfirmasi Finance)"
+        },
+        {
+          "dataset_key": "NOV2026_B7_FINANCE_EQUIPMENT_BASIS",
+          "table_key": "finance_equipment_basis_nov2026",
+          "page_start": 163,
+          "page_end": 165,
+          "disposition": "IMPORT",
+          "period": "2026-11",
+          "target_table": "finance_progress_projects",
+          "reason": "Biaya vs Pendapatan basis Harga Equipment (periode progres 1-30 Nov, gaji 21 Okt-20 Nov)"
+        },
+        {
+          "dataset_key": "NOV2026_B7_FINANCE_PROJECT_BASIS",
+          "table_key": "finance_project_basis_nov2026",
+          "page_start": 166,
+          "page_end": 167,
+          "disposition": "IMPORT",
+          "period": "2026-11",
+          "target_table": "finance_progress_projects",
+          "reason": "Biaya vs Pendapatan basis Harga Project (disimpan terpisah tanpa menimpa basis Harga Equipment)"
+        }
+      ]
+    },
+    {
+      "subreport_code": "SR06",
+      "target_batch": "B1",
+      "title": "Laporan Rekap Aset",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/06_Laporan_Rekap_Aset.md",
+      "markdown_bytes": 11912,
+      "markdown_sha256": "51bacef39a59b8d2b88c9f92312ed63507115dfc204e75cd8954e252be50fef0",
+      "page_start": 168,
+      "page_end": 173,
+      "period": "2026-11",
+      "source_domain": "ASSETS",
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B1_COVER",
+          "table_key": "sr06_cover",
+          "page_start": 168,
+          "page_end": 168,
+          "disposition": "COVER",
+          "period": "2026-11",
+          "target_table": "",
+          "reason": "Halaman sampul Laporan Rekap Aset"
+        },
+        {
+          "dataset_key": "NOV2026_B1_ASSET_REKAP",
+          "table_key": "asset_rekap_screenshots",
+          "page_start": 169,
+          "page_end": 170,
+          "disposition": "IMPORT",
+          "period": "2026-11",
+          "target_table": "assets",
+          "reason": "Update data aset baru & Rekap Heavy Equipment (catatan: baris 17 hlm. 169 dan baris 11 hlm. 170 terpotong pada gambar sumber)"
+        },
+        {
+          "dataset_key": "NOV2026_B1_DOC_MUTASI_DT",
+          "table_key": "asset_doc_mutasi_dt",
+          "page_start": 171,
+          "page_end": 171,
+          "disposition": "DOCUMENT_ATTACHMENT",
+          "period": "2026-11",
+          "target_table": "asset_documents",
+          "reason": "Bukti pengurusan mutasi Dump Truck (tautkan ke aset terverifikasi di B1)"
+        },
+        {
+          "dataset_key": "NOV2026_B1_DOC_OFFER_CRANE",
+          "table_key": "asset_doc_quotation_crane",
+          "page_start": 172,
+          "page_end": 172,
+          "disposition": "REFERENCE_QUOTATION",
+          "period": "2026-11",
+          "target_table": "asset_documents",
+          "reason": "Penawaran harga sewa Crawler Crane (dipertahankan sebagai dokumen penawaran sampai ada bukti kontrak)"
+        },
+        {
+          "dataset_key": "NOV2026_B1_DOC_KEY_DC",
+          "table_key": "asset_doc_key_double_cabin",
+          "page_start": 173,
+          "page_end": 173,
+          "disposition": "DOCUMENT_ATTACHMENT",
+          "period": "2026-11",
+          "target_table": "asset_documents",
+          "reason": "Surat pernyataan ketersediaan kunci kontak unit Double Cabin"
+        }
+      ]
+    },
+    {
+      "subreport_code": "SR07",
+      "target_batch": "B8",
+      "title": "Prosedur Rencana Pengelolaan Pemeliharaan Peralatan",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/07_Prosedur_Rencana_Pengelolaan_Pemeliharaan_Peralatan.md",
+      "markdown_bytes": 21002,
+      "markdown_sha256": "89d3f1f5f267fd55a31416ec017b12c3632777d8200acc124b7fea9a59c7d886",
+      "page_start": 174,
+      "page_end": 182,
+      "period": "2026-11-17",
+      "source_domain": "SOP",
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B8_SOP_BRA_CEM_039",
+          "table_key": "sop_bra_cem_039_rev00",
+          "page_start": 174,
+          "page_end": 182,
+          "disposition": "REFERENCE_SOP",
+          "period": "2026-11-17",
+          "target_table": "",
+          "reason": "Dokumen SOP BRA-CEM-039 Rev. 00 (17 November 2026) — acuan pemetaan alur pemeliharaan pada B8, bukan baris transaksi"
+        }
+      ]
+    },
+    {
+      "subreport_code": "SR08",
+      "target_batch": "B6",
+      "title": "List Alat dan Dump Truck di Yard KM.12",
+      "markdown_path": "material/Laporan_Divisi_Equipment_dan_Aset_November_2026/08_List_Alat_dan_Dump_Truck_di_Yard_KM_12.md",
+      "markdown_bytes": 185076,
+      "markdown_sha256": "db9d78dcc36698e96456c7e6d0c271758a29ea27df71492d2d5ac73b21beefaf",
+      "page_start": 183,
+      "page_end": 197,
+      "period": "2026-11-09..2026-11-30",
+      "source_domain": "YARD_SNAPSHOT",
+      "datasets": [
+        {
+          "dataset_key": "NOV2026_B6_YARD_KM12_SNAPSHOTS",
+          "table_key": "yard_km12_daily_snapshots",
+          "page_start": 183,
+          "page_end": 197,
+          "disposition": "IMPORT",
+          "period": "2026-11-09..2026-11-30",
+          "target_table": "daily_unit_statuses",
+          "reason": "15 snapshot harian unit di Yard KM 12 bertanggal 9-30 November 2026 (tanggal tanpa laporan dibiarkan kosong)"
+        }
+      ]
+    }
+  ]
+}

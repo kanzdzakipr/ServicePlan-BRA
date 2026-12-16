@@ -97,15 +97,50 @@ final class SourceImportService
         return $sanitized;
     }
 
-    public static function findExistingImportedBatch(PDO $db, string $domain, string $sha256): ?array
+    private static array $schemaCapCache = [];
+
+    private static function hasExtendedColumns(PDO $db): bool
     {
+        $key = spl_object_id($db);
+        if (isset(self::$schemaCapCache[$key])) {
+            return self::$schemaCapCache[$key];
+        }
+        try {
+            $stmt = $db->query("SHOW COLUMNS FROM `source_import_batches` LIKE 'dataset_key'");
+            $has = $stmt !== false && (bool) $stmt->fetch(PDO::FETCH_ASSOC);
+            self::$schemaCapCache[$key] = $has;
+            return $has;
+        } catch (Throwable $e) {
+            self::$schemaCapCache[$key] = false;
+            return false;
+        }
+    }
+
+    public static function findExistingImportedBatch(PDO $db, string $domain, string $sha256, ?string $datasetKey = null): ?array
+    {
+        if ($datasetKey !== null && $datasetKey !== '' && self::hasExtendedColumns($db)) {
+            $stmt = $db->prepare(
+                "SELECT batch_id, batch_code, source_domain, dataset_key, source_file, file_sha256, status, total_rows, imported_rows, issue_rows, created_at
+                 FROM source_import_batches
+                 WHERE source_domain = :domain AND dataset_key = :dataset AND file_sha256 = :sha256 AND status = 'IMPORTED'
+                 ORDER BY batch_id DESC LIMIT 1"
+            );
+            $stmt->execute([
+                ':domain' => strtoupper($domain),
+                ':dataset' => $datasetKey,
+                ':sha256' => strtolower($sha256),
+            ]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row ?: null;
+        }
+
         $stmt = $db->prepare(
             "SELECT batch_id, batch_code, source_domain, source_file, file_sha256, status, total_rows, imported_rows, issue_rows, created_at
              FROM source_import_batches
              WHERE source_domain = :domain AND file_sha256 = :sha256 AND status = 'IMPORTED'
              ORDER BY batch_id DESC LIMIT 1"
         );
-        $stmt->execute([':domain' => $domain, ':sha256' => strtolower($sha256)]);
+        $stmt->execute([':domain' => strtoupper($domain), ':sha256' => strtolower($sha256)]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
     }
@@ -118,9 +153,39 @@ final class SourceImportService
         string $status = 'IMPORTED',
         ?string $effectivePeriod = null,
         ?int $actorUserId = null,
-        ?string $notes = null
+        ?string $notes = null,
+        string $datasetKey = 'DEFAULT',
+        ?string $extractionVersion = null,
+        ?string $manifestSha256 = null
     ): int {
-        $batchCode = sprintf('%s-%s-%s', strtoupper($domain), substr(strtolower($sha256), 0, 10), bin2hex(random_bytes(3)));
+        $prefix = $datasetKey !== '' && $datasetKey !== 'DEFAULT'
+            ? strtoupper(preg_replace('/[^A-Z0-9_]/i', '', $datasetKey))
+            : strtoupper($domain);
+        $prefix = substr($prefix, 0, 36);
+        $batchCode = sprintf('%s-%s-%s', $prefix, substr(strtolower($sha256), 0, 10), bin2hex(random_bytes(3)));
+
+        if (self::hasExtendedColumns($db)) {
+            $stmt = $db->prepare(
+                "INSERT INTO source_import_batches
+                 (batch_code, source_domain, dataset_key, source_file, file_sha256, extraction_version, manifest_sha256, effective_period, status, notes, actor_user_id)
+                 VALUES (:code, :domain, :dataset, :file, :sha, :extver, :msha, :period, :status, :notes, :actor)"
+            );
+            $stmt->execute([
+                ':code' => $batchCode,
+                ':domain' => strtoupper($domain),
+                ':dataset' => $datasetKey !== '' ? $datasetKey : 'DEFAULT',
+                ':file' => $sourceFile,
+                ':sha' => strtolower($sha256),
+                ':extver' => $extractionVersion,
+                ':msha' => $manifestSha256 !== null ? strtolower($manifestSha256) : null,
+                ':period' => $effectivePeriod,
+                ':status' => $status,
+                ':notes' => $notes,
+                ':actor' => $actorUserId,
+            ]);
+            return (int) $db->lastInsertId();
+        }
+
         $stmt = $db->prepare(
             "INSERT INTO source_import_batches
              (batch_code, source_domain, source_file, file_sha256, effective_period, status, notes, actor_user_id)
@@ -156,15 +221,46 @@ final class SourceImportService
 
     public static function recordRowLineage(PDO $db, int $batchId, array $row): void
     {
+        $payload = $row['raw_payload'] ?? null;
+        $payloadJson = is_array($payload)
+            ? json_encode(self::sanitizePayloadForLog($payload), JSON_UNESCAPED_UNICODE)
+            : ($payload !== null ? (string) $payload : null);
+
+        if (self::hasExtendedColumns($db)) {
+            $oldVal = $row['old_value'] ?? null;
+            $newVal = $row['new_value'] ?? null;
+            $oldJson = is_array($oldVal) ? json_encode(self::sanitizePayloadForLog($oldVal), JSON_UNESCAPED_UNICODE) : ($oldVal !== null ? (string) $oldVal : null);
+            $newJson = is_array($newVal) ? json_encode(self::sanitizePayloadForLog($newVal), JSON_UNESCAPED_UNICODE) : ($newVal !== null ? (string) $newVal : null);
+
+            $stmt = $db->prepare(
+                "INSERT INTO source_import_rows
+                 (batch_id, source_sheet, source_page_no, source_table_key, source_row_no, natural_key, row_checksum, business_key, target_table, target_id, resolution_status, raw_payload_json, old_value_json, new_value_json)
+                 VALUES (:batch_id, :sheet, :page_no, :tkey, :row_no, :nkey, :rchk, :bkey, :ttable, :tid, :status, :payload, :old_json, :new_json)"
+            );
+            $stmt->execute([
+                ':batch_id' => $batchId,
+                ':sheet' => mb_substr((string) ($row['source_sheet'] ?? ''), 0, 120),
+                ':page_no' => isset($row['source_page_no']) ? (int) $row['source_page_no'] : null,
+                ':tkey' => isset($row['source_table_key']) ? mb_substr((string) $row['source_table_key'], 0, 80) : null,
+                ':row_no' => (int) ($row['source_row_no'] ?? 0),
+                ':nkey' => mb_substr((string) ($row['natural_key'] ?? ''), 0, 191),
+                ':rchk' => isset($row['row_checksum']) ? strtolower((string) $row['row_checksum']) : null,
+                ':bkey' => isset($row['business_key']) ? mb_substr((string) $row['business_key'], 0, 191) : null,
+                ':ttable' => mb_substr((string) ($row['target_table'] ?? ''), 0, 100),
+                ':tid' => isset($row['target_id']) ? (string) $row['target_id'] : null,
+                ':status' => (string) ($row['resolution_status'] ?? 'MATCHED'),
+                ':payload' => $payloadJson,
+                ':old_json' => $oldJson,
+                ':new_json' => $newJson,
+            ]);
+            return;
+        }
+
         $stmt = $db->prepare(
             "INSERT INTO source_import_rows
              (batch_id, source_sheet, source_row_no, natural_key, target_table, target_id, resolution_status, raw_payload_json)
              VALUES (:batch_id, :sheet, :row_no, :nkey, :ttable, :tid, :status, :payload)"
         );
-        $payload = $row['raw_payload'] ?? null;
-        $payloadJson = is_array($payload)
-            ? json_encode(self::sanitizePayloadForLog($payload), JSON_UNESCAPED_UNICODE)
-            : ($payload !== null ? (string) $payload : null);
         $stmt->execute([
             ':batch_id' => $batchId,
             ':sheet' => (string) ($row['source_sheet'] ?? ''),
@@ -175,6 +271,51 @@ final class SourceImportService
             ':status' => (string) ($row['resolution_status'] ?? 'MATCHED'),
             ':payload' => $payloadJson,
         ]);
+    }
+
+    public static function findAppliedByBusinessKey(PDO $db, string $targetTable, string $businessKey): ?array
+    {
+        if (!self::hasExtendedColumns($db) || $targetTable === '' || $businessKey === '') {
+            return null;
+        }
+        $stmt = $db->prepare(
+            "SELECT r.row_lineage_id, r.batch_id, b.batch_code, b.source_domain, b.dataset_key, r.target_id, r.row_checksum
+             FROM source_import_rows r
+             INNER JOIN source_import_batches b ON b.batch_id = r.batch_id
+             WHERE b.status = 'IMPORTED'
+               AND r.resolution_status = 'MATCHED'
+               AND r.target_table = :ttable
+               AND r.business_key = :bkey
+             ORDER BY r.row_lineage_id DESC LIMIT 1"
+        );
+        $stmt->execute([':ttable' => $targetTable, ':bkey' => $businessKey]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public static function findAppliedBySourceChecksum(PDO $db, string $domain, string $datasetKey, string $rowChecksum): ?array
+    {
+        if (!self::hasExtendedColumns($db) || $rowChecksum === '') {
+            return null;
+        }
+        $stmt = $db->prepare(
+            "SELECT r.row_lineage_id, r.batch_id, b.batch_code, r.target_table, r.target_id
+             FROM source_import_rows r
+             INNER JOIN source_import_batches b ON b.batch_id = r.batch_id
+             WHERE b.status = 'IMPORTED'
+               AND b.source_domain = :domain
+               AND b.dataset_key = :dataset
+               AND r.resolution_status = 'MATCHED'
+               AND r.row_checksum = :rchk
+             ORDER BY r.row_lineage_id DESC LIMIT 1"
+        );
+        $stmt->execute([
+            ':domain' => strtoupper($domain),
+            ':dataset' => $datasetKey,
+            ':rchk' => strtolower($rowChecksum),
+        ]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
     }
 
     public static function recordIssue(PDO $db, int $batchId, array $issue): void
