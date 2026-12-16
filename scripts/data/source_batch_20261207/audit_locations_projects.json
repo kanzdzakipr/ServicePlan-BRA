@@ -1,0 +1,174 @@
+{
+    "generated_at": "2026-12-16T22:11:19+00:00",
+    "db_locations_count": 38,
+    "entries": [
+        {
+            "source_code": "B. PIT",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Pit (Harapan Baru)",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "B.PIT",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Pit (Harapan Baru)",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "F11",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "F11",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "5T",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "5T",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "WUR EW",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "WUR EW Project",
+            "db_location_id": 15,
+            "audit_status": "MATCHED"
+        },
+        {
+            "source_code": "YARD KM 12",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Yard KM 12 Duri",
+            "db_location_id": 12,
+            "audit_status": "MATCHED"
+        },
+        {
+            "source_code": "YARD DURI",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Yard KM 12 Duri",
+            "db_location_id": 12,
+            "audit_status": "MATCHED"
+        },
+        {
+            "source_code": "KENDARI",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Kendari",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "ADERA",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Yard Prabumulih",
+            "db_location_id": 2,
+            "audit_status": "MATCHED"
+        },
+        {
+            "source_code": "PEP ADERA",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Yard Prabumulih",
+            "db_location_id": 2,
+            "audit_status": "MATCHED"
+        },
+        {
+            "source_code": "BENGKEL LUAR",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Bengkel Luar",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "BENGKEL VENDOR",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Bengkel Vendor",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "PEKANBARU",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Pekanbaru",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "SEWA HK",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Sewa Eksternal HK",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "SEWA BKP",
+            "code_class": "OPERATIONAL_PROJECT_OR_LOCATION",
+            "canonical_name": "Sewa Eksternal BKP",
+            "db_location_id": null,
+            "audit_status": "NEEDS_LOCATION_ALIAS_CONFIRMATION"
+        },
+        {
+            "source_code": "RUSAK",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "RUSAK",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "STANDBY",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "STANDBY",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "LONG STANDBY",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "LONG STANDBY",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "BREAKDOWN",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "BREAKDOWN",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "REKON",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "REKON",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "PROGRESS REKON",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "PROGRESS REKON",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "UNDER REPAIR",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "UNDER REPAIR",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "WAITING PART",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "WAITING PART",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        },
+        {
+            "source_code": "WAITING JOB",
+            "code_class": "UNIT_CONDITION_STATUS",
+            "canonical_name": "WAITING JOB",
+            "db_location_id": null,
+            "audit_status": "SEPARATED_FROM_LOCATIONS"
+        }
+    ]
+}

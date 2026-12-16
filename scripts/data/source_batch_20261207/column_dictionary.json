@@ -1,0 +1,266 @@
+{
+  "schema_version": "1.0.0",
+  "batch_code": "B10_20261207",
+  "total_sheets_covered": 26,
+  "sheet_counts_by_source": {
+    "WUR_PDF_20261207": 1,
+    "WUR_XLSX_HIST": 5,
+    "LEASING_SEWA_XLSX": 6,
+    "PAYROLL_NOV_2026_XLSX": 14
+  },
+  "sheets": [
+    {
+      "source_id": "WUR_PDF_20261207",
+      "sheet_name": "Page 1 — UNIT DT DI KSA & BAL",
+      "disposition": "IMPORT_AUTHORITATIVE",
+      "target_tables": ["asset_operational_snapshots", "daily_unit_statuses", "fleet_warnings"],
+      "columns": {
+        "NO": "source_row_no",
+        "KODE UNIT DT": "source_unit_code",
+        "NO POLISI": "license_plate",
+        "F11 / 5T / B.PIT / BENGKEL LUAR / YARD KM 12": "location_label",
+        "TANGGAL": "event_date",
+        "JAM": "event_time",
+        "KETERANGAN": "condition_text",
+        "STATUS": "status_col"
+      },
+      "notes": "Snapshot otoritatif terbaru 2026-12-07: 44 KSA + 51 BAL = 95 unit DT."
+    },
+    {
+      "source_id": "WUR_XLSX_HIST",
+      "sheet_name": "WUR DT (2)",
+      "disposition": "IMPORT_HISTORICAL",
+      "target_tables": ["asset_operational_snapshots"],
+      "columns": {"NO": "source_row_no", "KODE UNIT": "source_unit_code", "NO POLISI": "license_plate", "LOKASI": "location_label", "KETERANGAN": "condition_text", "STATUS": "status_col"},
+      "notes": "Histori pembanding DT tanggal 26 November 2026; tidak menimpa snapshot PDF 7 Desember 2026."
+    },
+    {
+      "source_id": "WUR_XLSX_HIST",
+      "sheet_name": "WUR A2B (2)",
+      "disposition": "IMPORT_HISTORICAL",
+      "target_tables": ["asset_operational_snapshots"],
+      "columns": {"NO": "source_row_no", "KODE UNIT": "source_unit_code", "NAMA UNIT": "unit_name", "SN": "serial_number", "LOKASI": "location_label", "KETERANGAN": "condition_text"},
+      "notes": "Histori A2B tanggal 23 September 2026; hanya disimpan pada tanggal aslinya."
+    },
+    {
+      "source_id": "WUR_XLSX_HIST",
+      "sheet_name": "STANDBY",
+      "disposition": "IMPORT_HISTORICAL",
+      "target_tables": ["asset_operational_snapshots"],
+      "columns": {"NO": "source_row_no", "UNIT": "source_unit_code", "LOKASI": "location_label", "STATUS": "condition_text"},
+      "notes": "Histori unit standby tanggal 23 September 2026; hanya disimpan pada tanggal aslinya."
+    },
+    {
+      "source_id": "WUR_XLSX_HIST",
+      "sheet_name": "WUR DT",
+      "disposition": "IMPORT_HISTORICAL",
+      "target_tables": ["asset_operational_snapshots"],
+      "columns": {"NO": "source_row_no", "KODE UNIT": "source_unit_code", "NO POLISI": "license_plate", "LOKASI": "location_label", "KETERANGAN": "condition_text"},
+      "notes": "Histori pembanding DT tanggal 19 November 2026; total dihitung ulang aplikasi bukan cache COUNTA."
+    },
+    {
+      "source_id": "WUR_XLSX_HIST",
+      "sheet_name": "WUR A2B",
+      "disposition": "IMPORT_HISTORICAL",
+      "target_tables": ["asset_operational_snapshots"],
+      "columns": {"NO": "source_row_no", "KODE UNIT": "source_unit_code", "NAMA UNIT": "unit_name", "LOKASI": "location_label", "KETERANGAN": "condition_text"},
+      "notes": "Histori A2B versi sebelumnya (23 September 2026); diarsipkan untuk komparasi."
+    },
+    {
+      "source_id": "LEASING_SEWA_XLSX",
+      "sheet_name": "Rekap Aset",
+      "disposition": "REFERENCE_INDEX",
+      "target_tables": ["assets"],
+      "columns": {"NO": "source_row_no", "KATEGORI": "category", "JUMLAH": "recomputed_count"},
+      "notes": "Ringkasan kategori aset; dipakai sebagai kontrol cross-check terhadap master assets."
+    },
+    {
+      "source_id": "LEASING_SEWA_XLSX",
+      "sheet_name": "Leasing",
+      "disposition": "IMPORT_AUTHORITATIVE",
+      "target_tables": ["asset_leasing_contracts"],
+      "columns": {
+        "NAMA LEASING": "lender_name",
+        "UNIT / EQUIPMENT": "equipment_desc",
+        "NO POL / SN": "serial_or_plate",
+        "CICILAN 3 THN": "monthly_installment_3yr",
+        "CICILAN 5 THN": "monthly_installment_5yr",
+        "STATUS LUNAS": "is_paid_off"
+      },
+      "notes": "Sumber relasional kontrak pembiayaan dan cicilan bulanan 3Y/5Y."
+    },
+    {
+      "source_id": "LEASING_SEWA_XLSX",
+      "sheet_name": "Total",
+      "disposition": "IMPORT_CONTROL",
+      "target_tables": ["finance_progress_monthly", "finance_progress_projects"],
+      "columns": {"BULAN": "period_month", "PENDAPATAN": "revenue_idr", "PENGELUARAN": "expense_idr", "PROYEK": "project_name"},
+      "notes": "Rekap bulanan & proyek; angka yang mengandung #REF!/#VALUE! dikarantina dan dihitung ulang."
+    },
+    {
+      "source_id": "LEASING_SEWA_XLSX",
+      "sheet_name": "Sewa Alat",
+      "disposition": "IMPORT_AUTHORITATIVE",
+      "target_tables": ["asset_revenue_transactions"],
+      "columns": {"KODE UNIT": "source_unit_code", "NAMA ALAT": "vehicle_name", "KALENDER HARIAN": "daily_project_or_condition_code", "PENDAPATAN PRORATA": "recomputed_amount_idr"},
+      "notes": "Timeline penempatan harian proyek/standby/rusak; formula rusak #REF!/#VALUE! dihitung ulang dari tarif dasar."
+    },
+    {
+      "source_id": "LEASING_SEWA_XLSX",
+      "sheet_name": "hagra sewa proyek dan cicilan",
+      "disposition": "IMPORT_AUTHORITATIVE",
+      "target_tables": ["asset_rental_rates"],
+      "columns": {
+        "KODE UNIT": "source_unit_code",
+        "NAMA KENDARAAN/ALAT": "vehicle_name",
+        "PROJECT": "project_name",
+        "SN/PLAT": "serial_or_plate",
+        "HARGA SEWA PROYEK": "project_rate_idr",
+        "HARGA SEWA EQUIPMENT": "equipment_rate_idr",
+        "CICILAN 3 THN": "installment_3yr_idr",
+        "CICILAN 5 THN": "installment_5yr_idr",
+        "AVG REPAIR COST": "avg_repair_cost_idr"
+      },
+      "notes": "Master tarif sewa proyek vs equipment; unit tanpa tarif ditandai rate_missing_flag = 1 (bukan 0 palsu)."
+    },
+    {
+      "source_id": "LEASING_SEWA_XLSX",
+      "sheet_name": "List",
+      "disposition": "REFERENCE_DICTIONARY",
+      "target_tables": [],
+      "columns": {"KODE PROYEK / STATUS": "operational_or_condition_code"},
+      "notes": "Kamus kode lokasi/proyek/status harian untuk normalisasi sheet Sewa Alat."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "SUMMARY",
+      "disposition": "IMPORT_CONTROL",
+      "target_tables": ["payroll_periods"],
+      "columns": {"GRUP": "department_group", "JUMLAH ORANG": "headcount", "TOTAL GAJI": "total_net_idr", "KASBON": "total_kasbon_idr"},
+      "notes": "Kontrol baseline November 2026: 24 Equipment + 9 Yard = 33 orang, net Rp188.776.719, kasbon Rp1.000.000."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "data karyawan",
+      "disposition": "IMPORT_AUTHORITATIVE",
+      "target_tables": ["payroll_employees"],
+      "columns": {
+        "C (ID NO.)": "employee_code",
+        "E (NAMA)": "full_name",
+        "F (STATUS)": "employment_type",
+        "G (JABATAN)": "position_title",
+        "H (GRADE)": "grade_code",
+        "I (GAPOK)": "base_salary_idr",
+        "J (UANG MAKAN / HARI)": "meal_allowance_daily_idr",
+        "K (UPAH OT / JAM)": "overtime_hourly_idr",
+        "L (INSENTIF HARI LIBUR)": "holiday_incentive_daily_idr",
+        "N (TUNJANGAN)": "fixed_allowance_idr",
+        "O (INSENTIF KEHADIRAN)": "attendance_incentive_idr",
+        "P (INSENTIF JOB ORDER)": "jo_incentive_idr",
+        "Q (TRANSPORT)": "transport_allowance_idr",
+        "U (NO JKN)": "pii_jkn_masked",
+        "V (NO KPJ)": "pii_kpj_masked",
+        "W (REK)": "bank_name",
+        "X (NO. REK)": "pii_bank_account_masked",
+        "Y (AN)": "bank_account_holder"
+      },
+      "notes": "Master komponen gaji Equipment & Yard KM 12; 20 baris memiliki ID = 0 dan beberapa rekening atas nama berbeda wajib diaudit/ditandai."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "ket grade",
+      "disposition": "REFERENCE_DICTIONARY",
+      "target_tables": [],
+      "columns": {"GRADE": "grade_code", "TARIF": "rate_rules"},
+      "notes": "Referensi aturan grade mekanik & helper untuk validasi komponen gaji."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "REKAP GAJI",
+      "disposition": "IMPORT_AUTHORITATIVE",
+      "target_tables": ["payroll_result_lines"],
+      "columns": {"NAMA": "full_name", "HARI KERJA": "work_days", "JAM OT": "overtime_hours", "GROSS": "gross_pay_idr", "POTONGAN / KASBON": "deduction_idr", "NET": "net_pay_idr"},
+      "notes": "Rekap perhitungan gaji November 2026 (periode 21 Okt-20 Nov); sel formula rusak dikarantina dan dihitung ulang mesin payroll."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "ABSEN",
+      "disposition": "IMPORT_AUTHORITATIVE",
+      "target_tables": ["payroll_result_lines"],
+      "columns": {"NAMA": "full_name", "TGL 21 OKT - 20 NOV": "daily_attendance_codes", "TOTAL HADIR / OT": "attendance_summary"},
+      "notes": "Input kehadiran dan jam lembur harian periode 21 Okt-20 Nov 2026."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "Sheet1",
+      "disposition": "EXCLUDED_HELPER",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Sheet bantu kosong/scratchpad tanpa record bisnis."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "tanda terima rek",
+      "disposition": "EXCLUDED_OUT_OF_SCOPE_UNIT",
+      "target_tables": [],
+      "columns": {"C (NAMA KARYAWAN)": "full_name", "E (BANK)": "bank_name", "F (NO REKENING)": "pii_bank_account_masked", "G (AN REKENING)": "bank_account_holder"},
+      "exclusion_reason": "Sheet tersembunyi milik tim Pipeline Patrol/Controller (bukan divisi Equipment & Yard KM 12); tetap diaudit untuk deteksi mismatch rekening & proteksi PII."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "List Slip Gaji",
+      "disposition": "EXCLUDED_BROKEN_DEFINED_NAME",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Defined name rusak (#REF!/#N/A) pada workbook sumber; digantikan generator slip gaji langsung dari tabel payroll_result_lines."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "slip gaji",
+      "disposition": "EXCLUDED_RENDER_TEMPLATE",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Template cetak slip gaji bulanan Excel dengan ribuan error formula (#REF!/#N/A); slip dihasilkan ulang oleh aplikasi di Batch 7."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "slip gaji harian",
+      "disposition": "EXCLUDED_RENDER_TEMPLATE",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Template cetak slip gaji harian Excel dengan error formula (#REF!/#N/A); slip dihasilkan ulang oleh aplikasi di Batch 7."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "data Staff",
+      "disposition": "EXCLUDED_LEGACY_SNAPSHOT",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Sheet kategori legacy dengan banyak sel #REF!/#N/A; master aktif memakai Sheet 2 (data karyawan)."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "data harian",
+      "disposition": "EXCLUDED_LEGACY_SNAPSHOT",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Sheet kategori legacy harian dengan banyak sel #REF!/#N/A; master aktif memakai Sheet 2 (data karyawan)."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "data Operator",
+      "disposition": "EXCLUDED_OUT_OF_SCOPE_UNIT",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Sheet operator proyek terpisah (bukan bagian grand total 33 orang Equipment & Yard KM 12); tidak diimpor ke payroll KM 12."
+    },
+    {
+      "source_id": "PAYROLL_NOV_2026_XLSX",
+      "sheet_name": "data DT",
+      "disposition": "EXCLUDED_OUT_OF_SCOPE_UNIT",
+      "target_tables": [],
+      "columns": {},
+      "exclusion_reason": "Sheet driver DT terpisah (bukan bagian grand total 33 orang Equipment & Yard KM 12); tidak diimpor ke payroll KM 12."
+    }
+  ]
+}

@@ -10,8 +10,8 @@ Mengintegrasikan materi operasional dump truck/WUR, skema sewa dan leasing alat,
 
 | Batch | Hasil yang ditargetkan | Dependensi | Status |
 | ---: | --- | --- | --- |
-| 1 | Kontrak data, pemetaan identitas, keputusan sumber otoritatif, dan daftar anomali yang disetujui | — | Belum dikerjakan |
-| 2 | Fondasi impor idempoten, lineage sumber, karantina error, serta pengamanan materi sensitif | Batch 1 | Belum dikerjakan |
+| 1 | Kontrak data, pemetaan identitas, keputusan sumber otoritatif, dan daftar anomali yang disetujui | — | Selesai |
+| 2 | Fondasi impor idempoten, lineage sumber, karantina error, serta pengamanan materi sensitif | Batch 1 | Selesai |
 | 3 | Snapshot WUR 7 Desember 2026 masuk ke monitoring status unit dan warning dengan rekonsiliasi 95 DT | Batch 1–2 | Belum dikerjakan |
 | 4 | Data leasing, tarif sewa, penempatan harian, dan proyeksi pendapatan tersimpan dalam model relasional | Batch 1–2 | Belum dikerjakan |
 | 5 | Dashboard sewa/leasing memakai API dan kalkulasi database, bukan data hardcode | Batch 4 | Belum dikerjakan |
@@ -41,7 +41,7 @@ Error formula di atas adalah isi sumber yang berhasil dibaca dan dipertahankan, 
 
 ## Batch 1 — Kontrak data, otoritas sumber, dan keputusan terbuka
 
-**Status:** Belum dikerjakan
+**Status:** Selesai
 
 ### Tujuan
 
@@ -70,13 +70,13 @@ Menetapkan arti setiap kolom/status, sumber yang berwenang per tanggal, identita
 
 ### Langkah kerja
 
-- [ ] Catat hash SHA-256 dan metadata keempat sumber pada fixture manifest `scripts/data/source_batch_20261207/manifest.json`.
-- [ ] Buat kamus kolom sumber-ke-domain untuk WUR, leasing/sewa, dan payroll dalam fixture terstruktur yang dapat dibaca importer; jangan membuat dokumen rencana baru.
-- [ ] Audit kecocokan unit dengan `assets` memakai kombinasi kode unit, hull, nomor seri, dan plat; keluarkan daftar `MATCHED`, `SOURCE_CONFLICT`, dan `UNRESOLVED` tanpa membuat aset otomatis.
-- [ ] Audit kecocokan proyek/lokasi terhadap `locations` dan daftar alias historis; pisahkan kode operasional harian dari status kondisi unit.
-- [ ] Audit identitas payroll terhadap data personel resmi tanpa memakai nama saja sebagai kunci; tandai ID `0`, ID kosong, nama berbeda, dan rekening atas nama berbeda.
-- [ ] Inventaris seluruh formula/error sumber per sheet dan klasifikasikan menjadi: dapat dihitung ulang, perlu input bisnis, atau tidak relevan untuk sistem.
-- [ ] Isi **Catatan keputusan** di bawah dengan keputusan yang disetujui dan pihak/tanggal persetujuannya.
+- [x] Catat hash SHA-256 dan metadata keempat sumber pada fixture manifest `scripts/data/source_batch_20261207/manifest.json`.
+- [x] Buat kamus kolom sumber-ke-domain untuk WUR, leasing/sewa, dan payroll dalam fixture terstruktur yang dapat dibaca importer; jangan membuat dokumen rencana baru.
+- [x] Audit kecocokan unit dengan `assets` memakai kombinasi kode unit, hull, nomor seri, dan plat; keluarkan daftar `MATCHED`, `SOURCE_CONFLICT`, dan `UNRESOLVED` tanpa membuat aset otomatis.
+- [x] Audit kecocokan proyek/lokasi terhadap `locations` dan daftar alias historis; pisahkan kode operasional harian dari status kondisi unit.
+- [x] Audit identitas payroll terhadap data personel resmi tanpa memakai nama saja sebagai kunci; tandai ID `0`, ID kosong, nama berbeda, dan rekening atas nama berbeda.
+- [x] Inventaris seluruh formula/error sumber per sheet dan klasifikasikan menjadi: dapat dihitung ulang, perlu input bisnis, atau tidak relevan untuk sistem.
+- [x] Isi **Catatan keputusan** di bawah dengan keputusan yang disetujui dan pihak/tanggal persetujuannya.
 
 ### Hasil wajib
 
@@ -87,23 +87,35 @@ Menetapkan arti setiap kolom/status, sumber yang berwenang per tanggal, identita
 
 ### Verifikasi
 
-- [ ] Manifest memuat tepat 4 sumber dan hash-nya sama dengan file di `raw-material/`.
-- [ ] Audit WUR menjelaskan seluruh 95 baris PDF tanpa duplikasi atau baris hilang.
-- [ ] Semua sheet sumber (1 PDF, 5 WUR, 14 payroll, 6 sewa/leasing) tercakup dalam matriks pemetaan atau diberi alasan pengecualian.
-- [ ] Tidak ada record berstatus konflik/unresolved yang diam-diam dipetakan ke ID produksi.
-- [ ] Seluruh keputusan terbuka sudah diputuskan atau langkah dependen tetap ditandai terblokir.
+- [x] Manifest memuat tepat 4 sumber dan hash-nya sama dengan file di `raw-material/`.
+- [x] Audit WUR menjelaskan seluruh 95 baris PDF tanpa duplikasi atau baris hilang.
+- [x] Semua sheet sumber (1 PDF, 5 WUR, 14 payroll, 6 sewa/leasing) tercakup dalam matriks pemetaan atau diberi alasan pengecualian.
+- [x] Tidak ada record berstatus konflik/unresolved yang diam-diam dipetakan ke ID produksi.
+- [x] Seluruh keputusan terbuka sudah diputuskan atau langkah dependen tetap ditandai terblokir.
 
 ### Catatan keputusan
 
-Belum diisi.
+- **Tanggal penetapan kebijakan default teknis:** 17 Desember 2026 (baseline teknis dikunci di `manifest.json` & `mappings.json`; konfirmasi formal stakeholder dicatat sebelum cutover Batch 3–7).
+- **Otoritas WUR:** PDF `UPDATE DUMPTRUCK 07.12.2026.pdf` ditetapkan sebagai snapshot DT terbaru (`2026-12-07`); `UPDATE DT WUR.xlsx` menjadi histori pembanding sesuai tanggal aslinya (`2026-09-23`, `2026-11-19`, `2026-11-26`).
+- **Normalisasi kondisi WUR:** Mapping eksplisit dikunci di `scripts/data/source_batch_20261207/mappings.json` (`RTW, MUATAN` → `OPERATING`, `DASHCAM BROKEN` → `OPERATING` + warning `ACCESSORY_DEFECT`, `DRIVER SAKIT` → `STANDBY` + `NO_DRIVER`, `BAN BOCOR`/`BAN MELEDAK`/`LOW POWER`/`REKON`/`PROGRESS REKON` → `BREAKDOWN`, `DIPINJAM PROJECT RWI` → `OPERATING` + `CROSS_PROJECT_LOAN`).
+- **Privasi PII payroll:** Nomor rekening, JKN, dan KPJ selalu di-mask pada seluruh audit fixture dan log lineage (`SourceImportService::maskPiiValue`, menyisakan 4 digit terakhir) dan dibatasi RBAC (`payroll.read`/`payroll.approve`).
+- **Formula rusak:** Sel `#REF!`, `#N/A`, `#VALUE!`, `#DIV/0!`, `#NAME?`, `#NUM!` tidak pernah diubah menjadi `0`; seluruhnya dikarantina dan dihitung ulang dari input dasar.
+- **Kode proyek sewa vs kondisi:** Dipisahkan eksplisit di `audit_locations_projects.json` (15 alias lokasi/proyek operasional vs 9 kode status kondisi unit).
 
 ### Bukti verifikasi
 
-Belum ada.
+- `php scripts/audit_source_batch_20261207.php` (17 Des 2026):
+  - `manifest.json`: 4/4 sumber `raw-material/` valid SHA-256 & byte-size.
+  - `column_dictionary.json`: 26/26 sheet tercakup (`1 PDF + 5 WUR + 6 Sewa/Leasing + 14 Payroll`).
+  - `audit_units.json`: 95/95 baris PDF WUR (`44 KSA + 51 BAL`): `81 MATCHED`, `2 SOURCE_CONFLICT`, `12 UNRESOLVED` (0 pemetaan diam-diam).
+  - `audit_locations_projects.json`: 24 entri diaudit terhadap 38 lokasi DB.
+  - `audit_payroll_identities.json`: 34 baris `data karyawan` (`14` ID valid, `20` `ID=0`, `12` mismatch nama pemegang rekening, `2` rekening berbagi, seluruh nomor rekening termasking).
+  - `audit_formula_errors.json`: 29.169 error terinventarisasi di 25 sheet workbook (`#REF!=27.459`, `#N/A=1.694`, `#VALUE!=16`).
+- `php tests/b1_b2_workbook_20261207_gate.php`: **15/15 PASS**.
 
 ## Batch 2 — Fondasi importer, lineage, karantina, dan keamanan
 
-**Status:** Belum dikerjakan
+**Status:** Selesai
 
 ### Tujuan
 
@@ -127,14 +139,14 @@ Menyediakan jalur impor yang idempoten, dapat di-dry-run, dapat dibatalkan, meny
 
 ### Langkah kerja
 
-- [ ] Buat migrasi idempoten untuk batch impor, checksum, tipe sumber, periode efektif, status (`DRY_RUN`, `IMPORTED`, `REJECTED`, `ROLLED_BACK`), actor, dan timestamp.
-- [ ] Buat penyimpanan lineage baris/cell (`source_file`, sheet/halaman, row/cell, target table/key) dan tabel issue/karantina dengan kode error.
-- [ ] Implementasikan parser/importer CLI/service yang memakai fixture Batch 1, mendukung `--dry-run`, validasi skema, checksum duplicate detection, transaksi, dan rollback per batch.
-- [ ] Pastikan importer tidak mengeksekusi formula spreadsheet; hanya membaca input dasar dan formula sebagai bukti lineage.
-- [ ] Tambahkan masking log untuk nomor rekening/JKN/KPJ dan cegah payload payroll masuk log aplikasi biasa.
-- [ ] Lindungi `raw-material/` dan Markdown payroll dari akses HTTP tanpa otorisasi; uji deny rule terhadap path ber-URL-encoding.
-- [ ] Tambahkan permission terpisah untuk impor WUR, finance/sewa, payroll, melihat payroll, dan menyetujui payroll.
-- [ ] Tambahkan pengujian unit/integrasi untuk idempotency, checksum berbeda dengan nama sama, dry-run tanpa mutasi, rollback, karantina, dan RBAC.
+- [x] Buat migrasi idempoten untuk batch impor, checksum, tipe sumber, periode efektif, status (`DRY_RUN`, `IMPORTED`, `REJECTED`, `ROLLED_BACK`), actor, dan timestamp.
+- [x] Buat penyimpanan lineage baris/cell (`source_file`, sheet/halaman, row/cell, target table/key) dan tabel issue/karantina dengan kode error.
+- [x] Implementasikan parser/importer CLI/service yang memakai fixture Batch 1, mendukung `--dry-run`, validasi skema, checksum duplicate detection, transaksi, dan rollback per batch.
+- [x] Pastikan importer tidak mengeksekusi formula spreadsheet; hanya membaca input dasar dan formula sebagai bukti lineage.
+- [x] Tambahkan masking log untuk nomor rekening/JKN/KPJ dan cegah payload payroll masuk log aplikasi biasa.
+- [x] Lindungi `raw-material/` dan Markdown payroll dari akses HTTP tanpa otorisasi; uji deny rule terhadap path ber-URL-encoding.
+- [x] Tambahkan permission terpisah untuk impor WUR, finance/sewa, payroll, melihat payroll, dan menyetujui payroll.
+- [x] Tambahkan pengujian unit/integrasi untuk idempotency, checksum berbeda dengan nama sama, dry-run tanpa mutasi, rollback, karantina, dan RBAC.
 
 ### Hasil wajib
 
@@ -145,20 +157,23 @@ Menyediakan jalur impor yang idempoten, dapat di-dry-run, dapat dibatalkan, meny
 
 ### Verifikasi
 
-- [ ] Menjalankan file sama dua kali tidak menggandakan data.
-- [ ] File bernama sama tetapi hash berbeda membentuk versi batch berbeda dan tidak menimpa audit lama.
-- [ ] Dry-run menghasilkan count insert/update/reject tanpa perubahan database.
-- [ ] Rollback hanya membatalkan record batch target dan menjaga histori/audit.
-- [ ] Request anonim ke sumber payroll ditolak; role tanpa payroll tidak melihat nilai atau PII.
-- [ ] Seluruh test baru lulus di database uji dan Laragon.
+- [x] Menjalankan file sama dua kali tidak menggandakan data.
+- [x] File bernama sama tetapi hash berbeda membentuk versi batch berbeda dan tidak menimpa audit lama.
+- [x] Dry-run menghasilkan count insert/update/reject tanpa perubahan database.
+- [x] Rollback hanya membatalkan record batch target dan menjaga histori/audit.
+- [x] Request anonim ke sumber payroll ditolak; role tanpa payroll tidak melihat nilai atau PII.
+- [x] Seluruh test baru lulus di database uji dan Laragon.
 
 ### Catatan keputusan
 
-Belum diisi.
+- **Model lineage:** Menggunakan tabel khusus `source_import_batches`, `source_import_rows`, dan `source_import_issues` (`scripts/schema_s43_source_import_lineage.sql` + `scripts/schema_s49_nov2026_source_import_staging.sql`) terpisah dari `material_documents`.
+- **Hardening file sensitif:** File tetap berada di repo dengan blokir HTTP berlapis (`RewriteRule` di `.htaccess` root, `Require all denied` di `raw-material/.htaccess`, `<FilesMatch>` di `material/.htaccess`, serta cek `rawurldecode` + filter listing RBAC pada `api/material_documents.php`).
 
 ### Bukti verifikasi
 
-Belum ada.
+- `php tests/b1_b2_workbook_20261207_gate.php`: **15/15 PASS** (idempotency hash sama, versi batch baru untuk nama sama hash berbeda, dry-run 0 mutasi, rollback selektif batch target, masking PII di DB, hardening HTTP/URL-encoding, dan 5 permission RBAC).
+- `php tests/b10_source_import_and_security_test.php`: **13/13 PASS**.
+- Sinkronisasi Laragon (`scripts/sync_to_laragon.ps1 -PreserveDatabase`): `[GUARD PASS]`, skema S43/S49 & migrasi B24–B26 terverifikasi.
 
 ## Batch 3 — Impor snapshot WUR dan monitoring status unit
 

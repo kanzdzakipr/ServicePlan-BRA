@@ -13,7 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $isPayrollDoc = static function (string $docPath): bool {
-    return (bool) preg_match('/(PERHITUNGAN.*GAJI|PAYROLL|SLIP.*GAJI|TANDA.*TERIMA)/i', $docPath);
+    $decoded = rawurldecode($docPath);
+    return (bool) preg_match('/(PERHITUNGAN.*GAJI|PAYROLL|SLIP.*GAJI|TANDA.*TERIMA)/i', $decoded)
+        || (bool) preg_match('/(PERHITUNGAN.*GAJI|PAYROLL|SLIP.*GAJI|TANDA.*TERIMA)/i', $docPath);
 };
 $canReadPayrollDocs = function_exists('api_current_user_can')
     ? (api_current_user_can('payroll.read') || in_array(api_current_role_name(), ['Administrator', 'HRD Manager'], true))
@@ -61,7 +63,14 @@ $statement = $db->prepare(
      ORDER BY category, relative_path"
 );
 $statement->execute($params);
+$rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+if (!$canReadPayrollDocs) {
+    $rows = array_values(array_filter($rows, static function (array $row) use ($isPayrollDoc): bool {
+        return !$isPayrollDoc((string) ($row['relative_path'] ?? ''))
+            && !$isPayrollDoc((string) ($row['file_name'] ?? ''));
+    }));
+}
 api_json_response(200, [
     'status' => 'success',
-    'data' => $statement->fetchAll(PDO::FETCH_ASSOC),
+    'data' => $rows,
 ]);

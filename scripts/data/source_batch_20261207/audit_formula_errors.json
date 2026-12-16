@@ -1,0 +1,389 @@
+{
+    "generated_at": "2026-12-16T22:11:19+00:00",
+    "grand_totals": {
+        "#REF!": 27459,
+        "#N/A": 1694,
+        "#VALUE!": 16,
+        "#DIV/0!": 0,
+        "#NAME?": 0,
+        "#NUM!": 0
+    },
+    "total_errors_all_workbooks": 29169,
+    "sheets": [
+        {
+            "source_id": "WUR_XLSX_HIST",
+            "sheet_name": "WUR DT (2)",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "WUR_XLSX_HIST",
+            "sheet_name": "WUR A2B (2)",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "WUR_XLSX_HIST",
+            "sheet_name": "STANDBY",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "WUR_XLSX_HIST",
+            "sheet_name": "WUR DT",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "WUR_XLSX_HIST",
+            "sheet_name": "WUR A2B",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "LEASING_SEWA_XLSX",
+            "sheet_name": "Rekap Aset",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "LEASING_SEWA_XLSX",
+            "sheet_name": "Leasing",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NEEDS_BUSINESS_INPUT",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "LEASING_SEWA_XLSX",
+            "sheet_name": "Total",
+            "total_errors": 4044,
+            "counts": {
+                "#REF!": 4034,
+                "#N/A": 0,
+                "#VALUE!": 10,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "LEASING_SEWA_XLSX",
+            "sheet_name": "Sewa Alat",
+            "total_errors": 89,
+            "counts": {
+                "#REF!": 83,
+                "#N/A": 0,
+                "#VALUE!": 6,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "LEASING_SEWA_XLSX",
+            "sheet_name": "hagra sewa proyek dan cicilan",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NEEDS_BUSINESS_INPUT",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "LEASING_SEWA_XLSX",
+            "sheet_name": "List",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "SUMMARY",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "data karyawan",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NEEDS_BUSINESS_INPUT",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "ket grade",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "REKAP GAJI",
+            "total_errors": 64,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 64,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "RECOMPUTABLE",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "ABSEN",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NEEDS_BUSINESS_INPUT",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "Sheet1",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "tanda terima rek",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "List Slip Gaji",
+            "total_errors": 0,
+            "counts": {
+                "#REF!": 0,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "slip gaji",
+            "total_errors": 4418,
+            "counts": {
+                "#REF!": 3503,
+                "#N/A": 915,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "slip gaji harian",
+            "total_errors": 2142,
+            "counts": {
+                "#REF!": 2047,
+                "#N/A": 95,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "data Staff",
+            "total_errors": 3921,
+            "counts": {
+                "#REF!": 3456,
+                "#N/A": 465,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "data harian",
+            "total_errors": 3611,
+            "counts": {
+                "#REF!": 3456,
+                "#N/A": 155,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "data Operator",
+            "total_errors": 5440,
+            "counts": {
+                "#REF!": 5440,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        },
+        {
+            "source_id": "PAYROLL_NOV_2026_XLSX",
+            "sheet_name": "data DT",
+            "total_errors": 5440,
+            "counts": {
+                "#REF!": 5440,
+                "#N/A": 0,
+                "#VALUE!": 0,
+                "#DIV/0!": 0,
+                "#NAME?": 0,
+                "#NUM!": 0
+            },
+            "classification": "NOT_RELEVANT_TO_SYSTEM",
+            "policy": "QUARANTINE_AND_RECOMPUTE_NEVER_ZERO"
+        }
+    ]
+}

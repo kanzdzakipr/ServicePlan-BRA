@@ -1,0 +1,622 @@
+{
+    "generated_at": "2026-12-16T22:11:19+00:00",
+    "source_id": "PAYROLL_NOV_2026_XLSX",
+    "pii_policy": "ALL_ACCOUNT_JKN_KPJ_MASKED_IN_AUDIT_AND_LOGS",
+    "summary": {
+        "total_employee_rows": 34,
+        "valid_employee_id": 14,
+        "id_zero_count": 20,
+        "id_blank_count": 0,
+        "bank_holder_mismatch_count": 12,
+        "shared_bank_account_count": 2,
+        "blank_bank_account_count": 4
+    },
+    "rows": [
+        {
+            "row_no": 4,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51001",
+            "employee_name": "AFRIYANDI",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********2114",
+            "bank_holder_name": "Afriyandi",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 5,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51002",
+            "employee_name": "SUWARDI",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "BSI",
+            "bank_account_masked": "******7442",
+            "bank_holder_name": "Suwardi",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 6,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51004",
+            "employee_name": "HENDRIK",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********4429",
+            "bank_holder_name": "Hendrik",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 7,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51011",
+            "employee_name": "MARTONO PRASETYO",
+            "employment_type": "BULANAN",
+            "position": "Admin Logistik",
+            "bank_name": "BNI",
+            "bank_account_masked": "*****8697",
+            "bank_holder_name": "Martono Prasetyo",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 8,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51010",
+            "employee_name": "M. FAJAR DWI CHANDRA",
+            "employment_type": "BULANAN",
+            "position": "Supervisor Equipment",
+            "bank_name": "BNI",
+            "bank_account_masked": "******9992",
+            "bank_holder_name": "M FAJAR DWI CHANDRA",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 9,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51003",
+            "employee_name": "DARMAWAN",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********9942",
+            "bank_holder_name": "Darmawan",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 10,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51005",
+            "employee_name": "JONI SEPTIAN",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "BRI",
+            "bank_account_masked": "***********4531",
+            "bank_holder_name": "KAMESA KOMALA SARI",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 11,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51006",
+            "employee_name": "DANIEL SITEPU",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "BNI",
+            "bank_account_masked": "******2552",
+            "bank_holder_name": "Irma lias ate br Tarigan",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 12,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51007",
+            "employee_name": "REZEKI SIREGAR",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "BRI",
+            "bank_account_masked": "***********6531",
+            "bank_holder_name": "REJEKI SIREGAR",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 13,
+            "department": "EQUIPMENT",
+            "employee_id": "BRA51008",
+            "employee_name": "RAHMAD KAMANDANU",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********9598",
+            "bank_holder_name": "Rahmad Kamandanu",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 14,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "MUHAMMAD AL-FIKRI",
+            "employment_type": "HARIAN",
+            "position": "Harian Helper",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********0952",
+            "bank_holder_name": "M. Alfiqri",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 15,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "FIRLANDIA",
+            "employment_type": "HARIAN",
+            "position": "HELPER MEKANIK",
+            "bank_name": "BNI",
+            "bank_account_masked": "******4042",
+            "bank_holder_name": "FIRLANDA DOLOK SERIBU",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 16,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "RISMAN",
+            "employment_type": "HARIAN",
+            "position": "Mekanik Harian",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********2921",
+            "bank_holder_name": "Samsul Bahri",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "SHARED_BANK_ACCOUNT",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 17,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "MUHAMMAD AL RAMADHAN",
+            "employment_type": "HARIAN",
+            "position": "HELPER MEKANIK",
+            "bank_name": "BSI",
+            "bank_account_masked": "******0737",
+            "bank_holder_name": "HAFIFAH ANISSA",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 18,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "M. FADLI HABIBI",
+            "employment_type": "BULANAN",
+            "position": "ADMIN LOGISTIK",
+            "bank_name": "BCA",
+            "bank_account_masked": "******1150",
+            "bank_holder_name": "M. Fadli Habibi",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 19,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "JULIADI BARUTU",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "BNI",
+            "bank_account_masked": "******0236",
+            "bank_holder_name": "juliadi barutu",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 20,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "DISMA YUDHA PRANATA",
+            "employment_type": "HARIAN",
+            "position": "HELPER MEKANIK",
+            "bank_name": "BRI",
+            "bank_account_masked": "***********2532",
+            "bank_holder_name": "Disma Yudha Pranata",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 21,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "ADITYA",
+            "employment_type": "HARIAN",
+            "position": "Mekanik Harian",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********8544",
+            "bank_holder_name": "Aditia Saputra Sagala",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 22,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "SUNARDI",
+            "employment_type": "HARIAN",
+            "position": "Mekanik Harian",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********1116",
+            "bank_holder_name": "SUNARDI SAPUTRA",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 23,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "RIZKY",
+            "employment_type": "HARIAN",
+            "position": "Magang",
+            "bank_name": "",
+            "bank_account_masked": "",
+            "bank_holder_name": "",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_ACCOUNT_BLANK"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 24,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "FAREN",
+            "employment_type": "HARIAN",
+            "position": "Magang",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********9898",
+            "bank_holder_name": "FARREND DEVA SULAIMAN",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 25,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "JIMMIWAN PUTRA",
+            "employment_type": "BULANAN",
+            "position": "MEKANIK",
+            "bank_name": "",
+            "bank_account_masked": "",
+            "bank_holder_name": "",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_ACCOUNT_BLANK"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 26,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "SAGRI",
+            "employment_type": "BULANAN",
+            "position": "HELPER MEKANIK",
+            "bank_name": "",
+            "bank_account_masked": "",
+            "bank_holder_name": "",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_ACCOUNT_BLANK"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 27,
+            "department": "EQUIPMENT",
+            "employee_id": "0",
+            "employee_name": "RIFKI",
+            "employment_type": "HARIAN",
+            "position": "HELPER MEKANIK HARIAN",
+            "bank_name": "",
+            "bank_account_masked": "",
+            "bank_holder_name": "",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_ACCOUNT_BLANK"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 31,
+            "department": "YARD",
+            "employee_id": "BRA51009",
+            "employee_name": "SAMSUL BAHRI",
+            "employment_type": "BULANAN",
+            "position": "Project Control & Supportting Equipment",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********2921",
+            "bank_holder_name": "Samsul Bahri",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "SHARED_BANK_ACCOUNT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 32,
+            "department": "YARD",
+            "employee_id": "0",
+            "employee_name": "AMIRUDDIN",
+            "employment_type": "HARIAN",
+            "position": "Harian Petugas K3L",
+            "bank_name": "BRI",
+            "bank_account_masked": "***********9536",
+            "bank_holder_name": "Amiruddin",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 33,
+            "department": "YARD",
+            "employee_id": "0",
+            "employee_name": "KUSWANTO",
+            "employment_type": "HARIAN",
+            "position": "Harian Petugas K3L",
+            "bank_name": "BRI",
+            "bank_account_masked": "***********1530",
+            "bank_holder_name": "Kuswanto",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 34,
+            "department": "YARD",
+            "employee_id": "0",
+            "employee_name": "DAVID ARITONANG",
+            "employment_type": "HARIAN",
+            "position": "Harian Flagman",
+            "bank_name": "BCA",
+            "bank_account_masked": "******8452",
+            "bank_holder_name": "Nuranci Astina Br Butar Butar",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 35,
+            "department": "YARD",
+            "employee_id": "0",
+            "employee_name": "TAUFIK HABIBI",
+            "employment_type": "HARIAN",
+            "position": "Harian PK Malam",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********1925",
+            "bank_holder_name": "Taufik Habibi",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 36,
+            "department": "YARD",
+            "employee_id": "0",
+            "employee_name": "SUJONO",
+            "employment_type": "BULANAN",
+            "position": "Humas",
+            "bank_name": "BNI",
+            "bank_account_masked": "******3274",
+            "bank_holder_name": "SUJONO",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 37,
+            "department": "YARD",
+            "employee_id": "0",
+            "employee_name": "MUHAMMAD NURDIN",
+            "employment_type": "BULANAN",
+            "position": "Humas",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********4066",
+            "bank_holder_name": "SUMARTIK",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [
+                "ID_ZERO",
+                "BANK_HOLDER_NAME_DIFFERENT"
+            ],
+            "audit_status": "NEEDS_REVIEW"
+        },
+        {
+            "row_no": 38,
+            "department": "YARD",
+            "employee_id": "BRA51012",
+            "employee_name": "JORLAN SIBATUARA",
+            "employment_type": "BULANAN",
+            "position": "Koor. Security",
+            "bank_name": "BRI",
+            "bank_account_masked": "***********5536",
+            "bank_holder_name": "JORLAN SIBATUARA",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 39,
+            "department": "YARD",
+            "employee_id": "BRA51013",
+            "employee_name": "EDI JAKA SAPUTRA",
+            "employment_type": "BULANAN",
+            "position": "Security",
+            "bank_name": "BCA",
+            "bank_account_masked": "******9723",
+            "bank_holder_name": "EDI JAKA SAPUTRA",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        },
+        {
+            "row_no": 40,
+            "department": "YARD",
+            "employee_id": "BRA51014",
+            "employee_name": "SUDIRMAN HARIANJA",
+            "employment_type": "BULANAN",
+            "position": "Security",
+            "bank_name": "Mandiri",
+            "bank_account_masked": "*********8236",
+            "bank_holder_name": "SUDIRMAN HARIANJA",
+            "jkn_masked": "",
+            "kpj_masked": "",
+            "matched_system_user_id": null,
+            "audit_flags": [],
+            "audit_status": "MATCHED"
+        }
+    ]
+}
