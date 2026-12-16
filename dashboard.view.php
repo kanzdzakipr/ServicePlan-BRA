@@ -2226,7 +2226,7 @@ try {
                                     class="fa-solid fa-truck-ramp-box"></i> Valuasi &amp; Rekon Unit</div>
                             <?php endif; ?>
                             <div class="asset-tab<?= $canViewAssetValuation ? '' : ' active' ?>" id="costTabNavProgress" onclick="switchCostTab('progress', this)"><i
-                                    class="fa-solid fa-chart-line"></i> Monitoring Progress Laba-Rugi (Agu-Okt 2026)</div>
+                                    class="fa-solid fa-chart-line"></i> Monitoring Progress Laba-Rugi (Agu–Nov 2026)</div>
                             <div class="asset-tab" onclick="switchCostTab('lpj', this)"><i
                                     class="fa-solid fa-file-invoice-dollar"></i> LPJ Bulanan Budget vs Realisasi 2026</div>
                             <div class="asset-tab" onclick="switchCostTab('rekap', this)"><i
@@ -2484,6 +2484,133 @@ try {
                                                         <td id="progressLeasingFootSaved" style="text-align:right; color:#0369a1; font-family:var(--font-mono, monospace);">+Rp 0</td>
                                                     </tr>
                                                 </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- B7: Analitik Dual-Basis Keuangan November 2026 (Harga Equipment vs Harga Proyek) -->
+                            <div id="b7DualBasisPanel" class="panel" style="margin-top:18px; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden;">
+                                <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%); padding:12px 16px; border-bottom:1px solid #e2e8f0;">
+                                    <div>
+                                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                            <span style="font-weight:700; font-size:0.96rem; color:#0f172a;"><i class="fa-solid fa-scale-balanced" style="color:#0284c7;"></i> Analitik Dual-Basis Keuangan — November 2026 (Harga Equipment vs Harga Proyek)</span>
+                                            <span id="b7DualValidationBadge" class="badge" style="background:#fef3c7; color:#92400e; font-size:0.72rem; font-weight:700; border:1px solid #fcd34d;">PENDING_CONFIRMATION</span>
+                                        </div>
+                                        <div id="b7DualSourceMeta" style="font-size:0.76rem; color:#475569; margin-top:3px;">
+                                            Memuat data staging dual-basis Nov 2026 (PDF hlm. 161–167)...
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        <button type="button" class="btn btn-xs" id="btnB7ExportCsv" onclick="exportNov2026DualBasisCsv()" style="background:#0f172a; color:#fff; border:none; padding:6px 11px; border-radius:6px; font-size:0.78rem; font-weight:600; cursor:pointer;">
+                                            <i class="fa-solid fa-file-csv"></i> Ekspor CSV Dual-Basis
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="panel-body" style="padding:14px 16px;">
+                                    <!-- 4 Summary Cards -->
+                                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:12px; margin-bottom:14px;">
+                                        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
+                                            <div style="font-size:0.73rem; font-weight:700; text-transform:uppercase; color:#166534;">Basis Harga Equipment</div>
+                                            <div id="b7KpiEqRev" style="font-size:1.15rem; font-weight:800; color:#14532d; margin-top:4px; font-family:var(--font-mono, monospace);">Rp 0</div>
+                                            <div id="b7KpiEqProfit" style="font-size:0.8rem; font-weight:700; color:#15803d; margin-top:2px;">Profit: Rp 0</div>
+                                            <div id="b7KpiEqStandby" style="font-size:0.72rem; color:#475569; margin-top:4px;">Potensi Standby terpisah: Rp 0</div>
+                                        </div>
+                                        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px;">
+                                            <div style="font-size:0.73rem; font-weight:700; text-transform:uppercase; color:#991b1b;">Basis Harga Proyek</div>
+                                            <div id="b7KpiPrRev" style="font-size:1.15rem; font-weight:800; color:#7f1d1d; margin-top:4px; font-family:var(--font-mono, monospace);">Rp 0</div>
+                                            <div id="b7KpiPrProfit" style="font-size:0.8rem; font-weight:700; color:#dc2626; margin-top:2px;">Rugi: Rp 0</div>
+                                            <div style="font-size:0.72rem; color:#475569; margin-top:4px;">Tanpa billing hari standby unit</div>
+                                        </div>
+                                        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px;">
+                                            <div style="font-size:0.73rem; font-weight:700; text-transform:uppercase; color:#1e40af;">Selisih Analitis (Eq − Proyek)</div>
+                                            <div id="b7KpiDiff" style="font-size:1.15rem; font-weight:800; color:#1d4ed8; margin-top:4px; font-family:var(--font-mono, monospace);">Rp 0</div>
+                                            <div style="font-size:0.74rem; color:#334155; margin-top:3px;">Bukan arus kas ganda · Beda tarif &amp; standby</div>
+                                        </div>
+                                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px;">
+                                            <div style="font-size:0.73rem; font-weight:700; text-transform:uppercase; color:#334155;">Pengeluaran Tunggal (Dihitung 1×)</div>
+                                            <div id="b7KpiExp" style="font-size:1.15rem; font-weight:800; color:#0f172a; margin-top:4px; font-family:var(--font-mono, monospace);">Rp 0</div>
+                                            <div id="b7KpiExpSub" style="font-size:0.73rem; color:#475569; margin-top:3px;">5 pos utama · 31 rincian maintenance</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Payroll Reconciliation & Governance Alert -->
+                                    <div id="b7PayrollReconAlert" style="background:#fffbeb; border:1px solid #fde68a; border-left:4px solid #d97706; border-radius:6px; padding:10px 12px; font-size:0.8rem; color:#78350f; margin-bottom:14px;">
+                                        Memuat catatan rekonsiliasi payroll &amp; validasi hlm. 162...
+                                    </div>
+
+                                    <!-- Sub-Tabs for Projects / Expenses / Variances & Validation -->
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+                                        <button type="button" class="btn btn-xs" id="btnB7SubProjects" onclick="switchB7DualSubTab('projects')" style="background:#0284c7; color:#fff; border:1px solid #0284c7; padding:5px 10px; border-radius:5px; font-size:0.78rem; font-weight:600; cursor:pointer;">20 Proyek (Equipment vs Proyek)</button>
+                                        <button type="button" class="btn btn-xs" id="btnB7SubExpenses" onclick="switchB7DualSubTab('expenses')" style="background:#fff; color:#334155; border:1px solid #cbd5e1; padding:5px 10px; border-radius:5px; font-size:0.78rem; font-weight:600; cursor:pointer;">Pengeluaran 1× (5 Pos + 31 Maintenance)</button>
+                                        <button type="button" class="btn btn-xs" id="btnB7SubVariances" onclick="switchB7DualSubTab('variances')" style="background:#fff; color:#334155; border:1px solid #cbd5e1; padding:5px 10px; border-radius:5px; font-size:0.78rem; font-weight:600; cursor:pointer;">9 Deviasi Okt→Nov &amp; Validasi hlm. 162</button>
+                                    </div>
+
+                                    <div id="b7DualSubProjects" class="table-responsive">
+                                        <table class="table" style="margin:0; font-size:0.8rem;">
+                                            <thead>
+                                                <tr style="background:#f8fafc;">
+                                                    <th style="width:42px;">No</th>
+                                                    <th>Nama Proyek (PDF hlm. 165 &amp; 167)</th>
+                                                    <th>Referensi Lokasi / Legacy</th>
+                                                    <th style="text-align:right;">Harga Equipment (Rp)</th>
+                                                    <th style="text-align:right;">Harga Proyek (Rp)</th>
+                                                    <th style="text-align:right;">Selisih Analitis (Rp)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="b7DualProjectsBody">
+                                                <tr><td colspan="6" style="text-align:center; color:#64748b; padding:14px;">Memuat perbandingan 20 proyek...</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div id="b7DualSubExpenses" style="display:none;">
+                                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap:14px;">
+                                            <div class="table-responsive">
+                                                <div style="font-size:0.82rem; font-weight:700; color:#0f172a; margin-bottom:6px;">5 Pos Utama Pengeluaran (Dihitung 1× = Rp 5.585.030.185)</div>
+                                                <table class="table" style="margin:0; font-size:0.8rem;">
+                                                    <thead>
+                                                        <tr style="background:#f8fafc;">
+                                                            <th>Pos Pengeluaran</th>
+                                                            <th style="text-align:right;">Nominal (Rp)</th>
+                                                            <th>Hlm.</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="b7DualTopExpBody"></tbody>
+                                                </table>
+                                            </div>
+                                            <div class="table-responsive" style="max-height:360px; overflow-y:auto;">
+                                                <div style="font-size:0.82rem; font-weight:700; color:#0f172a; margin-bottom:6px;">31 Rincian Maintenance (Subtotal = Rp 1.509.729.107 · Tidak dihitung ganda)</div>
+                                                <table class="table" style="margin:0; font-size:0.78rem;">
+                                                    <thead>
+                                                        <tr style="background:#f8fafc;">
+                                                            <th style="width:36px;">No</th>
+                                                            <th>Pos Maintenance</th>
+                                                            <th style="text-align:right;">Nominal (Rp)</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="b7DualMaintBody"></tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="b7DualSubVariances" style="display:none;">
+                                        <div id="b7DualValidationDetail" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; font-size:0.8rem; margin-bottom:12px;"></div>
+                                        <div class="table-responsive">
+                                            <table class="table" style="margin:0; font-size:0.79rem;">
+                                                <thead>
+                                                    <tr style="background:#f8fafc;">
+                                                        <th style="width:36px;">No</th>
+                                                        <th>Pos Kenaikan (Okt→Nov 2026)</th>
+                                                        <th style="text-align:right;">Okt 2026 (Rp)</th>
+                                                        <th style="text-align:right;">Nov 2026 (Rp)</th>
+                                                        <th style="text-align:right;">Deviasi (Rp)</th>
+                                                        <th>Penjelasan PDF (hlm. 163–164)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="b7DualVarianceBody"></tbody>
                                             </table>
                                         </div>
                                     </div>
@@ -15180,12 +15307,195 @@ try {
                         globalProgressData = json.data;
                         renderProgressMonitoring();
                     }
+                    if (typeof window.loadNov2026DualBasisData === 'function') {
+                        window.loadNov2026DualBasisData(forceReload);
+                    }
                 } catch (err) {
                     console.warn('Gagal memuat progress_summary:', err);
                 } finally {
                     progressDataLoading = false;
                 }
             };
+
+            let globalNov2026DualBasis = null;
+            let nov2026DualBasisLoading = false;
+
+            window.switchB7DualSubTab = function (tab) {
+                const sections = {
+                    projects: ['b7DualSubProjects', 'btnB7SubProjects'],
+                    expenses: ['b7DualSubExpenses', 'btnB7SubExpenses'],
+                    variances: ['b7DualSubVariances', 'btnB7SubVariances']
+                };
+                Object.keys(sections).forEach((k) => {
+                    const secEl = document.getElementById(sections[k][0]);
+                    const btnEl = document.getElementById(sections[k][1]);
+                    const active = k === tab;
+                    if (secEl) secEl.style.display = active ? '' : 'none';
+                    if (btnEl) {
+                        btnEl.style.background = active ? '#0284c7' : '#fff';
+                        btnEl.style.color = active ? '#fff' : '#334155';
+                        btnEl.style.borderColor = active ? '#0284c7' : '#cbd5e1';
+                    }
+                });
+            };
+
+            window.exportNov2026DualBasisCsv = function () {
+                const proj = (typeof window.getActiveProjectFilter === 'function' ? window.getActiveProjectFilter() : (document.getElementById('globalProjectFilter')?.value || '')).trim();
+                const params = new URLSearchParams({ action: 'dual_basis_nov2026', period: '2026-11', format: 'csv' });
+                if (proj && proj.toUpperCase() !== 'ALL') params.set('project', proj);
+                window.location.href = 'api/costs.php?' + params.toString();
+            };
+
+            window.loadNov2026DualBasisData = async function (forceReload = false) {
+                if (nov2026DualBasisLoading && !forceReload) return;
+                nov2026DualBasisLoading = true;
+                try {
+                    const proj = (typeof window.getActiveProjectFilter === 'function' ? window.getActiveProjectFilter() : (document.getElementById('globalProjectFilter')?.value || '')).trim();
+                    const params = new URLSearchParams({ action: 'dual_basis_nov2026', period: '2026-11' });
+                    if (proj && proj.toUpperCase() !== 'ALL') params.set('project', proj);
+                    const res = await fetch('api/costs.php?' + params.toString(), { credentials: 'same-origin', cache: 'no-store' });
+                    const json = await res.json();
+                    if (res.ok && json.status === 'success' && json.data) {
+                        globalNov2026DualBasis = json.data;
+                        renderNov2026DualBasisPanel(json.data);
+                    }
+                } catch (err) {
+                    console.warn('Gagal memuat dual_basis_nov2026:', err);
+                } finally {
+                    nov2026DualBasisLoading = false;
+                }
+            };
+
+            function renderNov2026DualBasisPanel(d) {
+                const panel = document.getElementById('b7DualBasisPanel');
+                if (!panel) return;
+                const fmtRp = (v) => {
+                    const n = Number(v || 0);
+                    return (n < 0 ? '-Rp ' : 'Rp ') + Math.round(Math.abs(n)).toLocaleString('id-ID');
+                };
+                if (!d || !d.available) {
+                    const meta = document.getElementById('b7DualSourceMeta');
+                    if (meta) meta.textContent = (d && d.message) ? d.message : 'Data dual-basis Nov 2026 belum tersedia.';
+                    return;
+                }
+                const eq = (d.bases && d.bases.EQUIPMENT) || {};
+                const pr = (d.bases && d.bases.PROJECT) || {};
+                const comp = d.analytical_comparison || {};
+                const val = d.validation || {};
+                const pay = val.payroll_reconciliation || {};
+                const batchCode = (d.batch && d.batch.batch_code) ? d.batch.batch_code : '-';
+
+                const badgeEl = document.getElementById('b7DualValidationBadge');
+                if (badgeEl) {
+                    const st = val.approval_status || 'PENDING_CONFIRMATION';
+                    badgeEl.textContent = st;
+                    badgeEl.style.background = st === 'APPROVED' ? '#dcfce7' : '#fef3c7';
+                    badgeEl.style.color = st === 'APPROVED' ? '#166534' : '#92400e';
+                }
+                const metaEl = document.getElementById('b7DualSourceMeta');
+                if (metaEl) {
+                    metaEl.textContent = `Periode Progres: ${d.progress_period} · Gaji: ${d.payroll_period} · PDF hlm. ${d.source_pdf_pages} · Batch: ${batchCode}`;
+                }
+
+                const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+                setTxt('b7KpiEqRev', fmtRp(eq.total_revenue_idr));
+                setTxt('b7KpiEqProfit', `Profit: +${fmtRp(eq.net_profit_loss_idr)} (${Number(eq.margin_pct || 0).toFixed(2)}%)`);
+                setTxt('b7KpiEqStandby', `Potensi Standby terpisah: ${fmtRp(comp.standby_potential_revenue_idr)}`);
+                setTxt('b7KpiPrRev', fmtRp(pr.total_revenue_idr));
+                setTxt('b7KpiPrProfit', `Rugi: ${fmtRp(pr.net_profit_loss_idr)} (${Number(pr.margin_pct || 0).toFixed(2)}%)`);
+                setTxt('b7KpiDiff', fmtRp(comp.revenue_diff_equipment_minus_project_idr));
+                setTxt('b7KpiExp', fmtRp(comp.expense_counted_once_idr));
+                setTxt('b7KpiExpSub', `5 pos utama · 31 maintenance (${fmtRp(d.expenses ? d.expenses.maintenance_details_sum_idr : 0)})`);
+
+                const alertEl = document.getElementById('b7PayrollReconAlert');
+                if (alertEl) {
+                    alertEl.innerHTML =
+                        `<strong><i class="fa-solid fa-triangle-exclamation"></i> Catatan Rekonsiliasi &amp; Validasi (hlm. 162–163):</strong> ` +
+                        `Gaji Pekerja PDF <strong>${fmtRp(pay.pdf_amount_idr)}</strong> vs Workbook 7 Des <strong>${fmtRp(pay.workbook_20261207_net_idr)}</strong> ` +
+                        `(selisih <strong>${fmtRp(pay.variance_pdf_minus_workbook_idr)}</strong>, cocok dengan Kasbon ${fmtRp(pay.workbook_20261207_kasbon_idr)} · status <code>${escHtml(pay.reconciliation_status || 'REQUIRES_FINANCE_CONFIRMATION')}</code>). ` +
+                        `Kotak keputusan validasi GM/Direktur pada PDF hlm. 162 masih kosong sehingga dibukukan sebagai <code>${escHtml(val.approval_status || 'PENDING_CONFIRMATION')}</code>.`;
+                }
+
+                const projBody = document.getElementById('b7DualProjectsBody');
+                if (projBody) {
+                    const rows = Array.isArray(d.projects) ? d.projects : [];
+                    let sumEq = 0, sumPr = 0, sumDiff = 0;
+                    const trHtml = rows.map((p) => {
+                        sumEq += Number(p.equipment_revenue_idr || 0);
+                        sumPr += Number(p.project_revenue_idr || 0);
+                        sumDiff += Number(p.analytical_diff_idr || 0);
+                        const refLabel = p.matched_location_name
+                            ? `<span class="badge" style="background:#dcfce7; color:#166534; font-size:0.7rem;">Lokasi: ${escHtml(p.matched_location_name)}</span>`
+                            : (p.matched_legacy_project_name
+                                ? `<span class="badge" style="background:#e0f2fe; color:#075985; font-size:0.7rem;">Legacy: ${escHtml(p.matched_legacy_project_name)}</span>`
+                                : `<span style="color:#94a3b8; font-size:0.72rem;">Eksternal / Non-aktif</span>`);
+                        return `<tr>
+                            <td>${p.project_no}</td>
+                            <td style="font-weight:600;">${escHtml(p.project_name)}</td>
+                            <td>${refLabel}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">${fmtRp(p.equipment_revenue_idr)}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace);">${fmtRp(p.project_revenue_idr)}</td>
+                            <td style="text-align:right; font-family:var(--font-mono, monospace); color:${Number(p.analytical_diff_idr) > 0 ? '#1d4ed8' : '#64748b'}; font-weight:${Number(p.analytical_diff_idr) > 0 ? '700' : '400'};">${fmtRp(p.analytical_diff_idr)}</td>
+                        </tr>`;
+                    }).join('');
+                    projBody.innerHTML = trHtml + `<tr style="background:#f1f5f9; font-weight:700;">
+                        <td colspan="3">TOTAL PENDAPATAN (${rows.length} PROYEK)</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:#166534;">${fmtRp(sumEq)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:#991b1b;">${fmtRp(sumPr)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:#1d4ed8;">${fmtRp(sumDiff)}</td>
+                    </tr>`;
+                }
+
+                const topExpBody = document.getElementById('b7DualTopExpBody');
+                if (topExpBody) {
+                    const topRows = (d.expenses && d.expenses.top_level) || [];
+                    topExpBody.innerHTML = topRows.map((e) => `<tr>
+                        <td><div style="font-weight:600;">${escHtml(e.item_name)}</div><div style="font-size:0.72rem; color:#64748b;">${escHtml(e.notes || '')}</div></td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); font-weight:600;">${fmtRp(e.amount_idr)}</td>
+                        <td>hlm. ${e.source_pdf_page}</td>
+                    </tr>`).join('') + `<tr style="background:#f1f5f9; font-weight:700;">
+                        <td>TOTAL PENGELUARAN (DIHITUNG 1×)</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">${fmtRp(d.expenses ? d.expenses.single_counted_total_idr : 0)}</td>
+                        <td>163,165</td>
+                    </tr>`;
+                }
+
+                const maintBody = document.getElementById('b7DualMaintBody');
+                if (maintBody) {
+                    const mRows = (d.expenses && d.expenses.maintenance_details) || [];
+                    maintBody.innerHTML = mRows.map((m) => `<tr>
+                        <td>${m.line_no}</td>
+                        <td>${escHtml(m.item_name)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">${fmtRp(m.amount_idr)}</td>
+                    </tr>`).join('') + `<tr style="background:#f1f5f9; font-weight:700;">
+                        <td colspan="2">SUBTOTAL 31 POS MAINTENANCE</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">${fmtRp(d.expenses ? d.expenses.maintenance_details_sum_idr : 0)}</td>
+                    </tr>`;
+                }
+
+                const valDetail = document.getElementById('b7DualValidationDetail');
+                if (valDetail) {
+                    const reasons = Array.isArray(val.difference_reasons) ? val.difference_reasons : [];
+                    const reasonsHtml = reasons.map((r, i) => `<div><strong>${i + 1}. ${escHtml(r.title)}:</strong> ${escHtml(r.description)}</div>`).join('');
+                    valDetail.innerHTML =
+                        `<div style="margin-bottom:6px;"><strong>Lembar Validasi hlm. 162:</strong> Disusun oleh <strong>${escHtml(val.prepared_by || '-')}</strong> (${escHtml(val.prepared_date || '-')}) · Direktur Utama: <strong>${escHtml(val.director_name || '-')}</strong> · GM Asset &amp; Equipment: <strong>${escHtml(val.gm_name || '-')}</strong></div>` +
+                        `<div style="margin-bottom:6px; color:#92400e;"><strong>Catatan GM:</strong> ${escHtml(val.gm_notes || '-')}</div>` +
+                        `<div><strong>Alasan Selisih Pendapatan Equipment vs Proyek (hlm. 167):</strong>${reasonsHtml}</div>`;
+                }
+
+                const varBody = document.getElementById('b7DualVarianceBody');
+                if (varBody) {
+                    const vRows = (d.expenses && d.expenses.variance_notes_oct_to_nov) || [];
+                    varBody.innerHTML = vRows.map((v) => `<tr>
+                        <td>${v.line_no}</td>
+                        <td style="font-weight:600;">${escHtml(v.item_name)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">${fmtRp(v.prev_month_amount_idr)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace);">${fmtRp(v.amount_idr)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono, monospace); color:#dc2626; font-weight:700;">+${fmtRp(v.mom_diff_idr)}</td>
+                        <td style="font-size:0.75rem; color:#475569;">${escHtml(v.notes || '')}</td>
+                    </tr>`).join('');
+                }
+            }
 
             // Dynamic Finance Panels (Ranking Biaya per Alat, Sewa Alat Eksternal, Perbandingan Vendor)
             let globalFleetRekap = {

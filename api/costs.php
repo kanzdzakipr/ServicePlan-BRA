@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once 'db.php';
 require_once dirname(__DIR__) . '/core/CostLedger.php';
 require_once dirname(__DIR__) . '/core/ExportService.php';
+require_once dirname(__DIR__) . '/core/FinanceDualBasisService.php';
 
 $db = Database::getInstance();
 CostLedger::ensureTables($db);
@@ -16,8 +17,11 @@ if (!defined('API_SKIP_ROUTING')) {
     $currentUser = api_current_user();
     if ($method === 'GET') {
         $actionCheck = isset($_GET['action']) ? trim((string)$_GET['action']) : '';
-        if ($actionCheck === 'progress_summary') {
-            if (!api_has_permission('cost.read') && !api_has_permission('dashboard.read')) {
+        if ($actionCheck === 'progress_summary' || $actionCheck === 'dual_basis_nov2026') {
+            $isCsvExport = $actionCheck === 'dual_basis_nov2026' && strtolower(trim((string) ($_GET['format'] ?? ''))) === 'csv';
+            if ($isCsvExport) {
+                api_require_permission('cost.read');
+            } elseif (!api_has_permission('cost.read') && !api_has_permission('dashboard.read')) {
                 api_require_permission('cost.read');
             }
         } else {
@@ -137,6 +141,8 @@ if (!defined('API_SKIP_ROUTING')) {
                 'status' => 'success',
                 'data' => [
                     'source' => 'database:finance_progress_monthly',
+                    'priceBasis' => 'EQUIPMENT',
+                    'priceBasisNote' => 'Tabel legacy finance_progress_* memakai 1 basis (EQUIPMENT). Gunakan action=dual_basis_nov2026 untuk perbandingan Harga Equipment vs Harga Proyek.',
                     'contractsCount' => $contractCount,
                     'ratesCount' => $rateCount,
                     'revenueAgu' => $revAgu,
@@ -197,6 +203,49 @@ if (!defined('API_SKIP_ROUTING')) {
                         'overduePlans' => (int) ($pmAgg['overdue_plans'] ?? 0),
                     ],
                 ],
+            ]);
+        }
+
+        if ($action === 'dual_basis_nov2026') {
+            $periodMonth = trim((string) ($_GET['period'] ?? FinanceDualBasisService::PERIOD_MONTH));
+            if (!preg_match('/^\d{4}-\d{2}$/', $periodMonth)) {
+                $periodMonth = FinanceDualBasisService::PERIOD_MONTH;
+            }
+            $projectFilter = trim((string) ($_GET['project'] ?? ''));
+            $report = FinanceDualBasisService::getDualBasisReport($db, $periodMonth, $projectFilter);
+            $format = strtolower(trim((string) ($_GET['format'] ?? 'json')));
+            if ($format === 'csv') {
+                if (empty($report['available'])) {
+                    api_json_response(404, ['status' => 'error', 'message' => 'Data dual-basis belum tersedia untuk diekspor.']);
+                }
+                try {
+                    $auditStmt = $db->prepare(
+                        "INSERT INTO user_audit_trail (action, actor_user_id, actor_username, details_json, created_at)
+                         VALUES ('FINANCE_DUAL_BASIS_EXPORT', :actor_id, :actor_user, :details, NOW())"
+                    );
+                    $auditStmt->execute([
+                        ':actor_id' => $currentUser['id'] ?? null,
+                        ':actor_user' => $currentUser['username'] ?? 'system',
+                        ':details' => json_encode([
+                            'period_month' => $periodMonth,
+                            'project_filter' => $projectFilter ?: 'ALL',
+                            'batch_code' => $report['batch']['batch_code'] ?? null,
+                        ], JSON_UNESCAPED_UNICODE),
+                    ]);
+                } catch (Throwable $e) {
+                    error_log('Dual-basis export audit failed: ' . $e->getMessage());
+                }
+                $csv = FinanceDualBasisService::formatCsv($report);
+                header('Content-Type: text/csv; charset=utf-8');
+                header('Content-Disposition: attachment; filename="finance_dual_basis_' . $periodMonth . '.csv"');
+                header('Cache-Control: no-store');
+                echo $csv;
+                exit;
+            }
+
+            api_json_response(200, [
+                'status' => 'success',
+                'data' => $report,
             ]);
         }
 
