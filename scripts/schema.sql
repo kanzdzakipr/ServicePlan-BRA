@@ -1359,7 +1359,7 @@ INSERT INTO `locations` (`location_id`, `location_name`, `location_type`, `regio
 -- 3. SEED USERS & TEAM PERSONNEL
 INSERT INTO `users` (`user_id`, `username`, `password_hash`, `full_name`, `role_id`, `assigned_location_id`) VALUES
 (1, 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Administrator Utama', 1, 4),
-(2, 'dany_agung', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dany Agung (Head of Equipment)', 2, 4),
+(2, 'dany_agung', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dany Agung (HE DT)', 2, 4),
 (3, 'maintenance_planner', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Maintenance Planner', 3, 4),
 (4, 'rahmad_k', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rahmad K (Mekanik Senior)', 4, 4),
 (5, 'mekanik', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Mekanik Junior / Helper', 5, 4),
@@ -1370,9 +1370,9 @@ INSERT INTO `users` (`user_id`, `username`, `password_hash`, `full_name`, `role_
 (10, 'rezeki_siregar', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rezeki Siregar (Mekanik)', 4, 3),
 (11, 'suwardi', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Suwardi (Mekanik Welding)', 6, 4),
 (12, 'safety', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Inspector K3L / Safety', 7, 4),
-(13, 'guswan_arizal', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Guswan Arizal (Logistic Head)', 8, 4),
+(13, 'guswan_erizal', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Guswan Erizal (Logistik)', 8, 4),
 (14, 'rani_simanungkalit', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Rani Simanungkalit (HRD)', 9, 4),
-(15, 'widya_apriani', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Widya Apriani (Asset Manager)', 10, 4),
+(15, 'widya_apriani', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Widya Apriani S.T,M.T (GM Asset Management)', 10, 4),
 (16, 'm_fajar_dc', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'M. Fajar DC (Inspector K3L)', 7, 6);
 
 -- 3.1 SEED MULTI-USER ROLE ASSIGNMENTS (Junction Many-to-Many Mapping)

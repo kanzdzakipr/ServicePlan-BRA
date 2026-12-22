@@ -18,6 +18,7 @@ if (!in_array($alias, ['WO', 'JO'], true)) {
 api_require_work_order_access($db, $woId);
 
 require_once dirname(__DIR__) . '/core/MechanicOfflineService.php';
+require_once dirname(__DIR__) . '/core/DocumentPrintHeader2027.php';
 $stmt = $db->prepare('SELECT w.*, a.asset_code, a.make_model AS asset_name, u_sup.full_name AS verification_supervisor_name FROM work_orders w INNER JOIN assets a ON a.asset_id = w.asset_id LEFT JOIN users u_sup ON u_sup.user_id = w.verification_supervisor_id WHERE w.wo_id = :id LIMIT 1');
 $stmt->execute([':id' => $woId]);
 $wo = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -70,9 +71,9 @@ header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 ?>
 <!doctype html><html lang="id"><head><meta charset="utf-8"><title><?= $esc($title . ' ' . $woId) ?></title>
-<style>body{font:14px Arial,sans-serif;max-width:900px;margin:32px auto;color:#172033}h1{margin-bottom:4px}small{color:#536278}table{border-collapse:collapse;width:100%;margin-top:24px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;vertical-align:top;white-space:pre-wrap}th{width:220px;background:#f1f5f9}.photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:20px}.photo-card{border:1px solid #cbd5e1;border-radius:8px;padding:10px}.photo-card img{max-width:100%;max-height:240px;display:block;margin-top:8px}.toolbar{text-align:right}@media print{.toolbar{display:none}body{margin:0}}</style></head><body>
+<style>body{font:13px Arial,sans-serif;max-width:960px;margin:24px auto;color:#172033}h1{margin-bottom:4px}small{color:#536278}table{border-collapse:collapse;width:100%;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left;vertical-align:top;white-space:pre-wrap}th{width:220px;background:#f1f5f9}.photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}.photo-card{border:1px solid #cbd5e1;border-radius:8px;padding:10px}.photo-card img{max-width:100%;max-height:240px;display:block;margin-top:8px}.toolbar{text-align:right;margin-bottom:10px}@media print{.toolbar{display:none}body{margin:0}}<?= DocumentPrintHeader2027::css() ?></style></head><body>
 <div class="toolbar"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
-<h1><?= $esc($title) ?></h1><small>Alias <?= $esc($alias) ?> dari record WO yang sama. ID database: <?= $esc($woId) ?></small>
+<?= DocumentPrintHeader2027::renderHeader($title, 'Alias ' . $alias . ' dari record WO yang sama • ID Database: ' . $woId, $woId) ?>
 <table><?php foreach ($fields as $label => $value): ?><tr><th><?= $esc($label) ?></th><td><?= $esc($value === null || $value === '' ? '-' : $value) ?></td></tr><?php endforeach; ?></table>
 <?php $hasAnyPhoto = array_filter($stagePhotos); if ($hasAnyPhoto): ?>
 <h2>Dokumentasi Foto Tahapan (Sebelum / Selama / Sesudah)</h2>
@@ -82,4 +83,6 @@ header('X-Content-Type-Options: nosniff');
 <?php endforeach; ?>
 </div>
 <?php endif; ?>
+<?= DocumentPrintHeader2027::renderSignOffMatrix(stripos((string) ($wo['maintenance_type'] ?? ''), 'weld') !== false ? 'k3_fabrication' : 'wo_pm_welding', (string) ($wo['lead_mechanic'] ?: ($wo['assigned_mechanic'] ?: 'Mekanik / Welder'))) ?>
+<?= DocumentPrintHeader2027::renderDistributionFooter() ?>
 </body></html>

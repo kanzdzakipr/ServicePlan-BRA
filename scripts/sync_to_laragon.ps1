@@ -358,6 +358,14 @@ if (-not $ImportDatabase) {
             Write-Host "B22 7 technical bugs SQL migration verified." -ForegroundColor Green
         }
 
+        $b0Sop2027Sql = Join-Path $srcDir 'scripts\migrate_b0_sop_wo_2027_personnel_roles.sql'
+        if (Test-Path $b0Sop2027Sql) {
+            $mysqlB0SopPath = $b0Sop2027Sql.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB0SopPath"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B0 Revisi SOP WO 2027 gagal.' }
+            Write-Host "B0 Revisi SOP WO 2027 personnel & roles migration verified." -ForegroundColor Green
+        }
+
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
         if ($phpExe -and (Test-Path $materialSyncScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword

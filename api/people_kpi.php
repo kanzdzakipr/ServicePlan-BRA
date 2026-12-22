@@ -200,7 +200,7 @@ if ($method === 'GET') {
                 $r['status'] = 'DRAFT';
                 $r['version'] = 1;
                 $r['evaluated_user_id'] = 2; // Dany Agung
-                $r['evaluated_user_name'] = 'Dany Agung (Head of Equipment)';
+                $r['evaluated_user_name'] = 'Dany Agung (HE DT)';
                 $r['approved_by_name'] = null;
                 $r['approved_at'] = null;
                 $r['approval_notes'] = null;
@@ -266,7 +266,7 @@ if ($method === 'GET') {
         $assessorUserId = null;
         $assessorName = null;
         $evaluatedUserId = 2;
-        $evaluatedName = 'Dany Agung (Head of Equipment)';
+        $evaluatedName = 'Dany Agung (HE DT)';
 
         foreach ($rows as $r) {
             $totalScore += (int) $r['score_val'];
