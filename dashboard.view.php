@@ -1040,6 +1040,7 @@ try {
                         <button type="button" onclick="evaluateB3Warnings()" class="btn-benchmark-tool" style="height:34px; padding:0 12px;"><i class="fa-solid fa-triangle-exclamation tool-icon-warning"></i> Evaluasi Warning</button>
                         <button type="button" onclick="openB8ExecutiveExportModal()" class="btn-benchmark-tool" style="height:34px; padding:0 12px;"><i class="fa-solid fa-file-excel tool-icon-success"></i> Laporan &amp; Ekspor</button>
                         <button type="button" onclick="openB9TrialGoLiveModal()" class="btn-benchmark-tool" style="height:34px; padding:0 12px;"><i class="fa-solid fa-rocket tool-icon-primary"></i> Trial &amp; Go-Live</button>
+                        <button type="button" onclick="openSop2027Modal()" class="btn-benchmark-tool" style="height:34px; padding:0 12px; border-color:#0284c7; color:#0369a1; font-weight:700;" title="SOP WO 2027 (DA.049): Penomoran JO, K3 Gate RFU, PM Hino/CHK-CR, Re-Greasing 40 Nipple &amp; LHM"><i class="fa-solid fa-shield-halved"></i> SOP WO 2027</button>
                         <button type="button" onclick="loadB3ViewMonitor()" class="btn-benchmark-tool" style="height:34px; width:34px; padding:0; justify-content:center;" title="Muat ulang data monitor harian"><i class="fa-solid fa-rotate"></i></button>
                     </div>
                 </div>
@@ -21167,6 +21168,389 @@ try {
                     }
                 };
             })();
+        </script>
+        <!-- Modal Operasional Revisi SOP WO 2027 (DA.049 / EQP-BRA / XII / 2026) -->
+        <div id="sop2027Modal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10095; align-items:center; justify-content:center; padding:12px;">
+            <div style="background:#fff; border-radius:12px; width:100%; max-width:1120px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.28); overflow:hidden;">
+                <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f0f9ff;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#0c4a6e;"><i class="fa-solid fa-shield-halved"></i> Revisi SOP WO 2027 (DA.049 — Efektif 1 Januari 2027)</h3>
+                        <small style="color:#0369a1;">Penomoran JO/WO, Kontrol K3 Gate RFU, PM Hino / CHK-CR (6 Silinder), Re-Greasing 40 Nipple &amp; LHM Harian.</small>
+                    </div>
+                    <button type="button" onclick="closeSop2027Modal()" style="border:none; background:none; font-size:1.25rem; color:#0c4a6e; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+                    <div id="sop27Feedback" style="display:none; padding:8px 12px; border-radius:8px; font-size:0.8rem; font-weight:600;"></div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                        <button type="button" id="sop27TabBtnWo" onclick="switchSop27Tab('wo')" class="btn btn-sm btn-primary" style="font-size:0.78rem;">1. WO/JO &amp; K3 Gate (RFU)</button>
+                        <button type="button" id="sop27TabBtnPm" onclick="switchSop27Tab('pm')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.78rem;">2. PM Hino &amp; CHK-CR</button>
+                        <button type="button" id="sop27TabBtnRg" onclick="switchSop27Tab('rg')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.78rem;">3. Re-Greasing (40 Nipple)</button>
+                        <button type="button" id="sop27TabBtnLhm" onclick="switchSop27Tab('lhm')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; font-size:0.78rem;">4. LHM Harian &amp; Eskalasi</button>
+                    </div>
+
+                    <!-- TAB 1: WO/JO & K3 GATE -->
+                    <form id="sop27PanelWo" onsubmit="saveSop27WoForm(event)" style="display:flex; flex-direction:column; gap:10px; font-size:0.8rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; background:#f8fafc; padding:10px; border:1px solid #e2e8f0; border-radius:8px;">
+                            <div>
+                                <label style="font-weight:600; font-size:0.72rem;">WO ID</label>
+                                <div style="display:flex; gap:4px;">
+                                    <input type="text" id="sop27WoId" required placeholder="WO-..." style="flex:1; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                    <button type="button" onclick="loadSop27WoDetails()" class="btn btn-sm" style="border:1px solid #cbd5e1; background:#fff; padding:4px 8px;">Muat</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-weight:600; font-size:0.72rem;">Tipe Dokumen WO/JO</label>
+                                <select id="sop27DocType" onchange="toggleSop27DocSections()" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;">
+                                    <option value="WO-MECH-E4">WO-MECH-E4 (Mekanik Euro 4)</option>
+                                    <option value="JO-PM SERVICE">JO-PM SERVICE</option>
+                                    <option value="JO-WELDING">JO-WELDING (Hot Work)</option>
+                                    <option value="LPM-HINO">LPM-HINO (3 Foto GPS)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-weight:600; font-size:0.72rem;">No. Dokumen Resmi</label>
+                                <div style="display:flex; gap:4px;">
+                                    <input type="text" id="sop27DocNumber" placeholder="Auto jika kosong" style="flex:1; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                    <button type="button" onclick="generateSop27DocNumber()" class="btn btn-sm" style="border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; padding:4px 7px;">Auto</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-weight:600; font-size:0.72rem;">No. Ref. PTW</label>
+                                <input type="text" id="sop27Ptw" placeholder="PTW-CW / PTW-HW" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            </div>
+                            <div>
+                                <label style="font-weight:600; font-size:0.72rem;">No. MR / GI Gudang</label>
+                                <input type="text" id="sop27MrGi" placeholder="GI-2027-..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            </div>
+                            <div>
+                                <label style="font-weight:600; font-size:0.72rem;">Status Akhir Unit</label>
+                                <select id="sop27FinalStatus" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px; font-weight:700;">
+                                    <option value="">-- Belum Ditutup --</option>
+                                    <option value="RFU">RFU (Ready for Use)</option>
+                                    <option value="WP">WP (Waiting Parts)</option>
+                                    <option value="BD">BD (Breakdown - Dilarang Hauling)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+                            <div><label style="font-size:0.72rem; font-weight:600;">Jam Mulai (HH:MM)</label><input type="time" id="sop27StartTime" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">Jam Selesai (HH:MM)</label><input type="time" id="sop27EndTime" style="width:100%; padding:5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div style="display:flex; align-items:flex-end; padding-bottom:6px;"><label style="display:flex; align-items:center; gap:5px; font-weight:600;"><input type="checkbox" id="sop27NextShift"> Lanjut Shift Berikutnya</label></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">Kode DTC Sebelum</label><input type="text" id="sop27DtcBefore" placeholder="mis. P0087" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div style="display:flex; align-items:flex-end; padding-bottom:6px;"><label style="display:flex; align-items:center; gap:5px; font-weight:600;"><input type="checkbox" id="sop27DtcCleared"> DTC Cleared</label></div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                            <div><label style="font-size:0.72rem; font-weight:600;">Foto Sebelum (URL/Path)</label><input type="text" id="sop27BeforePhoto" placeholder="uploads/work_orders/..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">Foto Sesudah (URL/Path)</label><input type="text" id="sop27AfterPhoto" placeholder="uploads/work_orders/..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                        </div>
+
+                        <div id="sop27LpmPhotosWrap" style="display:none; padding:10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;">
+                            <div style="font-weight:700; color:#1e40af; margin-bottom:6px;">3 Slot Foto Wajib LPM-HINO (Timestamp &amp; GPS)</div>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
+                                <input type="text" id="sop27LpmFront" placeholder="1. Tampak Depan &amp; Pelat Nomor" style="padding:5px 8px; border:1px solid #93c5fd; border-radius:6px;">
+                                <input type="text" id="sop27LpmDash" placeholder="2. Panel Dashboard (KM/HM)" style="padding:5px 8px; border:1px solid #93c5fd; border-radius:6px;">
+                                <input type="text" id="sop27LpmParts" placeholder="3. Part Bekas &amp; Baru (HGP)" style="padding:5px 8px; border:1px solid #93c5fd; border-radius:6px;">
+                            </div>
+                            <label style="display:inline-flex; align-items:center; gap:6px; margin-top:6px; font-weight:600;"><input type="checkbox" id="sop27LpmGps"> Konfirmasi foto memiliki Timestamp &amp; GPS</label>
+                        </div>
+
+                        <div style="padding:10px; background:#fefce8; border:1px solid #fde047; border-radius:8px;">
+                            <div style="font-weight:700; color:#854d0e; margin-bottom:6px;">Checklist Kontrol K3 (Wajib Sebelum Status RFU)</div>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:6px;">
+                                <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="sop27K3Chock"> Wheel Chock (2 buah) &amp; LOTO</label>
+                                <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="sop27K3ReqProp"> Pekerjaan melibatkan bak/hoist (Wajib Body Prop)</label>
+                                <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="sop27K3Prop"> Body Prop terpasang</label>
+                                <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="sop27K3B3"> Kebersihan sisa B3 / housekeeping selesai</label>
+                                <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="sop27K3Func"> Uji fungsi, cek kebocoran &amp; no DTC aktif</label>
+                                <label style="display:flex; gap:6px; align-items:center; color:#9a3412;"><input type="checkbox" id="sop27K3Bat"> [Welding] Kabel aki (+/-) &amp; ECU/ECM dilepas</label>
+                                <label style="display:flex; gap:6px; align-items:center; color:#9a3412;"><input type="checkbox" id="sop27K3Apar"> [Welding] APAR siaga &amp; area bebas oli</label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="font-size:0.72rem; font-weight:600;">Temuan Non-Kritis / Backlog (BL)</label>
+                            <textarea id="sop27Backlog" rows="2" placeholder="Catat temuan non-kritis untuk jadwal PM berikutnya..." style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;"></textarea>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                            <button type="button" onclick="openSop27PrintPreview()" class="btn btn-sm" style="border:1px solid #cbd5e1; background:#fff; color:#334155;"><i class="fa-solid fa-print"></i> Cetak Dokumen Dual-Logo</button>
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan SOP WO 2027</button>
+                        </div>
+                    </form>
+
+                    <!-- TAB 2: PM HINO & COMMON RAIL (CHK-CR) -->
+                    <form id="sop27PanelPm" onsubmit="saveSop27PmForm(event)" style="display:none; flex-direction:column; gap:10px; font-size:0.8rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+                            <div><label style="font-size:0.72rem; font-weight:600;">ID Unit (Hino FM 280 JD)</label><input type="text" id="sop27PmAssetId" required placeholder="DT-..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">Interval PM</label>
+                                <select id="sop27PmInterval" style="width:100%; padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;">
+                                    <option value="5K_HEAVY">5.000–7.500 km (Berat)</option>
+                                    <option value="PM_A">PM-A (10K/30K/50K/70K)</option>
+                                    <option value="PM_B">PM-B (20K/60K)</option>
+                                    <option value="PM_C">PM-C (40K — Batas Garansi)</option>
+                                    <option value="PM_D">PM-D (80K — Besar)</option>
+                                </select>
+                            </div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">KM / HM Aktual</label><input type="number" step="0.1" id="sop27PmOdo" value="0" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                        </div>
+                        <div style="padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                            <div style="font-weight:700; margin-bottom:6px;">Referensi Part Standar HGP/OEM:</div>
+                            <div id="sop27HinoPartsRef" style="font-size:0.74rem; color:#475569;">Memuat...</div>
+                        </div>
+                        <div style="padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                            <div style="font-weight:700; margin-bottom:6px;">Nilai Koreksi Injektor 6 Silinder (mm³/st — Batas ±5,0)</div>
+                            <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;">
+                                <div><label style="font-size:0.7rem;">Cyl 1</label><input type="number" step="0.1" id="sop27Cyl1" value="0" style="width:100%; padding:4px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                                <div><label style="font-size:0.7rem;">Cyl 2</label><input type="number" step="0.1" id="sop27Cyl2" value="0" style="width:100%; padding:4px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                                <div><label style="font-size:0.7rem;">Cyl 3</label><input type="number" step="0.1" id="sop27Cyl3" value="0" style="width:100%; padding:4px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                                <div><label style="font-size:0.7rem;">Cyl 4</label><input type="number" step="0.1" id="sop27Cyl4" value="0" style="width:100%; padding:4px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                                <div><label style="font-size:0.7rem;">Cyl 5</label><input type="number" step="0.1" id="sop27Cyl5" value="0" style="width:100%; padding:4px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                                <div><label style="font-size:0.7rem;">Cyl 6</label><input type="number" step="0.1" id="sop27Cyl6" value="0" style="width:100%; padding:4px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Checklist PM &amp; CHK-CR</button>
+                        </div>
+                    </form>
+
+                    <!-- TAB 3: RE-GREASING (FRM-RG) -->
+                    <form id="sop27PanelRg" onsubmit="saveSop27RgForm(event)" style="display:none; flex-direction:column; gap:10px; font-size:0.8rem;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
+                            <div><label style="font-size:0.72rem; font-weight:600;">ID Unit</label><input type="text" id="sop27RgAssetId" required placeholder="DT-..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">Total Grease EP2 NLGI 2 (Kg)</label><input type="number" step="0.1" id="sop27RgKg" value="1.5" style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">No. MR-GI</label><input type="text" id="sop27RgMrGi" placeholder="GI-RG-..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">Foto Sebelum (Wajib)</label><input type="text" id="sop27RgBefore" placeholder="uploads/work_orders/..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                            <div><label style="font-size:0.72rem; font-weight:600;">Foto Sesudah (Wajib)</label><input type="text" id="sop27RgAfter" placeholder="uploads/work_orders/..." style="width:100%; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                        </div>
+                        <label style="display:inline-flex; align-items:center; gap:6px; font-weight:600;"><input type="checkbox" id="sop27RgK3" checked> Kontrol K3 selesai (18 kelompok / 40 nipple standar Hino FM 500 280 JD)</label>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Re-Greasing (FRM-RG)</button>
+                        </div>
+                    </form>
+
+                    <!-- TAB 4: LHM HARIAN & ESKALASI -->
+                    <div id="sop27PanelLhm" style="display:none; flex-direction:column; gap:10px; font-size:0.8rem;">
+                        <div id="sop27LhmReminder" style="padding:8px 12px; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; color:#9a3412; font-weight:600;"></div>
+                        <form onsubmit="saveSop27LhmForm(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                            <input type="text" id="sop27LhmAssetId" required placeholder="ID Unit (DT-...)" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            <select id="sop27LhmCat" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;"><option value="PM">PM</option><option value="CM">CM</option><option value="RG">RG</option><option value="BL">BL</option></select>
+                            <select id="sop27LhmStatus" style="padding:5px 6px; border:1px solid #cbd5e1; border-radius:6px;"><option value="RFU">RFU</option><option value="WP">WP (Eskalasi Logistik)</option><option value="BD">BD</option></select>
+                            <input type="time" id="sop27LhmStart" value="08:00" style="padding:5px; border:1px solid #cbd5e1; border-radius:6px;">
+                            <input type="time" id="sop27LhmEnd" value="12:00" style="padding:5px; border:1px solid #cbd5e1; border-radius:6px;">
+                            <input type="text" id="sop27LhmDesc" required placeholder="Uraian pekerjaan &amp; kode DTC" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                            <button type="submit" class="btn btn-sm btn-primary">Catat FRM-LHM</button>
+                        </form>
+                        <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:0.75rem;">
+                                <thead style="background:#f8fafc; text-align:left;"><tr><th style="padding:6px 8px;">Unit</th><th style="padding:6px 8px;">Kategori</th><th style="padding:6px 8px;">Uraian / DTC</th><th style="padding:6px 8px;">Jam / MH</th><th style="padding:6px 8px;">Status</th></tr></thead>
+                                <tbody id="sop27LhmTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            function showSop27Msg(msg, isErr) {
+                const el = document.getElementById('sop27Feedback');
+                if (!el) return;
+                el.style.display = 'block';
+                el.style.background = isErr ? '#fef2f2' : '#ecfdf5';
+                el.style.color = isErr ? '#b91c1c' : '#065f46';
+                el.style.border = isErr ? '1px solid #fecaca' : '1px solid #a7f3d0';
+                el.textContent = msg;
+            }
+            async function sop27Post(url, payload) {
+                const csrf = window.CSRF_TOKEN || (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+                const res = await fetch(url, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Gagal menyimpan data SOP 2027.');
+                return json;
+            }
+            function openSop2027Modal() {
+                const m = document.getElementById('sop2027Modal');
+                if (m) m.style.display = 'flex';
+                loadSop27MetaAndLhm();
+            }
+            function closeSop2027Modal() {
+                const m = document.getElementById('sop2027Modal');
+                if (m) m.style.display = 'none';
+            }
+            function switchSop27Tab(tab) {
+                const map = { wo: ['sop27PanelWo', 'sop27TabBtnWo', 'flex'], pm: ['sop27PanelPm', 'sop27TabBtnPm', 'flex'], rg: ['sop27PanelRg', 'sop27TabBtnRg', 'flex'], lhm: ['sop27PanelLhm', 'sop27TabBtnLhm', 'flex'] };
+                Object.entries(map).forEach(([k, [pid, bid, disp]]) => {
+                    const p = document.getElementById(pid); const b = document.getElementById(bid);
+                    if (p) p.style.display = k === tab ? disp : 'none';
+                    if (b) { b.className = k === tab ? 'btn btn-sm btn-primary' : 'btn btn-sm'; b.style.background = k === tab ? '' : '#f1f5f9'; b.style.color = k === tab ? '' : '#334155'; }
+                });
+            }
+            function toggleSop27DocSections() {
+                const t = document.getElementById('sop27DocType')?.value;
+                const lpm = document.getElementById('sop27LpmPhotosWrap');
+                if (lpm) lpm.style.display = t === 'LPM-HINO' ? 'block' : 'none';
+            }
+            async function loadSop27MetaAndLhm() {
+                try {
+                    const meta = await fetch('api/sop_2027_forms.php?action=meta', { credentials: 'same-origin' }).then(r => r.json());
+                    const refEl = document.getElementById('sop27HinoPartsRef');
+                    if (refEl && meta.hino_standard_parts) {
+                        refEl.innerHTML = meta.hino_standard_parts.map(p => `<strong>${p.part_number}</strong> (${p.name})`).join(' · ');
+                    }
+                    const remEl = document.getElementById('sop27LhmReminder');
+                    if (remEl && meta.lhm_reminder) {
+                        remEl.textContent = `Target LHM Harian: ${meta.lhm_reminder.lhm_deadline} (30 mnt sebelum pulang ${meta.lhm_reminder.shift_end}) → Eskalasi otomatis ke Samsul Bahri (Adm WS & Planner).`;
+                    }
+                    const lhm = await fetch('api/sop_2027_forms.php?action=lhm_daily', { credentials: 'same-origin' }).then(r => r.json());
+                    const tbody = document.getElementById('sop27LhmTableBody');
+                    if (tbody) {
+                        const rows = lhm.entries || [];
+                        tbody.innerHTML = rows.length ? rows.map(r => `<tr style="border-top:1px solid #e2e8f0;"><td style="padding:6px 8px;"><strong>${escapeHtml(r.asset_id)}</strong></td><td style="padding:6px 8px;">${escapeHtml(r.category)}</td><td style="padding:6px 8px;">${escapeHtml(r.description_and_dtc)}</td><td style="padding:6px 8px;">${escapeHtml(r.work_start_time || '-')}–${escapeHtml(r.work_end_time || '-')} (${r.total_man_hours ?? '-'} MH)</td><td style="padding:6px 8px;"><strong>${escapeHtml(r.final_status)}</strong></td></tr>`).join('') : '<tr><td colspan="5" style="padding:10px; text-align:center; color:#64748b;">Belum ada LHM hari ini.</td></tr>';
+                    }
+                } catch (err) { showSop27Msg(err.message, true); }
+            }
+            async function loadSop27WoDetails() {
+                const woId = document.getElementById('sop27WoId').value.trim();
+                if (!woId) return showSop27Msg('Masukkan WO ID terlebih dahulu.', true);
+                try {
+                    const res = await fetch('api/sop_wo_2027.php?action=wo_details&wo_id=' + encodeURIComponent(woId), { credentials: 'same-origin' });
+                    const json = await res.json();
+                    if (!res.ok || json.status !== 'success') throw new Error(json.message || 'WO tidak ditemukan.');
+                    const d = json.data || {};
+                    document.getElementById('sop27DocType').value = d.wo_doc_type || 'WO-MECH-E4';
+                    document.getElementById('sop27DocNumber').value = d.doc_number_formatted || '';
+                    document.getElementById('sop27Ptw').value = d.ptw_reference_no || '';
+                    document.getElementById('sop27MrGi').value = d.mr_gi_number || '';
+                    document.getElementById('sop27FinalStatus').value = d.unit_final_status || '';
+                    document.getElementById('sop27StartTime').value = d.work_start_time || '';
+                    document.getElementById('sop27EndTime').value = d.work_end_time || '';
+                    document.getElementById('sop27NextShift').checked = Number(d.continue_next_shift) === 1;
+                    document.getElementById('sop27DtcBefore').value = d.dtc_code_before || '';
+                    document.getElementById('sop27DtcCleared').checked = Number(d.dtc_cleared_after) === 1;
+                    document.getElementById('sop27BeforePhoto').value = d.before_photo_url || '';
+                    document.getElementById('sop27AfterPhoto').value = d.after_photo_url || '';
+                    document.getElementById('sop27Backlog').value = d.backlog_findings || '';
+                    const k3 = d.k3_checklist || {};
+                    document.getElementById('sop27K3Chock').checked = !!k3.wheel_chock_loto;
+                    document.getElementById('sop27K3ReqProp').checked = !!k3.requires_body_prop;
+                    document.getElementById('sop27K3Prop').checked = !!k3.body_prop;
+                    document.getElementById('sop27K3B3').checked = !!k3.b3_housekeeping;
+                    document.getElementById('sop27K3Func').checked = !!k3.function_test_no_dtc;
+                    document.getElementById('sop27K3Bat').checked = !!k3.battery_ecu_disconnected;
+                    document.getElementById('sop27K3Apar').checked = !!k3.apar_oil_free;
+                    toggleSop27DocSections();
+                    showSop27Msg(`Data SOP 2027 untuk ${woId} berhasil dimuat.`, false);
+                } catch (err) { showSop27Msg(err.message, true); }
+            }
+            async function generateSop27DocNumber() {
+                try {
+                    const res = await sop27Post('api/sop_wo_2027.php', { action: 'generate_doc_number', wo_doc_type: document.getElementById('sop27DocType').value });
+                    document.getElementById('sop27DocNumber').value = res.doc_number_formatted || '';
+                    showSop27Msg('Nomor dokumen resmi dibuat: ' + (res.doc_number_formatted || ''), false);
+                } catch (err) { showSop27Msg(err.message, true); }
+            }
+            function openSop27PrintPreview() {
+                const woId = document.getElementById('sop27WoId').value.trim();
+                if (!woId) return showSop27Msg('Isi WO ID dulu untuk cetak dokumen.', true);
+                window.open('api/work_order_document.php?id=' + encodeURIComponent(woId), '_blank');
+            }
+            async function saveSop27WoForm(e) {
+                e.preventDefault();
+                try {
+                    const res = await sop27Post('api/sop_wo_2027.php', {
+                        action: 'save_wo_sop',
+                        wo_id: document.getElementById('sop27WoId').value.trim(),
+                        wo_doc_type: document.getElementById('sop27DocType').value,
+                        doc_number_formatted: document.getElementById('sop27DocNumber').value.trim(),
+                        auto_number: true,
+                        ptw_reference_no: document.getElementById('sop27Ptw').value.trim(),
+                        mr_gi_number: document.getElementById('sop27MrGi').value.trim(),
+                        unit_final_status: document.getElementById('sop27FinalStatus').value,
+                        work_start_time: document.getElementById('sop27StartTime').value,
+                        work_end_time: document.getElementById('sop27EndTime').value,
+                        continue_next_shift: document.getElementById('sop27NextShift').checked,
+                        dtc_code_before: document.getElementById('sop27DtcBefore').value.trim(),
+                        dtc_cleared_after: document.getElementById('sop27DtcCleared').checked,
+                        before_photo_url: document.getElementById('sop27BeforePhoto').value.trim(),
+                        after_photo_url: document.getElementById('sop27AfterPhoto').value.trim(),
+                        backlog_findings: document.getElementById('sop27Backlog').value.trim(),
+                        k3_checklist: {
+                            wheel_chock_loto: document.getElementById('sop27K3Chock').checked,
+                            requires_body_prop: document.getElementById('sop27K3ReqProp').checked,
+                            body_prop: document.getElementById('sop27K3Prop').checked,
+                            b3_housekeeping: document.getElementById('sop27K3B3').checked,
+                            function_test_no_dtc: document.getElementById('sop27K3Func').checked,
+                            battery_ecu_disconnected: document.getElementById('sop27K3Bat').checked,
+                            apar_oil_free: document.getElementById('sop27K3Apar').checked
+                        },
+                        lpm_photos: {
+                            front_plate: document.getElementById('sop27LpmFront').value.trim(),
+                            dashboard_km_hm: document.getElementById('sop27LpmDash').value.trim(),
+                            old_new_parts: document.getElementById('sop27LpmParts').value.trim(),
+                            has_timestamp_gps: document.getElementById('sop27LpmGps').checked
+                        }
+                    });
+                    showSop27Msg(`Tersimpan! No: ${res.data.doc_number_formatted || '-'} • MH: ${res.data.total_man_hours ?? '-'} • Status: ${res.data.unit_final_status || '-'}`, false);
+                } catch (err) { showSop27Msg(err.message, true); }
+            }
+            async function saveSop27PmForm(e) {
+                e.preventDefault();
+                try {
+                    const res = await sop27Post('api/sop_2027_forms.php', {
+                        action: 'save_pm_checklist',
+                        asset_id: document.getElementById('sop27PmAssetId').value.trim(),
+                        pm_interval: document.getElementById('sop27PmInterval').value,
+                        odometer_km_hm: Number(document.getElementById('sop27PmOdo').value || 0),
+                        injector_corrections: {
+                            cyl_1: Number(document.getElementById('sop27Cyl1').value || 0),
+                            cyl_2: Number(document.getElementById('sop27Cyl2').value || 0),
+                            cyl_3: Number(document.getElementById('sop27Cyl3').value || 0),
+                            cyl_4: Number(document.getElementById('sop27Cyl4').value || 0),
+                            cyl_5: Number(document.getElementById('sop27Cyl5').value || 0),
+                            cyl_6: Number(document.getElementById('sop27Cyl6').value || 0)
+                        }
+                    });
+                    showSop27Msg(`PM Hino disimpan (${res.data.doc_number}). ${res.data.injector_warning_note}`, !!res.data.injector_warning);
+                } catch (err) { showSop27Msg(err.message, true); }
+            }
+            async function saveSop27RgForm(e) {
+                e.preventDefault();
+                try {
+                    const res = await sop27Post('api/sop_2027_forms.php', {
+                        action: 'save_regreasing',
+                        asset_id: document.getElementById('sop27RgAssetId').value.trim(),
+                        total_grease_kg: Number(document.getElementById('sop27RgKg').value || 0),
+                        mr_gi_number: document.getElementById('sop27RgMrGi').value.trim(),
+                        k3_checked: document.getElementById('sop27RgK3').checked,
+                        before_photo_url: document.getElementById('sop27RgBefore').value.trim(),
+                        after_photo_url: document.getElementById('sop27RgAfter').value.trim()
+                    });
+                    showSop27Msg(`Re-Greasing tersimpan (${res.data.doc_number}): ${res.data.completed_nipples}/${res.data.total_nipples} nipple.`, false);
+                } catch (err) { showSop27Msg(err.message, true); }
+            }
+            async function saveSop27LhmForm(e) {
+                e.preventDefault();
+                try {
+                    const res = await sop27Post('api/sop_2027_forms.php', {
+                        action: 'save_lhm',
+                        asset_id: document.getElementById('sop27LhmAssetId').value.trim(),
+                        category: document.getElementById('sop27LhmCat').value,
+                        final_status: document.getElementById('sop27LhmStatus').value,
+                        work_start_time: document.getElementById('sop27LhmStart').value,
+                        work_end_time: document.getElementById('sop27LhmEnd').value,
+                        description_and_dtc: document.getElementById('sop27LhmDesc').value.trim()
+                    });
+                    document.getElementById('sop27LhmDesc').value = '';
+                    await loadSop27MetaAndLhm();
+                    showSop27Msg(`FRM-LHM tersimpan (${res.data.total_man_hours ?? '-'} MH). Eskalasi ke: ${(res.data.escalation?.target_usernames || []).join(', ')}`, false);
+                } catch (err) { showSop27Msg(err.message, true); }
+            }
         </script>
 <script defer src="scripts/mobile-responsive.js?v=<?= filemtime(__DIR__ . '/scripts/mobile-responsive.js') ?>"></script>
 </body>

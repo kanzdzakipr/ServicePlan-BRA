@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once dirname(__DIR__) . '/core/AuthMiddleware.php';
+require_once dirname(__DIR__) . '/core/DocumentPrintHeader2027.php';
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
     api_json_response(405, ['status' => 'error', 'message' => 'Dokumen hanya dapat dibaca (GET).']);
@@ -248,6 +249,7 @@ header('X-Content-Type-Options: nosniff');
             .section-box { page-break-inside: avoid; }
             .signatures-grid { page-break-inside: avoid; }
         }
+        <?= DocumentPrintHeader2027::css() ?>
     </style>
 </head>
 <body>
@@ -258,17 +260,8 @@ header('X-Content-Type-Options: nosniff');
     </div>
 
     <div class="page-container">
-        <!-- Header Dokumen -->
-        <div class="doc-header">
-            <div class="company-title">
-                <h2>PT BINA REKAYASA ANUGRAH</h2>
-                <p>Heavy Equipment, Fleet Management &amp; Operational Engineering</p>
-            </div>
-            <div class="doc-badge">
-                <div class="doc-name">SURAT JALAN &amp; BAST MUTASI</div>
-                <div class="doc-num"><?= $esc($bastNum) ?></div>
-            </div>
-        </div>
+        <!-- Header Dokumen (Dual-Logo Revisi 01 / 2027) -->
+        <?= DocumentPrintHeader2027::renderHeader('Surat Jalan & BAST Mutasi', 'Heavy Equipment, Fleet Management & Operational Engineering', $bastNum) ?>
 
         <div style="margin-bottom: 18px; color:#334155; font-size: 12.5px;">
             Pada hari ini, tanggal <strong><?= $esc($effectiveDate) ?></strong>, telah disepakati dan dicatatkan perpindahan / mutasi operasional alat berat sebagai berikut:
