@@ -366,6 +366,14 @@ if (-not $ImportDatabase) {
             Write-Host "B0 Revisi SOP WO 2027 personnel & roles migration verified." -ForegroundColor Green
         }
 
+        $b1Sop2027Sql = Join-Path $srcDir 'scripts\migrate_b1_sop_wo_2027_wo_fields.sql'
+        if (Test-Path $b1Sop2027Sql) {
+            $mysqlB1SopPath = $b1Sop2027Sql.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB1SopPath"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B1 Revisi SOP WO 2027 (WO/K3/Foto) gagal.' }
+            Write-Host "B1 Revisi SOP WO 2027 WO/K3/Foto migration verified." -ForegroundColor Green
+        }
+
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
         if ($phpExe -and (Test-Path $materialSyncScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword

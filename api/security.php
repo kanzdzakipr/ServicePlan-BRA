@@ -682,6 +682,7 @@ function api_route_permission(): ?string
         'asset_movement_document.php' => 'assets.read',
         'locations.php' => $readWrite('dashboard.read', 'assets.write'),
         'work_orders.php' => $readWrite('work_orders.read', 'work_orders.write'),
+        'sop_wo_2027.php' => $readWrite('work_orders.read', 'work_orders.write'),
         'mechanic_tasks.php' => $readWrite('work_orders.read', 'work_orders.write'),
         'work_order_document.php' => 'work_orders.read',
         'work_order_support.php' => $readWrite('work_orders.read', 'work_orders.write'),
