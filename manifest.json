@@ -1,0 +1,25 @@
+{
+  "name": "ServicePlan-BRA FleetMonitor",
+  "short_name": "FleetMonitor",
+  "description": "Sistem Monitoring Aset, Work Order Mekanik Offline, PM, Gudang & Keuangan PT Bina Rekayasa Anugrah",
+  "start_url": "./dashboard.php",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "assets/logogram-pt-bina-rekayasa-anugrah.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/logo-pt-bina-rekayasa-anugrah.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

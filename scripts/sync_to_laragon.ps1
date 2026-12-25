@@ -382,6 +382,14 @@ if (-not $ImportDatabase) {
             Write-Host "B2/B3 Revisi SOP WO 2027 forms migration verified." -ForegroundColor Green
         }
 
+        $b10aNotifSeedSql = Join-Path $srcDir 'scripts\migrate_b10a_notification_rules_seed.sql'
+        if (Test-Path $b10aNotifSeedSql) {
+            $mysqlB10aPath = $b10aNotifSeedSql.Replace('\', '/')
+            & $mysqlExe @mysqlArgs --default-character-set=utf8mb4 $DbName -e "source $mysqlB10aPath"
+            if ($LASTEXITCODE -ne 0) { throw 'Migrasi B10A seed notification_rules gagal.' }
+            Write-Host "B10A 7-category notification rules seed verified." -ForegroundColor Green
+        }
+
         $materialSyncScript = Join-Path $srcDir 'scripts\sync_material_markdown.php'
         if ($phpExe -and (Test-Path $materialSyncScript)) {
             $env:LOCAL_MYSQL_PASSWORD = $DbPassword

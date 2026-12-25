@@ -23,6 +23,8 @@ try {
 <html lang="id">
 
 <head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Equipment Maintenance & Fleet Monitoring System</title>
@@ -10674,7 +10676,9 @@ try {
                 const reportScopeLabel = scope === 'filtered'
                     ? `Filter: ${window.getMasterAssetPrintSelection().filter(filter => filter.active).map(filter => `${filter.label} = ${filter.value}`).join(' · ')}`
                     : 'Seluruh unit aktif Master Asset';
-                reportWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Master Asset</title><style>
+                reportWindow.document.write(`<!doctype html><html lang="id"><head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a"><meta charset="utf-8"><title>Laporan Master Asset</title><style>
                     @page { size: A4 landscape; margin: 5mm; }
                     * { box-sizing: border-box; }
                     html { min-height:100%; background:#e9eef4; }
@@ -21553,6 +21557,13 @@ try {
             }
         </script>
 <script defer src="scripts/mobile-responsive.js?v=<?= filemtime(__DIR__ . '/scripts/mobile-responsive.js') ?>"></script>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+}
+</script>
 </body>
 
 </html>

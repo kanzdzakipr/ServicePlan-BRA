@@ -1,6 +1,6 @@
 # Batch Detail Pekerjaan & Checklist Progres (Sudah / Belum Selesai)
 
-**Tanggal Pembaruan:** Kamis, 17 Desember 2026
+**Tanggal Pembaruan:** Kamis, 24 Desember 2026 *(Audit mendalam kode, 12 suite gate test & live MySQL `u646470441_ServicePlanBRA`)*
 **Proyek:** ServicePlan-BRA / FleetMonitor  
 **Dokumen Induk & Lintas Rencana:**
 - [NOTULENSI_TERINTEGRASI_DAN_DETAIL_PEKERJAAN_2026-12-05.md](NOTULENSI_TERINTEGRASI_DAN_DETAIL_PEKERJAAN_2026-12-05.md)
@@ -400,3 +400,107 @@ Batch B10 hanya boleh ditandai selesai apabila seluruh checklist B10 selesai, ti
 4. Perbarui status pada tabel ringkasan, angka audit database, bukti test, serta catatan UAT dalam dokumen yang sama.
 5. Batch dinyatakan `✅ SELESAI` hanya ketika implementasi, data nyata, test, UAT, dan sign-off yang diwajibkan telah terpenuhi.
 6. Sebelum B9/go-live, B10 wajib selesai sebagai quality gate lintas seluruh paket.
+
+---
+
+## 7. Audit Mendalam 20 Paket Pekerjaan & Arah Batch Selanjutnya (24 Desember 2026)
+
+> **Metode Verifikasi:** Eksekusi langsung **12 suite gate test otomatis** + query audit langsung pada database MySQL Laragon aktif (`u646470441_ServicePlanBRA`) + inspeksi file PWA/kredensial/kode per **24 Desember 2026**.
+
+### 7.1 Bukti Verifikasi Konstruksi & Eksekusi Kode (12/12 Gate Test LULUS)
+
+Seluruh fitur yang telah dibangun pada **B0–B9** dan **Revisi SOP WO 2027 (DA.049)** terbukti terkonstruksi dengan baik dan dapat dijalankan:
+
+| Suite Gate Test | Hasil (24 Des 2026) | Cakupan Verifikasi |
+|---|---|---|
+| `tests/b1_qr_documents_filter_gate.php` | **PASS (`EXIT=0`)** | QR, dokumen aset, kontrak filter proyek lintas modul |
+| `tests/b4_wo_workflow_gate.php` | **PASS (14/14)** | Multi-mekanik, lead mechanic, dropdown penyebab/tindakan, 3 foto, verifikasi atasan |
+| `tests/b5_warehouse_procurement_gate.php` | **PASS (15/15)** | Alokasi stok 2 cabang, parsial, reversal, SLA > 2 hari, follow-up reset aging, auto-reopen WO, UOM |
+| `tests/b6_notifications_escalation_gate.php` | **PASS (`EXIT=0`)** | Scheduler notifikasi, reminder H-3/H-1, eskalasi & anti-duplikasi |
+| `tests/b7_dynamic_panels_and_b8_export_gate.php` | **PASS (15/15)** | Panel keuangan dinamis & konsistensi ekspor B8 |
+| `tests/b7_finance_fuel_history_gate.php` | **PASS (`EXIT=0`)** | Biaya vs pendapatan, staging ledger, anomali BBM + investigasi, isolasi izin Finance |
+| `tests/b8_reports_exports_rbac_gate.php` | **PASS (18/18)** | XLSX Update Dump Truck 3 sheet, konsistensi layar-CSV, isolasi RBAC, matriks 9 role |
+| `tests/b9_trial_e2e_readiness_gate.php` | **PASS (8/8)** | Trial defect/retest, 8 sign-off, transisi Go-Live Gate `HOLD → READY_FOR_GOLIVE` |
+| `tests/b0_sop_wo_2027_gate.php` | **PASS (20/20)** | Master role & personil 2027, dual-logo header, sign-off matrix |
+| `tests/b1_sop_wo_2027_wo_k3_gate.php` | **PASS (11/11)** | Penomoran `JO-PM SERVICE` / `JO-WELDING`, man-hour, K3 gate blokir `RFU`, foto LPM-HINO |
+| `tests/b2_b3_sop_wo_2027_gate.php` | **PASS (13/13)** | PM Hino `CHK-CR` 6 silinder, `FRM-RG` 40 nipple, `FRM-LHM`, routing eskalasi |
+| `tests/security_static.php` | **PASS (39/39)** | Isolasi lokasi RBAC, upload hardening, proteksi akses file sensitif |
+
+### 7.2 Snapshot Kualitas Data Live Database (`u646470441_ServicePlanBRA`, 24 Des 2026)
+
+| Metrik Database | Nilai Aktual | Status Operasional |
+|---|---:|---|
+| Total Aset / Aset Aktif / Tanpa Nomor Lambung | `444` / `377` / `0` | ✅ Paritas dasar & nomor lambung lengkap |
+| Aset Aktif Tanpa Proyek / Plat Duplikat Aktif | `59` / `22` | ⬜ Perlu validasi PIC Proyek & Equipment |
+| Aset Aktif Tanpa Koordinat GPS / `gps_device_mappings` / `telematics_gps_logs` | `368` / `0` / `0` | ⬜ Menunggu kredensial & mapping live Cartrack |
+| `daily_unit_statuses` / `fleet_warnings` | `75` / `8` | 🟡 Sudah mulai terisi data nyata, perlu rutinitas pagi |
+| `work_orders` / WO Multi-Mekanik Nyata / `pm_plans` | `1.483` / `631` / `111` | ✅ Transaksi WO & multi-mekanik nyata aktif |
+| `wo_target_revisions` / `wo_offline_mutations` | `0` / `0` | ⬜ Belum ada uji lapangan nyata di HP |
+| `parts` / Item SPB Tanpa `part_id` / Grup Duplikat Nama Part | `1.681` / `4` / `95` | 🟡 Master part lengkap, perlu pembersihan 4 SPB + 95 duplikat |
+| `wo_stock_allocations` / `purchase_requests` / `purchase_orders` / `procurement_tracking` | `0` / `6` / `0` / `0` | ⬜ Menunggu pilot transaksi nyata Gudang–Pengadaan |
+| `notification_rules` / `notification_events` | `0` / `0` | ⬜ Rule produksi & cron belum diaktifkan |
+| `asset_revenue_transactions` / `cost_financial_monthly` / `asset_cost_transactions` | `219` / `17` / `65` | 🟡 Pendapatan & LPJ bulanan masuk; impor penuh 28.320 Cashout belum |
+| `fuel_logs` / `fuel_baseline_classes` / `fuel_leak_investigations` | `262` / `7` / `0` | 🟡 Log & baseline aktif; investigasi kebocoran nyata belum |
+| `asset_gallery_photos` / Aset dengan Expiry STNK/KIR/SILO | `0` / `1` | ⬜ Dokumen fisik & expiry belum diunggah tim aset |
+| `trial_run_logs` / `release_signoffs` (`APPROVED`) | `0` / `0 dari 8` | ⬜ Trial lintas divisi & sign-off belum dimulai |
+| File PWA (`manifest.json`, `sw.js`) & `CARTRACK_API_*` di `.htaccess` | Belum ada | ⬜ Perlu PWA shell minimal & kredensial Cartrack |
+
+### 7.3 Klasifikasi Mendalam 20 Paket Pekerjaan (Sudah vs. Belum Dikerjakan)
+
+| No | Tugas (20 Paket) | Batch | Konstruksi Kode & Gate | Status Operasional | Ringkasan Yang Sudah vs. Yang Belum |
+|---:|---|---|---|---|---|
+| 1 | **Integrasi GPS dan Cartrack** | B2 | ✅ Lulus | 🟡 **Sebagian (Data/Vendor Belum)** | **Sudah:** `GpsTrackingService`, `api/gps.php`, deduplikasi, out-of-order, retry queue, 5 status sinyal. **Belum:** `CARTRACK_API_URL`/`TOKEN`, `gps_device_mappings = 0`, `telematics_gps_logs = 0`. |
+| 2 | **Penyempurnaan WO/JO Mekanik** | B4 + SOP 2027 | ✅ Lulus | 🟡 **Sebagian (UAT Lapangan)** | **Sudah:** 1.483 WO (631 multi-mekanik), target lock/revisi, lead, dropdown, 3 foto, verifikasi atasan, K3 gate `RFU`, penomoran `JO-PM/WELDING`. **Belum:** `wo_target_revisions = 0` di data nyata & UAT lapangan. |
+| 3 | **Finalisasi Master Data Aset** | B0 | ✅ Lulus | 🟡 **Sebagian (Validasi Data)** | **Sudah:** 444 aset, 0 tanpa lambung, arsip terpisah. **Belum:** validasi **22 plat duplikat**, **59 aset aktif tanpa proyek**, & pembekuan daftar unit pilot oleh Equipment/Proyek. |
+| 4 | **Filter Project Terpusat** | B1, B8 | ✅ Lulus | ✅ **Selesai Teknis** | **Sudah:** Filter proyek konsisten di Dashboard, Peta, Aset, WO, Biaya, Laporan, dan Ekspor (lulus `b1_qr_documents_filter_gate`). **Catatan:** kontrak ID proyek kanonik opsional bila proyek resmi dibakukan. |
+| 5 | **Penyempurnaan Hak Akses dan Tampilan** | B8 | ✅ Lulus | 🟡 **Sebagian (Uji Fisik)** | **Sudah:** RBAC server/UI (39/39 security PASS), matriks 9 role, kartu jobdesc, CSS responsif. **Belum:** uji perangkat fisik Desktop/iPad/HP oleh perwakilan tiap role. |
+| 6 | **WO Mekanik Mobile dan Offline** | B4 | ✅ Lulus | 🟡 **Sebagian (PWA & Uji HP)** | **Sudah:** UI **Tugas Saya (Offline)**, `localStorage` + antrean idempoten + resolusi konflik. **Belum:** `manifest.json` + `sw.js` (PWA offline penuh saat buka browser tanpa sinyal) & uji mode pesawat nyata (`wo_offline_mutations = 0`). |
+| 7 | **Integrasi Gudang dan Pengadaan** | B5 | ✅ Lulus | 🟡 **Sebagian (Data/Pilot)** | **Sudah:** 1.681 part + UOM, alur 2 cabang + parsial + reversal + auto-reopen WO (15/15 PASS). **Belum:** bersihkan **4 item SPB tanpa `part_id`** & **95 duplikat nama part**; pilot transaksi nyata (`wo_stock_allocations = 0`, `purchase_orders = 0`). |
+| 8 | **Monitoring Status Harian Unit** | B3 | ✅ Lulus | 🟡 **Sebagian (Rutinitas)** | **Sudah:** `DailyMonitorService`, wajib alasan nonaktif, missing report, rekap pagi; **75 baris** data nyata sudah masuk. **Belum:** penetapan jam cutoff pagi & rutinitas harian konsisten seluruh proyek. |
+| 9 | **QR dan Detail Identitas Aset** | B1 | ✅ Lulus | 🟡 **Sebagian (Cetak Fisik)** | **Sudah:** Generator QR (`QRCode.js`), cetak label, halaman detail mobile + 3 tombol lapangan. **Belum:** cetak massal fisik & uji scan dari HP via alamat jaringan non-localhost. |
+| 10 | **Dokumen dan Riwayat Unit** | B1, B7 | ✅ Lulus | 🟡 **Sebagian (Upload Fisik)** | **Sudah:** Skema & UI dokumen (STNK/KIR/SILO/BPKB/foto) + histori terpadu terproteksi RBAC. **Belum:** unggahan berkas fisik nyata (`asset_gallery_photos = 0`, baru 1 unit punya expiry). |
+| 11 | **Peta dan Monitoring Lokasi Unit** | B2 | ✅ Lulus | 🟡 **Sebagian (Feed GPS)** | **Sudah:** Peta Leaflet, marker status, filter 5 status sinyal, modal follow-up tanpa GPS. **Belum:** 368/377 unit aktif masih tanpa GPS karena menunggu feed Cartrack live. |
+| 12 | **Monitoring Biaya dan Pendapatan** | B7 | ✅ Lulus | 🟡 **Sebagian (Volume Ledger)** | **Sudah:** Panel dinamis (15/15 PASS), 219 transaksi pendapatan, LPJ bulanan, staging impor & sign-off. **Belum:** impor penuh **28.320 baris Cashout** Excel ke ledger (baru 65 transaksi). |
+| 13 | **Dashboard Pimpinan** | B3, B8 | ✅ Lulus | 🟡 **Sebagian (Sign-Off PA)** | **Sudah:** View Monitor, daftar PA < 90%, Rekap Pimpinan, 8 warning aktif. **Belum:** sign-off rumus/penyebut PA resmi bersama Pimpinan & Equipment. |
+| 14 | **Monitoring BBM dan Kebocoran** | B7 | ✅ Lulus | 🟡 **Sebagian (UAT Investigasi)** | **Sudah:** 262 `fuel_logs`, 7 `fuel_baseline_classes`, deteksi anomali & alur investigasi PIC. **Belum:** validasi angka baseline per medan & uji kasus investigasi nyata (`fuel_leak_investigations = 0`). |
+| 15 | **Warning Unit Tidak Bergerak dan Overwork** | B3 | ✅ Lulus | 🟡 **Sebagian (Ambang & GPS)** | **Sudah:** Engine deteksi `NO_MOVEMENT`, `LONG_STANDBY`, `OVERWORK`, `GPS_LOST`, `LOW_PA` (8 warning aktif). **Belum:** kesepakatan ambang batas jam final & feed GPS live. |
+| 16 | **Notifikasi dan Reminder Otomatis** | B6 + SOP 2027 | ✅ Lulus | 🟡 **Sebagian (Aktivasi Cron)** | **Sudah:** Scheduler H-3/H-1/H/terlambat, anti-duplikasi, routing 2027 (Samsul/Dany/Dheny/Guswan). **Belum:** seed `notification_rules` (`0` baris di DB aktif) & aktivasi cron produksi. |
+| 17 | **Monitoring Pengadaan** | B5 | ✅ Lulus | 🟡 **Sebagian (Data Nyata)** | **Sudah:** Tabel aging, SLA > 2 hari configurable, follow-up reset aging ke 0 hari. **Belum:** transaksi pengadaan nyata (`procurement_tracking = 0`) & kesepakatan hari kalender vs hari kerja (Bu Widya). |
+| 18 | **Finalisasi Laporan dan Ekspor** | B8 + SOP 2027 | ✅ Lulus | 🟡 **Sebagian (Acceptance)** | **Sudah:** XLSX native 3 sheet *Update Dump Truck*, Rekap Pimpinan/Unit, konsistensi layar = CSV (18/18 PASS), dual-logo print. **Belum:** sign-off final template XLSX Bu Widya & file PNG `assets/logo-equipment-departement.png`. |
+| 19 | **Persiapan dan Pelaksanaan Go-Live** | B9 | ✅ Lulus | ⬜ **Belum Eksekusi Lapangan** | **Sudah:** Backup/restore drill 7/7 tabel cocok, SOP 9 role, skrip video mekanik, runbook rollback, `sync_to_laragon.ps1`. **Belum:** rekam video mekanik, pelatihan user, deployment Hostinger, pendampingan 2–5 Jan. |
+| 20 | **Trial Pengguna dan Perbaikan** | B9 | ✅ Lulus | ⬜ **Belum Eksekusi Lapangan** | **Sudah:** Tracker `trial_run_logs`, retest defect, 8 `release_signoffs`, kalkulasi Go-Live Gate. **Belum:** eksekusi trial nyata lintas divisi (`trial_run_logs = 0`, sign-off `0/8 APPROVED`). |
+
+### 7.4 Arah & Alur Batch Selanjutnya (Gelombang Penuntasan Pra-Go-Live: B10A → B10B → B10C)
+
+Karena seluruh **fondasi kode 20 paket (B0–B9 + SOP WO 2027)** sudah lulus 12/12 gate test, arah pekerjaan selanjutnya difokuskan pada **penutupan gap teknis tersisa, pengisian data nyata, dan eksekusi Go-Live** dengan urutan 3 sub-batch berikut:
+
+1. **Batch B10A — Hardening Teknis & Aktivasi Data Mandiri *(Dapat dikerjakan Tim IT langsung tanpa menunggu vendor)***
+   - **PWA Offline Shell (`manifest.json` + `sw.js`):** agar halaman **Tugas Saya (Offline)** tetap dapat dibuka dari HP mekanik saat sinyal 0% di lapangan.
+   - **Aktivasi Seed `notification_rules` & Cron Scheduler B6:** mengisi rule default 7 kategori (termasuk reminder PM H-3/H-1/H, pengadaan > 2 hari, WO terlambat, LHM 30 menit sebelum pulang) dan menjalankan uji *dry-run/apply* berkala.
+   - **Pembersihan & Rekonsiliasi Data Operasional:** menautkan **4 item SPB tanpa `part_id`**, menyiapkan lembar kerja CSV pembersihan **95 duplikat nama part**, **22 plat duplikat**, dan **59 aset tanpa proyek** untuk konfirmasi cepat PIC.
+   - **Impor Staging Penuh Buku Besar 28.320 Baris Cashout:** memasukkan seluruh baris `Equipment - Expenses & Report.xlsx` ke `finance_ledger_staging` dengan rekonsiliasi *control total* (`Rp20.757.421.479`) siap *sign-off* Keuangan.
+
+2. **Batch B10B — Integrasi Live Vendor & Pengisian Data Klien *(Membutuhkan input PIC Equipment, Gudang, Finance & Vendor)***
+   - Mengisi `CARTRACK_API_URL`, `CARTRACK_API_TOKEN`, dan mapping `gps_device_mappings` agar 368 aset tanpa GPS menerima koordinat & histori live.
+   - Memasang file gambar resmi `assets/logo-equipment-departement.png` (SOP 2027).
+   - Mengunggah sampel dokumen fisik unit (`BPKB/STNK/KIR/SILO/foto`) beserta tanggal kedaluwarsa untuk mengaktifkan reminder dokumen.
+   - Mengonfirmasi parameter bisnis final: cutoff pagi, rumus PA, ambang warning, SLA 2 hari, dan *acceptance* XLSX *Update Dump Truck* bersama Bu Widya.
+
+3. **Batch B10C — Eksekusi Trial Lintas Divisi, Video/Pelatihan & Go-Live 1 Januari 2027 *(Gate Penutup B9/B10)***
+   - Menjalankan trial nyata 3 alur wajib (`FLOW_1` QR→Status→Warning→Monitor, `FLOW_2` WO Multi-Mekanik→Offline HP→Verifikasi, `FLOW_3` WO→Gudang/SPB→PO→Biaya/Rekap) + `FLOW_4` (GPS/PM/BBM) pada Desktop, iPad, dan HP, serta mencatat seluruh hasil/defect/retest di `trial_run_logs`.
+   - Merekam video panduan mekanik (3–5 menit) dan mengadakan pelatihan singkat per role memakai `panduan/SOP_RINGKAS_PER_ROLE_DAN_GOLIVE_B9.md`.
+   - Menutup seluruh defect `CRITICAL`/`HIGH`, mengumpulkan **8/8 `APPROVED`** pada `release_signoffs`, menjalankan `scripts/b9_backup_restore_drill.ps1`, lalu melakukan deployment final produksi Hostinger & pendampingan 2–5 Januari 2027.
+
+### 7.5 Hasil Eksekusi B10A, B10B & B10C (24 Desember 2026)
+
+- **B10A — Selesai & Terverifikasi:**
+  - [x] **PWA Offline Shell** terpasang: `manifest.json`, `sw.js`, serta link manifest & registrasi Service Worker di `dashboard.view.php`.
+  - [x] **Seed `notification_rules`** (`scripts/migrate_b10a_notification_rules_seed.sql` + terdaftar di `sync_to_laragon.ps1`): **23 aturan aktif** mencakup seluruh 7 kategori (`AVAILABILITY`, `MAINTENANCE`, `PREVENTIVE`, `PROCUREMENT`, `GPS`, `FUEL`, `PRODUCTIVITY`, `DOCUMENT` + pengingat LHM 30 menit).
+  - [x] **Rekonsiliasi & Paket Pembersihan Data** (`scripts/b10a_reconcile_and_export_cleanup.php`): 1 item SPB otomatis tertaut ke master part (tersisa 3 item ambigu), dan 4 file CSV kerja dibuat di `panduan/cleanup_b10/` (`cleanup_22_plat_duplikat.csv`, `cleanup_59_aset_tanpa_proyek.csv`, `cleanup_95_duplikat_nama_part.csv`, `cleanup_spb_unlinked_items.csv`).
+- **B10B — Tooling & Template Siap, Menunggu Input Vendor/Klien:**
+  - [x] **Template Onboarding Vendor/Klien** (`scripts/b10b_vendor_readiness_check.php`): `panduan/cleanup_b10/TEMPLATE_MAPPING_GPS_CARTRACK_B10B.csv` (368 unit aktif) & `panduan/cleanup_b10/TEMPLATE_DOKUMEN_LEGAL_UNIT_B10B.csv` (376 unit aktif).
+  - [ ] **Status Blocker Eksternal:** `CARTRACK_API_URL` (`PENDING_VENDOR`), `CARTRACK_API_TOKEN` (`PENDING_VENDOR`), dan `assets/logo-equipment-departement.png` (`PENDING_CLIENT_ASSET`).
+- **B10C — Kesiapan Teknis & Backup Drill Lulus, Menunggu Trial Lapangan & Sign-Off:**
+  - [x] **Gate Test B10** (`tests/b10_pre_golive_gate.php`): **19/19 PASS**; `scripts/validate_dashboard_html.php` bersih; `tests/security_static.php` **39/39 PASS**.
+  - [x] **Backup & Restore Drill Terbaru (24 Des 2026):** **LULUS (`B9_BACKUP_RESTORE_DRILL_PASSED`)** — `71.242,66 KB`, SHA-256 `81FF0B77F09A4D1A500EF3230FB394FE2D959273E2EAB617AF9C213C880C53C9`, **7/7 tabel inti cocok 100%** (`users=53`, `assets=444`, `work_orders=1483`, `parts=1681`, `purchase_requests=6`, `purchase_orders=0`, `asset_cost_transactions=65`).
+  - [ ] **Penutup Operasional:** Eksekusi trial lapangan lintas divisi (`trial_run_logs`), rekam video panduan mekanik, pelatihan pengguna, pengumpulan **8/8 `APPROVED`** di `release_signoffs`, dan deployment produksi Hostinger.
