@@ -1,6 +1,6 @@
 # Batch Detail Pekerjaan & Checklist Progres (Sudah / Belum Selesai)
 
-**Tanggal Pembaruan:** Kamis, 24 Desember 2026 *(Audit mendalam kode, 12 suite gate test & live MySQL `u646470441_ServicePlanBRA`)*
+**Tanggal Pembaruan:** Jumat, 25 Desember 2026 *(B10A tuntas penuh: Cashout 22.312 baris ter-staging + B6 scheduler aktif pada data live)*
 **Proyek:** ServicePlan-BRA / FleetMonitor  
 **Dokumen Induk & Lintas Rencana:**
 - [NOTULENSI_TERINTEGRASI_DAN_DETAIL_PEKERJAAN_2026-12-05.md](NOTULENSI_TERINTEGRASI_DAN_DETAIL_PEKERJAAN_2026-12-05.md)
@@ -497,6 +497,8 @@ Karena seluruh **fondasi kode 20 paket (B0–B9 + SOP WO 2027)** sudah lulus 12/
   - [x] **PWA Offline Shell** terpasang: `manifest.json`, `sw.js`, serta link manifest & registrasi Service Worker di `dashboard.view.php`.
   - [x] **Seed `notification_rules`** (`scripts/migrate_b10a_notification_rules_seed.sql` + terdaftar di `sync_to_laragon.ps1`): **23 aturan aktif** mencakup seluruh 7 kategori (`AVAILABILITY`, `MAINTENANCE`, `PREVENTIVE`, `PROCUREMENT`, `GPS`, `FUEL`, `PRODUCTIVITY`, `DOCUMENT` + pengingat LHM 30 menit).
   - [x] **Rekonsiliasi & Paket Pembersihan Data** (`scripts/b10a_reconcile_and_export_cleanup.php`): 1 item SPB otomatis tertaut ke master part (tersisa 3 item ambigu), dan 4 file CSV kerja dibuat di `panduan/cleanup_b10/` (`cleanup_22_plat_duplikat.csv`, `cleanup_59_aset_tanpa_proyek.csv`, `cleanup_95_duplikat_nama_part.csv`, `cleanup_spb_unlinked_items.csv`).
+  - [x] **Staging Penuh Buku Besar Cashout** (`scripts/b10a_stage_cashout_ledger.php`, 25 Des 2026): **22.312 baris** dari sheet `Main` (`Equipment - Expenses & Report.xlsx`, SHA-256 `fc63db7ffda0...`) ter-staging ke `finance_ledger_batches` (`LEDGER-MAIN-FC63DB7FFDA0`, `status=STAGED`) & `finance_ledger_staging` dengan **Control Diff = 0** (`Source Total Rp35.343.510.070,62 = Valid Rp366.969.652,40 [460 baris] + Exception Rp34.976.540.418,22 [21.852 baris]`) serta lulus uji idempotensi (`IDEMPOTENT_SKIP`).
+  - [x] **Evaluasi Live Scheduler Notifikasi B6** (`NotificationSchedulerService::runScheduler`, 25 Des 2026): mendeteksi **40 kandidat** event pada data operasional nyata (`created=1`, `deduplicated=39` — anti-notifikasi ganda terverifikasi).
 - **B10B — Tooling & Template Siap, Menunggu Input Vendor/Klien:**
   - [x] **Template Onboarding Vendor/Klien** (`scripts/b10b_vendor_readiness_check.php`): `panduan/cleanup_b10/TEMPLATE_MAPPING_GPS_CARTRACK_B10B.csv` (368 unit aktif) & `panduan/cleanup_b10/TEMPLATE_DOKUMEN_LEGAL_UNIT_B10B.csv` (376 unit aktif).
   - [ ] **Status Blocker Eksternal:** `CARTRACK_API_URL` (`PENDING_VENDOR`), `CARTRACK_API_TOKEN` (`PENDING_VENDOR`), dan `assets/logo-equipment-departement.png` (`PENDING_CLIENT_ASSET`).
